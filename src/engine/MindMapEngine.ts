@@ -478,7 +478,7 @@ export class MindMapEngine {
   }
 
   addRelationship() {
-    this.mindMap?.execCommand('ADD_ASSOCIATIVE_LINE');
+    (this.mindMap as any)?.associativeLine?.createLineFromActiveNode();
   }
 
   removeRelationship() {
