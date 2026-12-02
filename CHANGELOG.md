@@ -4,6 +4,15 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.5.2] - 2026-12-02
+
+### Fixed
+- **Relationship arrows work again:** Clicking **Draw Relationship Arrow** did nothing, whether from the ribbon's **Relationship Line** button, the floating toolbar, the right-click menu, or the Format inspector. Now a dashed arrow follows your mouse from the selected topic: click another topic to connect them, or click an empty part of the map to cancel. Thanks to @nu-amzad for the fix (#19).
+- **Notes, links and tags with nothing selected:** Setting a note, link or tag when no topic was selected could cause an error. It now does nothing.
+
+### Security
+- Updated the `cookie` library that the desktop app includes, which had a security advisory about encrypted cookies. ZenMind never used encrypted cookies, so nothing changes for you.
+
 ## [0.5.1] - 2026-11-25
 
 ### Added
