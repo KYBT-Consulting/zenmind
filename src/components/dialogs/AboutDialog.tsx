@@ -17,7 +17,7 @@ import { UPDATE_FOUND_EVENT } from '../floating/UpdateBanner';
 import { useDialogA11y } from '../../lib/useDialogA11y';
 import logoUrl from '../../assets/zenmind-logo.svg';
 
-export const APP_VERSION = pkg.version || '0.5.1';
+export const APP_VERSION = pkg.version || '0.5.2';
 
 interface AboutDialogProps {
   isOpen: boolean;
@@ -25,6 +25,7 @@ interface AboutDialogProps {
 }
 
 const RELEASE_HIGHLIGHTS = [
+  'Draw Relationship Arrow works again: an arrow follows your mouse from the selected topic until you click the topic to connect it to',
   'Collapse the ribbon to just its tab names (Ctrl+F1, or double-click a tab) and click a tab to show its commands when you need them',
   'New Tags menu on the View tab: show or hide quadrant, date, custom tag, priority and progress badges on the map',
   "4 Quadrants view: sort topics by Stephen Covey's Urgent/Important matrix, drag them between quadrants, add items straight into a quadrant, and triage everything not yet sorted from a sidebar",
