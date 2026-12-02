@@ -108,7 +108,7 @@ declare module 'simple-mind-map' {
       reset(): void;
       enlarge(ratio?: number): void;
       narrow(ratio?: number): void;
-      setScale(scale: number): void;
+      setScale(scale: number, cx?: number, cy?: number): void;
       translateXTo(x: number): void;
       translateYTo(y: number): void;
       getTransformData(): { scale: number; x: number; y: number };
@@ -127,20 +127,42 @@ declare module 'simple-mind-map' {
     miniMap?: {
       calculationMiniMap(boxWidth: number, boxHeight: number): any;
       onMousedown(e: any): void;
-    onViewBoxMousedown(e: any): void;
-    onViewBoxMousemove(e: any): void;
+      onViewBoxMousedown(e: any): void;
+      onViewBoxMousemove(e: any): void;
       onMousemove(e: any): void;
       onMouseup(e: any): void;
     };
     associativeLine?: any;
     outerFrame?: any;
-    export: {
-      png(isDownload?: boolean, name?: string, transparent?: boolean): Promise<string>;
-      svg(isDownload?: boolean, name?: string): Promise<string>;
-      pdf(isDownload?: boolean, name?: string): Promise<any>;
-      json(isDownload?: boolean, name?: string): Promise<string>;
-      md(isDownload?: boolean, name?: string): Promise<string>;
+    richText?: any;
+    rainbowLines?: {
+      updateRainLinesConfig(config: { open?: boolean; colorsList?: string[] }): void;
     };
+    keyboardNavigation?: {
+      onKeyup(dir: 'Left' | 'Up' | 'Right' | 'Down'): void;
+    };
+    search?: {
+      isSearching: boolean;
+      currentIndex: number;
+      matchNodeList: any[];
+      search(text: string, callback?: () => void): void;
+      searchNext(callback: () => void, index?: number): void;
+      jump(index: number, callback?: () => void): void;
+      replace(replaceText: string, jumpNext?: boolean): void;
+      replaceAll(replaceText: string): void;
+      endSearch(): void;
+      emitEvent(): void;
+    };
+    /** CSS classes of elements (e.g. the rich text editor) whose key events count as canvas shortcuts. */
+    editNodeClassList: string[];
+
+    /**
+     * Runs the Export plugin: `type` picks the exporter, and `args` are passed to it after `name`
+     * (png/pdf: transparent; json: withConfig). Resolves undefined on failure (reported via errorHandler).
+     */
+    export(type: string, isDownload?: boolean, name?: string, ...args: any[]): Promise<any>;
+    /** Rebuilds every node's contents and re-lays out the tree. */
+    reRender(callback?: () => void, source?: string): void;
 
     constructor(options: MindMapOptions);
 

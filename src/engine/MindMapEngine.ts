@@ -159,7 +159,7 @@ export class MindMapEngine {
         if (target === document.body) return true;
         // The canvas container is focusable and has focus after a click on the map
         if (target === this.container) return true;
-        return (this.mindMap as any).editNodeClassList?.some((c: string) => target.classList?.contains(c)) ?? false;
+        return this.mindMap.editNodeClassList.some((c) => target.classList?.contains(c));
       },
       // Read by the vendored tag renderer to hide quadrant/date/custom badges
       tagVisibility: loadTagVisibility(),
@@ -391,7 +391,7 @@ export class MindMapEngine {
   }
 
   toggleNodeExpand() {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (renderer?.toggleActiveExpand) {
       renderer.toggleActiveExpand();
     } else {
@@ -404,19 +404,19 @@ export class MindMapEngine {
   }
 
   copyNode() {
-    (this.mindMap?.renderer as any)?.copy?.();
+    this.mindMap?.renderer.copy?.();
   }
 
   cutNode() {
-    (this.mindMap?.renderer as any)?.cut?.();
+    this.mindMap?.renderer.cut?.();
   }
 
   pasteNode() {
-    (this.mindMap?.renderer as any)?.paste?.();
+    this.mindMap?.renderer.paste?.();
   }
 
   duplicateNode() {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (!this.mindMap || !renderer) return;
     const active = this.getActiveNode();
     if (!active || active.isRoot) return;
@@ -448,7 +448,7 @@ export class MindMapEngine {
       text: '',
       ...config,
     };
-    (this.mindMap as any)?.execCommand('ADD_OUTER_FRAME', null, defaultConfig);
+    this.mindMap?.execCommand('ADD_OUTER_FRAME', null, defaultConfig);
     const active = this.getActiveNode();
     if (active) {
       this.callbacks.onActiveNodeChange?.(this.extractActiveNodeInfo(active));
@@ -456,8 +456,8 @@ export class MindMapEngine {
   }
 
   updateBoundary(config: OuterFrameConfig) {
-    if ((this.mindMap as any)?.outerFrame) {
-      (this.mindMap as any).outerFrame.updateActiveOuterFrame(config);
+    if (this.mindMap?.outerFrame) {
+      this.mindMap.outerFrame.updateActiveOuterFrame(config);
     }
     const active = this.getActiveNode();
     if (active) {
@@ -466,30 +466,30 @@ export class MindMapEngine {
   }
 
   removeBoundary() {
-    if ((this.mindMap as any)?.outerFrame) {
-      (this.mindMap as any).outerFrame.removeActiveOuterFrame();
+    if (this.mindMap?.outerFrame) {
+      this.mindMap.outerFrame.removeActiveOuterFrame();
     }
     const node = this.getActiveNode();
     if (node) {
       this.mindMap?.execCommand('SET_NODE_DATA', node, { outerFrame: null });
-      (this.mindMap as any)?.outerFrame?.renderOuterFrames?.();
+      this.mindMap?.outerFrame?.renderOuterFrames?.();
       this.callbacks.onActiveNodeChange?.(this.extractActiveNodeInfo(node));
     }
   }
 
   addRelationship() {
-    (this.mindMap as any)?.associativeLine?.createLineFromActiveNode();
+    this.mindMap?.associativeLine?.createLineFromActiveNode();
   }
 
   removeRelationship() {
-    if ((this.mindMap as any)?.associativeLine) {
-      (this.mindMap as any).associativeLine.removeLine();
+    if (this.mindMap?.associativeLine) {
+      this.mindMap.associativeLine.removeLine();
     }
   }
 
   /** Select a node by uid and optionally bring it into view. Returns false if no such node exists. */
   selectNodeByUid(uid: string, centerOnCanvas: boolean = true): boolean {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (!renderer) return false;
     let node = renderer.findNodeByUid?.(uid);
     if (!node && typeof renderer.expandToNodeUid === 'function') {
@@ -520,7 +520,7 @@ export class MindMapEngine {
    * node" (the inspector's buttons, Clear Dates, styles…) would silently do nothing.
    */
   private activateNode(node: any) {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (!renderer) return;
     renderer.clearActiveNodeList?.();
     renderer.addNodeToActiveList?.(node, true);
@@ -533,9 +533,9 @@ export class MindMapEngine {
    * `fn` runs once that render completes — i.e. `fn` may run asynchronously.
    */
   private withNodes(uids: string[], fn: (nodes: any[]) => void) {
-    const find = (uid: string) => (this.mindMap?.renderer as any)?.findNodeByUid?.(uid) || null;
+    const find = (uid: string) => this.mindMap?.renderer.findNodeByUid?.(uid) || null;
     const run = (tried: Set<string>) => {
-      const renderer = this.mindMap?.renderer as any;
+      const renderer = this.mindMap?.renderer;
       if (!renderer) return; // engine destroyed while waiting for a render
       const missing = uids.find((uid) => !tried.has(uid) && !find(uid));
       if (missing && typeof renderer.expandToNodeUid === 'function') {
@@ -578,7 +578,7 @@ export class MindMapEngine {
 
   /** Adds a single child topic (or first-level branch when parentUid === 'root') with optional initial data. */
   addChildNodeWithData(parentUid: string | 'root', data: Record<string, any>): boolean {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (!this.mindMap || !renderer) return false;
     if (parentUid === 'root') {
       this.mindMap.execCommand('INSERT_CHILD_NODE', false, [renderer.root], data);
@@ -595,7 +595,7 @@ export class MindMapEngine {
    * Refuses moves that would put a node inside its own subtree, and treats "before itself" as a no-op.
    */
   moveNodeToBranch(nodeUid: string, targetBranchUid: string, beforeNodeUid?: string): boolean {
-    const renderer = this.mindMap?.renderer as any;
+    const renderer = this.mindMap?.renderer;
     if (!this.mindMap || !renderer || nodeUid === targetBranchUid || beforeNodeUid === nodeUid) return false;
     const uids = [nodeUid];
     if (targetBranchUid !== 'root') uids.push(targetBranchUid);
@@ -632,7 +632,7 @@ export class MindMapEngine {
   /** Sets the active topic's (or specified uid's) text. `text` is plain text: it is escaped, never interpreted as markup. */
   setNodeText(text: string, targetUid?: string) {
     this.withNode(targetUid, (node) => {
-      if ((this.mindMap as any)?.richText) {
+      if (this.mindMap?.richText) {
         const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         this.mindMap?.execCommand('SET_NODE_TEXT', node, `<p>${escaped}</p>`, true);
       } else {
@@ -676,12 +676,7 @@ export class MindMapEngine {
   }
 
   setNodeNote(note: string) {
-    const node = this.getActiveNode();
-    if (node) {
-      node.setNote(note);
-    } else {
-      this.mindMap?.execCommand('SET_NODE_NOTE', note);
-    }
+    this.getActiveNode()?.setNote(note);
   }
 
   /** Returns false (and changes nothing) if the link uses a scheme other than http(s)/mailto/tel. Empty string clears the link. */
@@ -693,8 +688,6 @@ export class MindMapEngine {
     if (node) {
       node.setHyperlink(link, resolvedTitle);
       this.callbacks.onActiveNodeChange?.(this.extractActiveNodeInfo(node));
-    } else {
-      this.mindMap?.execCommand('SET_NODE_HYPERLINK', link, resolvedTitle);
     }
     return true;
   }
@@ -705,16 +698,11 @@ export class MindMapEngine {
     const current = this.mindMap.opt.tagVisibility as TagVisibility | undefined;
     if (current && sameTagVisibility(current, visibility)) return;
     this.mindMap.opt.tagVisibility = { ...visibility };
-    (this.mindMap as any).reRender(); // rebuilds node contents; missing from the bundled typings
+    this.mindMap.reRender();
   }
 
   setNodeTags(tags: string[]) {
-    const node = this.getActiveNode();
-    if (node) {
-      node.setTag(tags);
-    } else {
-      this.mindMap?.execCommand('SET_NODE_TAG', tags);
-    }
+    this.getActiveNode()?.setTag(tags);
   }
 
   setNodePriority(priority: PriorityLevel | null, targetUid?: string) {
@@ -762,7 +750,7 @@ export class MindMapEngine {
     if ('endTime' in dates) patch.endTime = dates.endTime || undefined;
 
     this.withNode(targetUid, (node) => {
-      const renderer = this.mindMap?.renderer as any;
+      const renderer = this.mindMap?.renderer;
       if (!renderer) return;
       if (typeof renderer.setNodeDataRender === 'function') {
         renderer.setNodeDataRender(node, patch);
@@ -787,7 +775,7 @@ export class MindMapEngine {
     targetUid?: string
   ) {
     this.withNode(targetUid, (node) => {
-      const renderer = this.mindMap?.renderer as any;
+      const renderer = this.mindMap?.renderer;
       if (!renderer) return;
       const patch = computeCoveyDataPatch(node.nodeData?.data, update);
       if (typeof renderer.setNodeDataRender === 'function') {
@@ -1021,7 +1009,7 @@ export class MindMapEngine {
   setThemePreset(themeId: string) {
     const preset = THEME_PRESETS.find((t) => t.id === themeId);
     if (!preset || !this.mindMap) return;
-     this.currentThemeId = themeId;
+    this.currentThemeId = themeId;
     this.mindMap.setThemeConfig({ ...preset.config });
     this.callbacks.onDataChange?.(this.getTreeData());
   }
@@ -1044,7 +1032,7 @@ export class MindMapEngine {
   toggleRainbowLines(enable?: boolean) {
     const next = enable !== undefined ? enable : !this.rainbowLinesEnabled;
     this.rainbowLinesEnabled = next;
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm?.rainbowLines) return;
     // The plugin reads opt.rainbowLinesConfig (not the theme config); an empty colour list uses its defaults
     mm.opt.rainbowLinesConfig = { open: next, colorsList: [] };
@@ -1059,7 +1047,7 @@ export class MindMapEngine {
   // --- Search & Replace ---
 
   search(query: string) {
-    const s = (this.mindMap as any)?.search;
+    const s = this.mindMap?.search;
     if (!s) return;
     if (!query) {
       s.endSearch();
@@ -1069,14 +1057,14 @@ export class MindMapEngine {
   }
 
   searchNext() {
-    const s = (this.mindMap as any)?.search;
+    const s = this.mindMap?.search;
     if (!s || !s.isSearching) return;
     s.searchNext(() => {});
     s.emitEvent?.();
   }
 
   searchPrev() {
-    const s = (this.mindMap as any)?.search;
+    const s = this.mindMap?.search;
     if (!s || !s.isSearching || !s.matchNodeList?.length) return;
     const total = s.matchNodeList.length;
     const prevIdx = (s.currentIndex - 1 + total) % total;
@@ -1085,23 +1073,23 @@ export class MindMapEngine {
   }
 
   replaceCurrent(replacement: string) {
-    const s = (this.mindMap as any)?.search;
+    const s = this.mindMap?.search;
     if (!s || !s.isSearching) return;
     s.replace(replacement, true);
   }
 
   replaceAll(replacement: string) {
-    const s = (this.mindMap as any)?.search;
+    const s = this.mindMap?.search;
     if (!s || !s.isSearching) return;
     s.replaceAll(replacement);
   }
 
   endSearch() {
-    (this.mindMap as any)?.search?.endSearch?.();
+    this.mindMap?.search?.endSearch();
   }
 
   onSearchInfoChange(cb: (info: { currentIndex: number; total: number }) => void): () => void {
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm) return () => {};
     mm.on('search_info_change', cb);
     return () => mm.off('search_info_change', cb);
@@ -1123,12 +1111,12 @@ export class MindMapEngine {
 
   /** Sets canvas zoom scale (e.g. 1.0 = 100%) anchored around viewport client coordinates. */
   setZoomAt(scale: number, clientX?: number, clientY?: number) {
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm?.view) return;
-    const minScale = (mm.opt?.minZoomRatio ?? 20) / 100;
-    const maxScale = (mm.opt?.maxZoomRatio ?? 400) / 100;
+    const minScale = (mm.opt.minZoomRatio ?? 20) / 100;
+    const maxScale = (mm.opt.maxZoomRatio ?? 400) / 100;
     const clamped = Math.min(maxScale, Math.max(minScale, scale));
-    if (clientX !== undefined && clientY !== undefined && typeof mm.toPos === 'function') {
+    if (clientX !== undefined && clientY !== undefined) {
       const { x: cx, y: cy } = mm.toPos(clientX, clientY);
       mm.view.setScale(clamped, cx, cy);
     } else {
@@ -1138,7 +1126,7 @@ export class MindMapEngine {
 
   /** Zooms the canvas smoothly in response to a trackpad pinch wheel delta. */
   zoomByWheelDelta(deltaY: number, clientX?: number, clientY?: number) {
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm?.view || deltaY === 0) return;
     const currentScale = mm.view.scale || 1;
     const factor = Math.exp(-deltaY * 0.01);
@@ -1233,15 +1221,12 @@ export class MindMapEngine {
       case 'json':
       case 'md':
       case 'xmind': {
-        const mm = this.mindMap as any;
+        // Arguments after the name go to the format's exporter: png/pdf take `transparent`;
+        // json takes `withConfig`, false so the file holds just the node tree ("JSON Tree").
+        const extra = format === 'png' || format === 'pdf' ? [transparent] : format === 'json' ? [false] : [];
         // isDownload = false: return the data instead of clicking a download link,
         // which the desktop webview saves silently to ~/Downloads
-        if (typeof mm.export === 'function') {
-          return await mm.export(format, false, filename, transparent);
-        } else if (mm.export && typeof mm.export[format] === 'function') {
-          return await mm.export[format](false, filename, transparent);
-        }
-        return undefined;
+        return await this.mindMap?.export(format, false, filename, ...extra);
       }
       case 'opml':
         return MindMapFormatService.exportOpml(this.getTreeData(), filename);
@@ -1282,31 +1267,26 @@ export class MindMapEngine {
 
   /** Subscribes to anything that changes what the minimap shows. Returns an unsubscribe function. */
   onMapChange(cb: () => void): () => void {
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm) return () => {};
-    const events = ['view_data_change', 'node_tree_render_end', 'data_change'];
+    const events =['view_data_change', 'node_tree_render_end', 'data_change'];
     events.forEach((e) => mm.on(e, cb));
     return () => events.forEach((e) => mm.off(e, cb));
   }
 
   /** Spatial keyboard navigation ('Left' | 'Up' | 'Right' | 'Down'). */
   navigateByDirection(dir: 'Left' | 'Up' | 'Right' | 'Down') {
-    const mm = this.mindMap as any;
-    if (!mm) return;
-    if (mm.keyboardNavigation && typeof mm.keyboardNavigation.onKeyup === 'function') {
-      mm.keyboardNavigation.onKeyup(dir);
-    }
+    this.mindMap?.keyboardNavigation?.onKeyup(dir);
   }
 
   /** Returns true when the in-canvas rich text editor is open. */
   isEditingText(): boolean {
-    const mm = this.mindMap as any;
-    return Boolean(mm?.renderer?.textEdit?.isShowTextEdit?.());
+    return Boolean(this.mindMap?.renderer.textEdit?.isShowTextEdit?.());
   }
 
   /** Opens the in-place text editor for the active node (or selects root first if none active). */
   editActiveNode() {
-    const mm = this.mindMap as any;
+    const mm = this.mindMap;
     if (!mm) return;
     let active = this.getActiveNode();
     if (!active && mm.renderer?.root) {
