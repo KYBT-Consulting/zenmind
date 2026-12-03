@@ -109,11 +109,14 @@ class Formula {
   insertFormulaToNode(node, formula) {
     const richTextPlugin = this.mindMap.richText
     richTextPlugin.showEditText({ node })
-    richTextPlugin.quill.insertEmbed(
-      richTextPlugin.quill.getLength() - 1,
-      'formula',
-      formula
-    )
+    const quill = richTextPlugin.quill
+    let index = quill.getLength() - 1
+    // Keep the formula from running into the preceding text
+    if (index > 0 && !/\s/.test(quill.getText(index - 1, 1))) {
+      quill.insertText(index, ' ')
+      index++
+    }
+    quill.insertEmbed(index, 'formula', formula)
     richTextPlugin.hideEditText([node])
   }
 

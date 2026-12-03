@@ -5,3 +5,13 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
+
+/*
+ * Formulas inside topics. katex.min.css gives .katex `position: relative`, which is only
+ * needed for KaTeX's HTML output (topics use MathML). WebKit (the Linux and macOS desktop
+ * webview) paints positioned elements inside an SVG foreignObject relative to the SVG's
+ * origin, so formulas drew in the canvas's top-left corner instead of inside their topic.
+ */
+.smm-richtext-node-wrap .katex {
+  position: static;
+}
