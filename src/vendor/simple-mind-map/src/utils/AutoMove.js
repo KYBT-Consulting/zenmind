@@ -1,36 +1,36 @@
-// 画布自动移动类
+// Canvas auto-move class
 class AutoMove {
   constructor(mindMap) {
     this.mindMap = mindMap
     this.autoMoveTimer = null
   }
 
-  //  鼠标移动事件
+  //  Mousemove event
   onMove(x, y, callback = () => {}, handle = () => {}) {
     callback()
-    // 检测边缘移动
+    // Detect edge movement
     let step = this.mindMap.opt.selectTranslateStep
     let limit = this.mindMap.opt.selectTranslateLimit
     let count = 0
-    // 左边缘
+    // Left edge
     if (x <= this.mindMap.elRect.left + limit) {
       handle('left', step)
       this.mindMap.view.translateX(step)
       count++
     }
-    // 右边缘
+    // Right edge
     if (x >= this.mindMap.elRect.right - limit) {
       handle('right', step)
       this.mindMap.view.translateX(-step)
       count++
     }
-    // 上边缘
+    // Top edge
     if (y <= this.mindMap.elRect.top + limit) {
       handle('top', step)
       this.mindMap.view.translateY(step)
       count++
     }
-    // 下边缘
+    // Bottom edge
     if (y >= this.mindMap.elRect.bottom - limit) {
       handle('bottom', step)
       this.mindMap.view.translateY(-step)
@@ -41,14 +41,14 @@ class AutoMove {
     }
   }
 
-  //  开启自动移动
+  //  Start auto-moving
   startAutoMove(x, y, callback, handle) {
     this.autoMoveTimer = setTimeout(() => {
       this.onMove(x, y, callback, handle)
     }, 20)
   }
 
-  // 清除自动移动定时器
+  // Clear the auto-move timer
   clearAutoMoveTimer() {
     clearTimeout(this.autoMoveTimer)
   }

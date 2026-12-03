@@ -2,25 +2,25 @@
 import { PDFDocument } from 'pdf-lib'
 import { readBlob } from '../utils/index'
 
-//  导出PDF插件，需要通过Export插件使用
+//  Export PDF plugin; used via the Export plugin
 class ExportPDF {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.mindMap = opt.mindMap
   }
 
-  //  使用pdf-lib库导出为pdf
+  //  Export to PDF with pdf-lib
   async pdf(img) {
     return new Promise((resolve, reject) => {
       const image = new Image()
       image.onload = async () => {
         const imageWidth = image.width
         const imageHeight = image.height
-        // 创建pdf页面，尺寸设置为图片的大小
+        // Create a PDF page the size of the image
         const pdfDoc = await PDFDocument.create()
         const page = pdfDoc.addPage()
         page.setSize(imageWidth, imageHeight)
-        // 添加图片到pdf
+        // Add the image to the PDF
         const pngImage = await pdfDoc.embedPng(img)
         page.drawImage(pngImage, {
           x: 0,
@@ -40,7 +40,7 @@ class ExportPDF {
     })
   }
 
-  //  使用jspdf库导出为pdf
+  //  Export to PDF with jspdf
   // async pdf(name, img) {
   //   return new Promise((resolve, reject) => {
   //     const image = new Image()

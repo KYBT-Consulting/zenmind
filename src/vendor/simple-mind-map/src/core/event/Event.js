@@ -1,9 +1,9 @@
 import EventEmitter from 'eventemitter3'
 import { CONSTANTS } from '../../constants/constant'
 
-//  事件类
+//  Event class
 class Event extends EventEmitter {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     super()
     this.opt = opt
@@ -27,7 +27,7 @@ class Event extends EventEmitter {
     this.bind()
   }
 
-  //  绑定函数上下文
+  //  Bind function context
   bindFn() {
     this.onBodyMousedown = this.onBodyMousedown.bind(this)
     this.onBodyClick = this.onBodyClick.bind(this)
@@ -44,7 +44,7 @@ class Event extends EventEmitter {
     this.onMouseleave = this.onMouseleave.bind(this)
   }
 
-  //  绑定事件
+  //  Bind events
   bind() {
     document.body.addEventListener('mousedown', this.onBodyMousedown)
     document.body.addEventListener('click', this.onBodyClick)
@@ -61,7 +61,7 @@ class Event extends EventEmitter {
     window.addEventListener('keyup', this.onKeyup)
   }
 
-  //  解绑事件
+  //  Unbind an event
   unbind() {
     document.body.removeEventListener('mousedown', this.onBodyMousedown)
     document.body.removeEventListener('click', this.onBodyClick)
@@ -77,29 +77,29 @@ class Event extends EventEmitter {
     window.removeEventListener('keyup', this.onKeyup)
   }
 
-  //   画布的单击事件
+  //   Canvas click event
   onDrawClick(e) {
     this.emit('draw_click', e)
   }
 
-  // 页面的鼠标按下事件
+  // Page mousedown event
   onBodyMousedown(e) {
     this.emit('body_mousedown', e)
   }
 
-  // 页面的单击事件
+  // Page click event
   onBodyClick(e) {
     this.emit('body_click', e)
   }
 
-  //   svg画布的鼠标按下事件
+  //   SVG canvas mousedown event
   onSvgMousedown(e) {
     this.emit('svg_mousedown', e)
   }
 
-  //  鼠标按下事件
+  //  Mousedown event
   onMousedown(e) {
-    // 鼠标左键
+    // Left mouse button
     if (e.which === 1) {
       this.isLeftMousedown = true
     } else if (e.which === 3) {
@@ -112,7 +112,7 @@ class Event extends EventEmitter {
     this.emit('mousedown', e, this)
   }
 
-  //  鼠标移动事件
+  //  Mousemove event
   onMousemove(e) {
     let { useLeftKeySelectionRightKeyDrag } = this.mindMap.opt
     this.mousemovePos.x = e.clientX
@@ -131,20 +131,20 @@ class Event extends EventEmitter {
     }
   }
 
-  //  鼠标松开事件
+  //  Mouseup event
   onMouseup(e) {
     this.onNodeMouseup()
     this.emit('mouseup', e, this)
   }
 
-  // 节点鼠标松开事件
+  // Node mouseup event
   onNodeMouseup() {
     this.isLeftMousedown = false
     this.isRightMousedown = false
     this.isMiddleMousedown = false
   }
 
-  //  鼠标滚动/触控板滑动
+  //  Mouse wheel / touchpad scroll
   onMousewheel(e) {
     e.stopPropagation()
     e.preventDefault()
@@ -153,9 +153,9 @@ class Event extends EventEmitter {
     if (e.deltaY > 0) dirs.push(CONSTANTS.DIR.DOWN)
     if (e.deltaX < 0) dirs.push(CONSTANTS.DIR.LEFT)
     if (e.deltaX > 0) dirs.push(CONSTANTS.DIR.RIGHT)
-    // 判断是否是触控板
+    // Check whether it is a touchpad
     let isTouchPad = false
-    // mac、windows
+    // mac, windows
     // if (e.wheelDeltaY === e.deltaY * -3 || Math.abs(e.wheelDeltaY) <= 10) {
     //   isTouchPad = true
     // }
@@ -168,25 +168,25 @@ class Event extends EventEmitter {
     this.emit('mousewheel', e, dirs, this, isTouchPad)
   }
 
-  //  鼠标右键菜单事件
+  //  Context menu event
   onContextmenu(e) {
     e.preventDefault()
-    // Mac上按住ctrl键点击鼠标左键不知为何触发的是contextmenu事件
+    // On Mac, Ctrl+left click fires contextmenu for some reason
     if (e.ctrlKey) return
     this.emit('contextmenu', e)
   }
 
-  //  按键松开事件
+  //  Keyup event
   onKeyup(e) {
     this.emit('keyup', e)
   }
 
-  // 进入
+  // Enter
   onMouseenter(e) {
     this.emit('svg_mouseenter', e)
   }
 
-  // 离开
+  // Leave
   onMouseleave(e) {
     this.emit('svg_mouseleave', e)
   }

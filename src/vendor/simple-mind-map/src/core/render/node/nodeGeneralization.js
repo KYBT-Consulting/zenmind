@@ -1,18 +1,18 @@
 import MindMapNode from './MindMapNode'
 import { createUid } from '../../../utils/index'
 
-// 获取节点概要数据
+// Get node summary data
 function formatGetGeneralization() {
   const data = this.getData('generalization')
   return Array.isArray(data) ? data : data ? [data] : []
 }
 
-//  检查是否存在概要
+//  Check whether a summary exists
 function checkHasGeneralization() {
   return this.formatGetGeneralization().length > 0
 }
 
-//  检查是否存在自身的概要，非子节点区间
+//  Check whether the node has its own summary (not a child range)
 function checkHasSelfGeneralization() {
   const list = this.formatGetGeneralization()
   return !!list.find(item => {
@@ -20,14 +20,14 @@ function checkHasSelfGeneralization() {
   })
 }
 
-// 获取概要节点所在的概要列表里的索引
+// Get the summary node's index in its summary list
 function getGeneralizationNodeIndex(node) {
   return this._generalizationList.findIndex(item => {
     return item.generalizationNode.uid === node.uid
   })
 }
 
-//  创建概要节点
+//  Create summary node
 function createGeneralizationNode() {
   if (this.isGeneralization || !this.checkHasGeneralization()) {
     return
@@ -40,11 +40,11 @@ function createGeneralizationNode() {
     if (!cur) {
       cur = this._generalizationList[index] = {}
     }
-    // 所属节点
+    // Owning node
     cur.node = this
-    // 区间范围
+    // Range
     cur.range = item.range
-    // 线和节点
+    // Line and node
     if (!cur.generalizationLine) {
       cur.generalizationLine = this.lineDraw.path()
     }
@@ -61,14 +61,14 @@ function createGeneralizationNode() {
       })
     }
     delete item.inserting
-    // 关联所属节点
+    // Link to the owning node
     cur.generalizationNode.generalizationBelongNode = this
-    // 大小
+    // Size
     if (cur.generalizationNode.width > maxWidth)
       maxWidth = cur.generalizationNode.width
     if (cur.generalizationNode.height > maxHeight)
       maxHeight = cur.generalizationNode.height
-    // 如果该概要为激活状态，那么加入激活节点列表
+    // If the summary is active, add it to the active node list
     if (item.isActive) {
       this.renderer.addNodeToActiveList(cur.generalizationNode)
     }
@@ -77,14 +77,14 @@ function createGeneralizationNode() {
   this._generalizationNodeHeight = maxHeight
 }
 
-//  更新概要节点
+//  Update summary node
 function updateGeneralization() {
   if (this.isGeneralization) return
   this.removeGeneralization()
   this.createGeneralizationNode()
 }
 
-//  渲染概要节点
+//  Render summary node
 function renderGeneralization(forceRender) {
   if (this.isGeneralization) return
   this.updateGeneralizationData()
@@ -104,7 +104,7 @@ function renderGeneralization(forceRender) {
   })
 }
 
-// 更新节点概要数据
+// Update node summary data
 function updateGeneralizationData() {
   const childrenLength = this.getChildrenLength()
   const list = this.formatGetGeneralization()
@@ -129,7 +129,7 @@ function updateGeneralizationData() {
   }
 }
 
-//  删除概要节点
+//  Remove summary node
 function removeGeneralization() {
   if (this.isGeneralization) return
   this._generalizationList.forEach(item => {
@@ -139,14 +139,14 @@ function removeGeneralization() {
       item.generalizationLine = null
     }
     if (item.generalizationNode) {
-      // 删除概要节点时要同步从激活节点里删除
+      // When removing a summary node, also remove it from the active nodes
       this.renderer.removeNodeFromActiveList(item.generalizationNode)
       item.generalizationNode.remove()
       item.generalizationNode = null
     }
   })
   this._generalizationList = []
-  // hack修复当激活一个节点时创建概要，然后立即激活创建的概要节点后会重复创建概要节点并且无法删除的问题
+  // Hack: fixes creating a summary while a node is active and then immediately activating it, which created duplicate summary nodes that couldn't be deleted
   if (this.generalizationBelongNode) {
     this.nodeDraw
       .find('.generalization_' + this.generalizationBelongNode.uid)
@@ -154,7 +154,7 @@ function removeGeneralization() {
   }
 }
 
-//  隐藏概要节点
+//  Hide summary node
 function hideGeneralization() {
   if (this.isGeneralization) return
   this._generalizationList.forEach(item => {
@@ -163,7 +163,7 @@ function hideGeneralization() {
   })
 }
 
-//  显示概要节点
+//  Show summary node
 function showGeneralization() {
   if (this.isGeneralization) return
   this._generalizationList.forEach(item => {
@@ -172,7 +172,7 @@ function showGeneralization() {
   })
 }
 
-// 设置概要节点的透明度
+// Set summary node opacity
 function setGeneralizationOpacity(val) {
   this._generalizationList.forEach(item => {
     item.generalizationLine.opacity(val)
@@ -180,15 +180,15 @@ function setGeneralizationOpacity(val) {
   })
 }
 
-// 处理概要节点鼠标移入事件
+// Handle summary node mouseenter
 function handleGeneralizationMouseenter() {
   const belongNode = this.generalizationBelongNode
   const list = belongNode.formatGetGeneralization()
   const index = belongNode.getGeneralizationNodeIndex(this)
   const generalizationData = list[index]
-  // 如果主题中设置了hoverRectColor颜色，那么使用该颜色
-  // 否则使用hoverRectColor实例化选项的颜色
-  // 兜底使用highlightNode方法的默认颜色
+  // If the theme sets hoverRectColor, use it
+  // Otherwise use the hoverRectColor instance option
+  // Fall back to highlightNode's default color
   const hoverRectColor = this.getStyle('hoverRectColor')
   const color = hoverRectColor || this.mindMap.opt.hoverRectColor
   const style = color
@@ -196,7 +196,7 @@ function handleGeneralizationMouseenter() {
         stroke: color
       }
     : null
-  // 区间概要，框子节点
+  // Range summary: box the child nodes
   if (
     Array.isArray(generalizationData.range) &&
     generalizationData.range.length > 0
@@ -207,12 +207,12 @@ function handleGeneralizationMouseenter() {
       style
     )
   } else {
-    // 否则框自己
+    // Otherwise box itself
     this.mindMap.renderer.highlightNode(belongNode, null, style)
   }
 }
 
-// 处理概要节点鼠标移出事件
+// Handle summary node mouseleave
 function handleGeneralizationMouseleave() {
   this.mindMap.renderer.closeHighlightNode()
 }

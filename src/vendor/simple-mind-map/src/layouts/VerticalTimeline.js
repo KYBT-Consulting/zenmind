@@ -2,15 +2,15 @@ import Base from './Base'
 import { walk, asyncRun, getNodeIndexInNodeList } from '../utils'
 import { CONSTANTS } from '../constants/constant'
 
-//  竖向时间轴
+//  Vertical timeline layout
 class VerticalTimeline extends Base {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}, layout) {
     super(opt)
     this.layout = layout
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -29,7 +29,7 @@ class VerticalTimeline extends Base {
     asyncRun(task)
   }
 
-  //  遍历数据创建节点、计算根节点的位置，计算根节点的子节点的top值
+  //  Traverse data to create nodes, compute the root position and the top of the root's children
   computedBaseValue() {
     walk(
       this.renderer.renderTree,
@@ -43,13 +43,13 @@ class VerticalTimeline extends Base {
           index,
           ancestors
         )
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 节点生长方向
-          // 三级及以下节点以上级为准
+          // Non-root node
+          // Node growth direction
+          // Third-level and deeper nodes follow their parent
           if (parent._node.dir) {
             newNode.dir = parent._node.dir
           } else {
@@ -64,7 +64,7 @@ class VerticalTimeline extends Base {
                   : CONSTANTS.LAYOUT_GROW_DIR.LEFT
             }
           }
-          // 定位二级节点的left
+          // Position second-level node left
           if (parent._node.isRoot) {
             newNode.left =
               parent._node.left +
@@ -87,7 +87,7 @@ class VerticalTimeline extends Base {
         }
       },
       (cur, parent, isRoot, layerIndex) => {
-        // 返回时计算节点的areaHeight，也就是子节点所占的高度之和，包括外边距
+        // On return, compute the node's areaHeight, i.e. the total height of its children including margins
         if (isRoot) {
           return
         }
@@ -104,7 +104,7 @@ class VerticalTimeline extends Base {
     )
   }
 
-  //  遍历节点树计算节点的top
+  //  Traverse the node tree to compute node top
   computedTopValue() {
     walk(
       this.root,
@@ -112,7 +112,7 @@ class VerticalTimeline extends Base {
       (node, parent, isRoot, layerIndex, index) => {
         if (node.getData('expand') && node.children && node.children.length) {
           let marginY = this.getMarginY(layerIndex + 1)
-          // 定位二级节点的top
+          // Position second-level node top
           if (isRoot) {
             let top = node.top + node.height
             let totalTop = top + marginY
@@ -121,10 +121,10 @@ class VerticalTimeline extends Base {
               totalTop += cur.height + marginY
             })
           } else {
-            // 定位三级及以下节点的top
+            // Position top of third-level and deeper nodes
             let marginY = this.getMarginY(layerIndex + 1)
             let baseTop = node.top + node.height / 2 + marginY
-            // 第一个子节点的top值 = 该节点中心的top值 - 子节点的高度之和的一半
+            // First child's top = this node's center top - half the total height of the children
             let totalTop = baseTop - node.childrenAreaHeight / 2
             node.children.forEach(cur => {
               cur.top = totalTop
@@ -138,7 +138,7 @@ class VerticalTimeline extends Base {
     )
   }
 
-  //  调整节点left、top
+  //  Adjust node left and top
   adjustLeftTopValue() {
     walk(
       this.root,
@@ -148,7 +148,7 @@ class VerticalTimeline extends Base {
           return
         }
         if (isRoot) return
-        // 判断子节点所占的高度之和是否大于该节点自身，大于则需要调整位置
+        // If the children's total height exceeds the node's own, adjust positions
         let base = this.getMarginY(layerIndex + 1) * 2 + node.height
         let difference = node.childrenAreaHeight - base
         if (difference > 0) {
@@ -160,77 +160,77 @@ class VerticalTimeline extends Base {
     )
   }
 
-  //  更新兄弟节点的top
+  //  Update siblings' top
   updateBrothers(node, addHeight) {
     if (node.parent) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
-        // 自定义节点位置
+        // Custom node position
         if (item.hasCustomPosition()) return
-        // 三级或三级以下节点自身位置不需要动
+        // Third-level and deeper nodes themselves don't need to move
         if (!node.parent.isRoot && item.uid === node.uid) return
         let _offset = 0
-        // 二级节点上面的兄弟节点不需要移动，自身需要往下移动
+        // Siblings above a second-level node don't move; the node itself moves down
         if (node.parent.isRoot) {
-          // 上面的节点不用移
+          // Nodes above don't move
           if (_index < index) {
             _offset = 0
           } else if (_index > index) {
-            // 下面的节点往下移
+            // Move the nodes below downward
             _offset = addHeight * 2
           } else {
-            // 自身也要移动
+            // The node itself moves too
             _offset = addHeight
           }
         } else {
-          // 三级或三级以下节点两侧的兄弟节点向两侧移动
-          // 上面的节点往上移
+          // Siblings on both sides of third-level and deeper nodes move outward
+          // Move the nodes above upward
           if (_index < index) {
             _offset = -addHeight
           } else if (_index > index) {
-            // 下面的节点往下移
+            // Move the nodes below downward
             _offset = addHeight
           }
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothers(node.parent, addHeight)
     }
   }
 
-  //  调整兄弟节点的top
+  //  Adjust siblings' top
   updateBrothersTop(node, addHeight) {
     if (node.parent && !node.parent.isRoot) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
-        // 下面的节点往下移
+        // Move the nodes below downward
         if (_index > index) {
           _offset = addHeight
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothersTop(node.parent, addHeight)
     }
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style, lineStyle) {
     if (lineStyle === 'curve') {
       this.renderLineCurve(node, lines, style)
@@ -241,7 +241,7 @@ class VerticalTimeline extends Base {
     }
   }
 
-  // 直线连接
+  // Straight connection
   renderLineStraight(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -252,9 +252,9 @@ class VerticalTimeline extends Base {
       expandBtnSize = 0
     }
     if (node.isRoot) {
-      // 当前节点是根节点
+      // Current node is the root
       let prevBother = node
-      // 根节点的子节点是和根节点同一水平线排列
+      // The root's children are arranged on the same horizontal line as the root
       node.children.forEach((item, index) => {
         let y1 = prevBother.top + prevBother.height
         let y2 = item.top
@@ -264,7 +264,7 @@ class VerticalTimeline extends Base {
         prevBother = item
       })
     } else {
-      // 当前节点为非根节点
+      // Current node is not the root
       if (node.dir === CONSTANTS.LAYOUT_GROW_DIR.RIGHT) {
         let nodeRight = node.left + node.width
         let nodeYCenter = node.top + node.height / 2
@@ -301,7 +301,7 @@ class VerticalTimeline extends Base {
     }
   }
 
-  // 直连
+  // Direct
   renderLineDirect(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -314,7 +314,7 @@ class VerticalTimeline extends Base {
     node.children.forEach((item, index) => {
       if (node.isRoot) {
         let prevBother = node
-        // 根节点的子节点是和根节点同一水平线排列
+        // The root's children are arranged on the same horizontal line as the root
         node.children.forEach((item, index) => {
           let y1 = prevBother.top + prevBother.height
           let y2 = item.top
@@ -340,7 +340,7 @@ class VerticalTimeline extends Base {
     })
   }
 
-  //  曲线风格连线
+  //  Curved-style lines
   renderLineCurve(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -353,7 +353,7 @@ class VerticalTimeline extends Base {
     node.children.forEach((item, index) => {
       if (node.isRoot) {
         let prevBother = node
-        // 根节点的子节点是和根节点同一水平线排列
+        // The root's children are arranged on the same horizontal line as the root
         node.children.forEach((item, index) => {
           let y1 = prevBother.top + prevBother.height
           let y2 = item.top
@@ -379,7 +379,7 @@ class VerticalTimeline extends Base {
     })
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize, isRoot } = node
     if (!isRoot) {
@@ -392,7 +392,7 @@ class VerticalTimeline extends Base {
     }
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let isLeft = item.node.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT
@@ -424,7 +424,7 @@ class VerticalTimeline extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height, node) {
     if (node.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT) {
       rect.size(expandBtnSize, height).x(-expandBtnSize).y(0)

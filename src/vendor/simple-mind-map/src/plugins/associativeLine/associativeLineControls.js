@@ -5,22 +5,22 @@ import {
   getDefaultControlPointOffsets
 } from './associativeLineUtils'
 
-// 创建控制点、连线节点
+// Create control points and line elements
 function createControlNodes(node, toNode) {
   let { associativeLineActiveColor } = this.getStyleConfig(node, toNode)
-  // 连线
+  // Lines
   this.controlLine1 = this.associativeLineDraw
     .line()
     .stroke({ color: associativeLineActiveColor, width: 2 })
   this.controlLine2 = this.associativeLineDraw
     .line()
     .stroke({ color: associativeLineActiveColor, width: 2 })
-  // 控制点
+  // Control points
   this.controlPoint1 = this.createOneControlNode('controlPoint1', node, toNode)
   this.controlPoint2 = this.createOneControlNode('controlPoint2', node, toNode)
 }
 
-// 创建控制点
+// Create control points
 function createOneControlNode(pointKey, node, toNode) {
   let { associativeLineActiveColor } = this.getStyleConfig(node, toNode)
   return this.associativeLineDraw
@@ -35,7 +35,7 @@ function createOneControlNode(pointKey, node, toNode) {
     })
 }
 
-// 控制点的鼠标按下事件
+// Control point mousedown event
 function onControlPointMousedown(e, pointKey) {
   e.stopPropagation()
   e.preventDefault()
@@ -43,7 +43,7 @@ function onControlPointMousedown(e, pointKey) {
   this.mousedownControlPointKey = pointKey
 }
 
-// 控制点的鼠标移动事件
+// Control point mousemove event
 function onControlPointMousemove(e) {
   if (
     !this.isControlPointMousedown ||
@@ -54,13 +54,13 @@ function onControlPointMousemove(e) {
   e.stopPropagation()
   e.preventDefault()
   let radius = this.controlPointDiameter / 2
-  // 转换鼠标当前的位置
+  // Convert the current mouse position
   let { x, y } = this.getTransformedEventPos(e)
   this.controlPointMousemoveState.pos = {
     x,
     y
   }
-  // 更新当前拖拽的控制点的位置
+  // Update the position of the dragged control point
   this[this.mousedownControlPointKey].x(x - radius).y(y - radius)
   let [, , , node, toNode] = this.activeLine
   let targetIndex = getAssociativeLineTargetIndex(node, toNode)
@@ -79,7 +79,7 @@ function onControlPointMousemove(e) {
   this.controlPointMousemoveState.targetIndex = targetIndex
   let offsets = []
   if (!associativeLineTargetControlOffsets) {
-    // 兼容0.4.5版本，没有associativeLineTargetControlOffsets的情况
+    // Compatibility with 0.4.5, which had no associativeLineTargetControlOffsets
     offsets = getDefaultControlPointOffsets(startPoint, endPoint)
   } else {
     offsets = associativeLineTargetControlOffsets[targetIndex]
@@ -91,7 +91,7 @@ function onControlPointMousemove(e) {
     clientX,
     clientY
   }
-  // 拖拽的是控制点1
+  // Dragging control point 1
   if (this.mousedownControlPointKey === 'controlPoint1') {
     startPoint = getNodePoint(nodePos, '', 0, _e)
     point1 = {
@@ -103,13 +103,13 @@ function onControlPointMousemove(e) {
       y: endPoint.y + offsets[1].y
     }
     if (startPoint) {
-      // 保存更新后的坐标
+      // Save the updated coordinates
       this.controlPointMousemoveState.startPoint = startPoint
-      // 更新控制点1的连线
+      // Update control point 1's line
       this.controlLine1.plot(startPoint.x, startPoint.y, point1.x, point1.y)
     }
   } else {
-    // 拖拽的是控制点2
+    // Dragging control point 2
     endPoint = getNodePoint(toNodePos, '', 0, _e)
     point1 = {
       x: startPoint.x + offsets[0].x,
@@ -120,9 +120,9 @@ function onControlPointMousemove(e) {
       y
     }
     if (endPoint) {
-      // 保存更新后结束节点的坐标
+      // Save the updated end node coordinates
       this.controlPointMousemoveState.endPoint = endPoint
-      // 更新控制点2的连线
+      // Update control point 2's line
       this.controlLine2.plot(endPoint.x, endPoint.y, point2.x, point2.y)
     }
   }
@@ -143,7 +143,7 @@ function updataAassociativeLine(
   activeLine
 ) {
   const [path, clickPath, text] = activeLine
-  // 更新关联线
+  // Update the associative line
   const pathStr = joinCubicBezierPath(startPoint, endPoint, point1, point2)
   path.plot(pathStr)
   clickPath.plot(pathStr)
@@ -151,7 +151,7 @@ function updataAassociativeLine(
   this.updateTextEditBoxPos(text)
 }
 
-// 控制点的鼠标松开事件
+// Control point mouseup event
 function onControlPointMouseup(e) {
   if (!this.isControlPointMousedown) return
   e.stopPropagation()
@@ -170,7 +170,7 @@ function onControlPointMouseup(e) {
     endPoint
   }
   if (!associativeLineTargetControlOffsets) {
-    // 兼容0.4.5版本，没有associativeLineTargetControlOffsets的情况
+    // Compatibility with 0.4.5, which had no associativeLineTargetControlOffsets
     offsetList[targetIndex] = getDefaultControlPointOffsets(
       startPoint,
       endPoint
@@ -181,7 +181,7 @@ function onControlPointMouseup(e) {
   let offset1 = null
   let offset2 = null
   if (this.mousedownControlPointKey === 'controlPoint1') {
-    // 更新控制点1数据
+    // Update control point 1 data
     offset1 = {
       x: pos.x - startPoint.x,
       y: pos.y - startPoint.y
@@ -189,7 +189,7 @@ function onControlPointMouseup(e) {
     offset2 = offsetList[targetIndex][1]
     associativeLinePoint[targetIndex].startPoint = startPoint
   } else {
-    // 更新控制点2数据
+    // Update control point 2 data
     offset1 = offsetList[targetIndex][0]
     offset2 = {
       x: pos.x - endPoint.x,
@@ -203,13 +203,13 @@ function onControlPointMouseup(e) {
     associativeLinePoint
   })
   this.isNotRenderAllLines = true
-  // 这里要加个setTimeout0是因为draw_click事件比mouseup事件触发的晚，所以重置isControlPointMousedown需要等draw_click事件触发完以后
+  // setTimeout 0 is needed because draw_click fires after mouseup, so resetting isControlPointMousedown must wait until draw_click has fired
   setTimeout(() => {
     this.resetControlPoint()
   }, 0)
 }
 
-// 复位控制点移动
+// Reset control point movement
 function resetControlPoint() {
   this.isControlPointMousedown = false
   this.mousedownControlPointKey = ''
@@ -221,22 +221,22 @@ function resetControlPoint() {
   }
 }
 
-// 渲染控制点
+// Render control points
 function renderControls(startPoint, endPoint, point1, point2, node, toNode) {
   if (!this.mindMap.opt.enableAdjustAssociativeLinePoints) return
   if (!this.controlLine1) {
     this.createControlNodes(node, toNode)
   }
   let radius = this.controlPointDiameter / 2
-  // 控制点和起终点的连线
+  // Lines between control points and start/end points
   this.controlLine1.plot(startPoint.x, startPoint.y, point1.x, point1.y)
   this.controlLine2.plot(endPoint.x, endPoint.y, point2.x, point2.y)
-  // 控制点
+  // Control points
   this.controlPoint1.x(point1.x - radius).y(point1.y - radius)
   this.controlPoint2.x(point2.x - radius).y(point2.y - radius)
 }
 
-// 删除控制点
+// Remove control points
 function removeControls() {
   if (!this.controlLine1) return
   ;[
@@ -253,7 +253,7 @@ function removeControls() {
   this.controlPoint2 = null
 }
 
-// 隐藏控制点
+// Hide control points
 function hideControls() {
   if (!this.controlLine1) return
   ;[
@@ -266,7 +266,7 @@ function hideControls() {
   })
 }
 
-// 显示控制点
+// Show control points
 function showControls() {
   if (!this.controlLine1) return
   ;[

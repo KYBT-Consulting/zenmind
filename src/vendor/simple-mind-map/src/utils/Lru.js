@@ -1,4 +1,4 @@
-// LRU缓存类
+// LRU cache class
 export default class Lru {
   constructor(max) {
     this.max = max || 1000
@@ -8,17 +8,17 @@ export default class Lru {
 
   add(key, value) {
     const isExist = this.has(key)
-    // 如果该key之前不存在，并且现在数量已经超出最大值，则不再继续添加
+    // If the key didn't exist and the count already exceeds the max, don't add more
     if (!isExist && this.size >= this.max) {
       return false
     }
-    // 已经存在则可以更新，因为不影响数量
-    // 如果该key是否已经存在，则先删除
+    // Existing keys can be updated since that doesn't change the count
+    // If the key already exists, delete it first
     this.delete(key)
-    // 添加
+    // Add
     this.pool.set(key, value)
     this.size++
-    // 删除最早的没啥意义，详见：https://github.com/wanglin2/mind-map/issues/467
+    // Evicting the oldest entry isn't meaningful; see https://github.com/wanglin2/mind-map/issues/467
     // if (this.size > this.max) {
     //   let keys = this.pool.keys()
     //   let last = keys.next()

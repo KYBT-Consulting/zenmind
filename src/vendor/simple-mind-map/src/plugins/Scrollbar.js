@@ -1,41 +1,41 @@
 import { throttle } from '../utils/index'
 import { CONSTANTS } from '../constants/constant'
 
-// 滚动条插件
+// Scrollbar plugin
 class Scrollbar {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.mindMap = opt.mindMap
     this.scrollbarWrapSize = {
-      width: 0, // 水平滚动条的容器宽度
-      height: 0 // 垂直滚动条的容器高度
+      width: 0, // Container width of the horizontal scrollbar
+      height: 0 // Container height of the vertical scrollbar
     }
-    // 思维导图实际高度
+    // Actual mind map height
     this.chartHeight = 0
     this.chartWidth = 0
     this.reset()
     this.bindEvent()
   }
 
-  // 复位数据
+  // Reset data
   reset() {
-    // 当前拖拽的滚动条类型
+    // Type of scrollbar being dragged
     this.currentScrollType = ''
     this.isMousedown = false
     this.mousedownPos = {
       x: 0,
       y: 0
     }
-    // 鼠标按下时，滚动条位置
+    // Scrollbar position at mousedown
     this.mousedownScrollbarPos = 0
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
     this.onMousemove = this.onMousemove.bind(this)
     this.onMouseup = this.onMouseup.bind(this)
     this.updateScrollbar = this.updateScrollbar.bind(this)
-    this.updateScrollbar = throttle(this.updateScrollbar, 16, this) // 加个节流
+    this.updateScrollbar = throttle(this.updateScrollbar, 16, this) // Add throttling
     this.mindMap.on('mousemove', this.onMousemove)
     this.mindMap.on('mouseup', this.onMouseup)
     this.mindMap.on('node_tree_render_end', this.updateScrollbar)
@@ -43,7 +43,7 @@ class Scrollbar {
     this.mindMap.on('resize', this.updateScrollbar)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('mousemove', this.onMousemove)
     this.mindMap.off('mouseup', this.onMouseup)
@@ -52,42 +52,42 @@ class Scrollbar {
     this.mindMap.off('resize', this.updateScrollbar)
   }
 
-  // 渲染后、数据改变需要更新滚动条
+  // Update scrollbars after render and on data changes
   updateScrollbar() {
-    // 当前正在拖拽滚动条时不需要更新
+    // No update needed while a scrollbar is being dragged
     if (this.isMousedown) return
     const res = this.calculationScrollbar()
     this.emitEvent(res)
   }
 
-  // 发送滚动条改变事件
+  // Emit scrollbar change event
   emitEvent(data) {
     this.mindMap.emit('scrollbar_change', data)
   }
 
-  // 设置滚动条容器的大小，指滚动条容器的大小，对于水平滚动条，即宽度，对于垂直滚动条，即高度
+  // Set the scrollbar container size: width for the horizontal scrollbar, height for the vertical one
   setScrollBarWrapSize(width, height) {
     this.scrollbarWrapSize.width = width
     this.scrollbarWrapSize.height = height
   }
 
-  // 计算滚动条大小和位置
+  // Compute scrollbar size and position
   calculationScrollbar() {
     const rect = this.mindMap.draw.rbox()
-    // 减去画布距离浏览器窗口左上角的距离
+    // Subtract the canvas offset from the top-left of the browser window
     const elRect = this.mindMap.elRect
     rect.x -= elRect.left
     rect.y -= elRect.top
 
-    // 垂直滚动条
-    const canvasHeight = this.mindMap.height // 画布高度
-    const paddingY = canvasHeight / 2 // 首尾允许超出的距离，默认为高度的一半
-    const chartHeight = rect.height + paddingY * 2 // 思维导图高度
+    // Vertical scrollbar
+    const canvasHeight = this.mindMap.height // Canvas height
+    const paddingY = canvasHeight / 2 // Allowed overflow at each end; defaults to half the height
+    const chartHeight = rect.height + paddingY * 2 // Mind map height
     this.chartHeight = chartHeight
-    const chartTop = rect.y - paddingY // 思维导图顶部距画布顶部的距离
-    const height = Math.min((canvasHeight / chartHeight) * 100, 100) // 滚动条高度 = 画布高度 / 思维导图高度
-    let top = (-chartTop / chartHeight) * 100 // 滚动条距离 = 思维导图顶部距画布顶部的距离 / 思维导图高度
-    // 判断是否到达边界
+    const chartTop = rect.y - paddingY // Distance from the mind map top to the canvas top
+    const height = Math.min((canvasHeight / chartHeight) * 100, 100) // Scrollbar height = canvas height / mind map height
+    let top = (-chartTop / chartHeight) * 100 // Scrollbar offset = distance from mind map top to canvas top / mind map height
+    // Check whether the bounds are reached
     if (top < 0) {
       top = 0
     }
@@ -95,7 +95,7 @@ class Scrollbar {
       top = 100 - height
     }
 
-    // 水平滚动条
+    // Horizontal scrollbar
     const canvasWidth = this.mindMap.width
     const paddingX = canvasWidth / 2
     const chartWidth = rect.width + paddingX * 2
@@ -111,12 +111,12 @@ class Scrollbar {
     }
 
     const res = {
-      // 垂直滚动条
+      // Vertical scrollbar
       vertical: {
         top,
         height
       },
-      // 水平滚动条
+      // Horizontal scrollbar
       horizontal: {
         left,
         width
@@ -126,7 +126,7 @@ class Scrollbar {
     return res
   }
 
-  // 滚动条鼠标按下事件处理函数
+  // Scrollbar mousedown handler
   onMousedown(e, type) {
     e.preventDefault()
     e.stopPropagation()
@@ -136,7 +136,7 @@ class Scrollbar {
       x: e.clientX,
       y: e.clientY
     }
-    // 保存滚动条当前的位置
+    // Save the scrollbar's current position
     const styles = window.getComputedStyle(e.target)
     if (type === CONSTANTS.SCROLL_BAR_DIR.VERTICAL) {
       this.mousedownScrollbarPos = Number.parseFloat(styles.top)
@@ -145,7 +145,7 @@ class Scrollbar {
     }
   }
 
-  // 鼠标移动事件处理函数
+  // Mousemove handler
   onMousemove(e) {
     if (!this.isMousedown) {
       return
@@ -161,13 +161,13 @@ class Scrollbar {
     }
   }
 
-  // 鼠标松开事件处理函数
+  // Mouseup handler
   onMouseup() {
     this.isMousedown = false
     this.reset()
   }
 
-  // 更新视图
+  // Update view
   updateMindMapView(type, offset) {
     const scrollbarData = this.calculationScrollbar()
     const t = this.mindMap.draw.transform()
@@ -178,9 +178,9 @@ class Scrollbar {
       rootRect.height
     )
     if (type === CONSTANTS.SCROLL_BAR_DIR.VERTICAL) {
-      // 滚动条新位置
+      // New scrollbar position
       let oy = offset
-      // 判断是否达到首尾
+      // Check whether either end is reached
       if (oy <= 0) {
         oy = 0
       }
@@ -190,22 +190,22 @@ class Scrollbar {
       if (oy >= max) {
         oy = max
       }
-      // 转换成百分比
+      // Convert to a percentage
       const oyPercentage = (oy / this.scrollbarWrapSize.height) * 100
-      // 转换成相对于图形高度的距离
+      // Convert to a distance relative to the graphic height
       const oyPx = (-oyPercentage / 100) * this.chartHeight
-      // 节点中心点到图形最上方的距离
+      // Distance from the node center to the top of the graphic
       const yOffset = rootRect.y - drawRect.y
-      // 内边距
+      // Padding
       const paddingY = this.mindMap.height / 2
-      // 图形新位置
+      // New graphic position
       const chartTop =
         oyPx +
         yOffset -
         paddingY * t.scaleY +
         paddingY -
         rootCenterOffset.y * t.scaleY +
-        ((this.mindMap.height - this.mindMap.initHeight) / 2) * t.scaleY // 画布宽高改变了，但是思维导图元素变换的中心点依旧是原有位置，所以需要加上中心点变化量
+        ((this.mindMap.height - this.mindMap.initHeight) / 2) * t.scaleY // The canvas size changed but the mind map's transform origin is still the old position, so add the change in center point
       this.mindMap.view.translateYTo(chartTop)
       this.emitEvent({
         horizontal: scrollbarData.horizontal,
@@ -215,9 +215,9 @@ class Scrollbar {
         }
       })
     } else {
-      // 滚动条新位置
+      // New scrollbar position
       let ox = offset
-      // 判断是否达到首尾
+      // Check whether either end is reached
       if (ox <= 0) {
         ox = 0
       }
@@ -227,22 +227,22 @@ class Scrollbar {
       if (ox >= max) {
         ox = max
       }
-      // 转换成百分比
+      // Convert to a percentage
       const oxPercentage = (ox / this.scrollbarWrapSize.width) * 100
-      // 转换成相对于图形宽度的距离
+      // Convert to a distance relative to the graphic width
       const oxPx = (-oxPercentage / 100) * this.chartWidth
-      // 节点中心点到图形最左边的距离
+      // Distance from the node center to the left edge of the graphic
       const xOffset = rootRect.x - drawRect.x
-      // 内边距
+      // Padding
       const paddingX = this.mindMap.width / 2
-      // 图形新位置
+      // New graphic position
       const chartLeft =
         oxPx +
         xOffset -
         paddingX * t.scaleX +
         paddingX -
         rootCenterOffset.x * t.scaleX +
-        ((this.mindMap.width - this.mindMap.initWidth) / 2) * t.scaleX // 画布宽高改变了，但是思维导图元素变换的中心点依旧是原有位置，所以需要加上中心点变化量
+        ((this.mindMap.width - this.mindMap.initWidth) / 2) * t.scaleX // The canvas size changed but the mind map's transform origin is still the old position, so add the change in center point
       this.mindMap.view.translateXTo(chartLeft)
       this.emitEvent({
         vertical: scrollbarData.vertical,
@@ -254,7 +254,7 @@ class Scrollbar {
     }
   }
 
-  // 滚动条的点击事件
+  // Scrollbar click event
   onClick(e, type) {
     let offset = 0
     if (type === CONSTANTS.SCROLL_BAR_DIR.VERTICAL) {
@@ -265,12 +265,12 @@ class Scrollbar {
     this.updateMindMapView(type, offset)
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

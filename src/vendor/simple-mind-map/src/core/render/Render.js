@@ -42,85 +42,85 @@ import { lineStyleProps } from '../../theme/default'
 import { CONSTANTS, ERROR_TYPES } from '../../constants/constant'
 import { Polygon } from '@svgdotjs/svg.js'
 
-// 布局列表
+// Layout list
 const layouts = {
-  // 逻辑结构图
+  // Logical structure
   [CONSTANTS.LAYOUT.LOGICAL_STRUCTURE]: LogicalStructure,
-  // 向左逻辑结构图
+  // Logical structure (left)
   [CONSTANTS.LAYOUT.LOGICAL_STRUCTURE_LEFT]: LogicalStructure,
-  // 思维导图
+  // Mind map
   [CONSTANTS.LAYOUT.MIND_MAP]: MindMap,
-  // 目录组织图
+  // Catalog organization
   [CONSTANTS.LAYOUT.CATALOG_ORGANIZATION]: CatalogOrganization,
-  // 组织结构图
+  // Org chart
   [CONSTANTS.LAYOUT.ORGANIZATION_STRUCTURE]: OrganizationStructure,
-  // 时间轴
+  // Timeline
   [CONSTANTS.LAYOUT.TIMELINE]: Timeline,
-  // 时间轴2
+  // Timeline 2
   [CONSTANTS.LAYOUT.TIMELINE2]: Timeline,
-  // 竖向时间轴
+  // Vertical timeline
   [CONSTANTS.LAYOUT.VERTICAL_TIMELINE]: VerticalTimeline,
-  // 竖向时间轴2
+  // Vertical timeline 2
   [CONSTANTS.LAYOUT.VERTICAL_TIMELINE2]: VerticalTimeline,
-  // 竖向时间轴3
+  // Vertical timeline 3
   [CONSTANTS.LAYOUT.VERTICAL_TIMELINE3]: VerticalTimeline,
-  // 鱼骨图
+  // Fishbone
   [CONSTANTS.LAYOUT.FISHBONE]: Fishbone,
-  // 鱼骨图2
+  // Fishbone 2
   [CONSTANTS.LAYOUT.FISHBONE2]: Fishbone
 }
 
-//  渲染
+//  Render
 class Render {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     this.opt = opt
     this.mindMap = opt.mindMap
     this.themeConfig = this.mindMap.themeConfig
-    // 渲染树，操作过程中修改的都是这里的数据
+    // Render tree; all operations modify this data
     this.renderTree = this.mindMap.opt.data
       ? merge({}, this.mindMap.opt.data)
       : null
-    // 是否重新渲染
+    // Whether to re-render
     this.reRender = false
-    // 是否正在渲染中
+    // Whether rendering is in progress
     this.isRendering = false
-    // 是否存在等待渲染
+    // Whether a render is pending
     this.hasWaitRendering = false
-    // 用于缓存节点
+    // Node cache
     this.nodeCache = {}
     this.lastNodeCache = {}
-    // 收集触发render的来源
+    // Collect the sources that triggered render
     this.renderSourceList = []
-    // 收集render的回调函数
+    // Collect render callbacks
     this.renderCallbackList = []
-    // 当前激活的节点列表
+    // Currently active nodes
     this.activeNodeList = []
-    // 防抖定时器
+    // Debounce timer
     this.emitNodeActiveEventTimer = null
     this.renderTimer = null
-    // 根节点
+    // Root node
     this.root = null
-    // 文本编辑框，需要再bindEvent之前实例化，否则单击事件只能触发隐藏文本编辑框，而无法保存文本修改
+    // Text edit box; must be instantiated before bindEvent, otherwise a click only hides the edit box without saving the text change
     this.textEdit = new TextEdit(this)
-    // 当前复制的数据
+    // Currently copied data
     this.beingCopyData = null
-    // 节点高亮框
+    // Node highlight box
     this.highlightBoxNode = null
     this.highlightBoxNodeStyle = null
-    // 上一次节点激活数据
+    // Previous node activation data
     this.lastActiveNodeList = []
-    // 布局
+    // Layout
     this.setLayout()
-    // 绑定事件
+    // Bind events
     this.bindEvent()
-    // 注册命令
+    // Register commands
     this.registerCommands()
-    // 注册快捷键
+    // Register shortcuts
     this.registerShortcutKeys()
   }
 
-  //  设置布局结构
+  //  Set layout
   setLayout() {
     if (this.layout && this.layout.beforeChange) {
       this.layout.beforeChange()
@@ -134,32 +134,32 @@ class Render {
     this.layout = new L(this, layout)
   }
 
-  // 重新设置思维导图数据
+  // Reset mind map data
   setData(data) {
     this.renderTree = data || null
   }
 
-  //   绑定事件
+  //   Bind events
   bindEvent() {
     const {
       openPerformance,
       performanceConfig,
       openRealtimeRenderOnNodeTextEdit
     } = this.mindMap.opt
-    // 画布点击事件清除当前激活节点列表
+    // Canvas click clears the active node list
     this.mindMap.on('draw_click', e => {
       this.clearActiveNodeListOnDrawClick(e, 'click')
     })
-    // 画布右键事件事件清除当前激活节点列表
+    // Canvas right-click clears the active node list
     this.mindMap.on('contextmenu', e => {
       this.clearActiveNodeListOnDrawClick(e, 'contextmenu')
     })
-    // 鼠标双击回到根节点
+    // Double-click returns to the root node
     this.mindMap.svg.on('dblclick', () => {
       if (!this.mindMap.opt.enableDblclickBackToRootNode) return
       this.setRootNodeCenter()
     })
-    // 性能模式
+    // Performance mode
     const onViewDataChange = throttle(() => {
       if (!this.renderTree) {
         return
@@ -178,14 +178,14 @@ class Render {
     if (openPerformance) {
       this.mindMap.on('view_data_change', onViewDataChange)
     }
-    // 文本编辑时实时更新节点大小
+    // Update node size live while editing text
     this.onNodeTextEditChange = debounce(this.onNodeTextEditChange, 100, this)
     if (openRealtimeRenderOnNodeTextEdit) {
       this.mindMap.on('node_text_edit_change', this.onNodeTextEditChange)
     }
-    // 监听配置改变事件
+    // Listen for config change events
     this.mindMap.on('after_update_config', (opt, lastOpt) => {
-      // 更新openPerformance配置
+      // Update the openPerformance config
       if (opt.openPerformance !== lastOpt.openPerformance) {
         this.mindMap[opt.openPerformance ? 'on' : 'off'](
           'view_data_change',
@@ -193,7 +193,7 @@ class Render {
         )
         this.forceLoadNode()
       }
-      // 更新openRealtimeRenderOnNodeTextEdit配置
+      // Update the openRealtimeRenderOnNodeTextEdit config
       if (
         opt.openRealtimeRenderOnNodeTextEdit !==
         lastOpt.openRealtimeRenderOnNodeTextEdit
@@ -204,8 +204,8 @@ class Render {
         )
       }
     })
-    // 处理非https下的复制黏贴问题
-    // 暂时不启用，因为给页面的其他输入框（比如节点文本编辑框）粘贴内容也会触发，冲突问题暂时没有想到好的解决方法，不可能要求所有输入框都阻止冒泡
+    // Handle copy/paste issues on non-HTTPS pages
+    // Disabled for now, because pasting into other inputs on the page (e.g. the node text edit box) also triggers it; no good fix yet, since we can't require every input to stop propagation
     // if (!checkClipboardReadEnable()) {
     //   this.handlePaste = this.handlePaste.bind(this)
     //   window.addEventListener('paste', this.handlePaste)
@@ -215,7 +215,7 @@ class Render {
     // }
   }
 
-  // 监听文本编辑事件，实时更新节点大小
+  // Listen for text edit events and update node size live
   onNodeTextEditChange({ node, text }) {
     node._textData = node.createTextNode(text)
     const { width, height } = node.getNodeRect()
@@ -227,7 +227,7 @@ class Render {
     })
   }
 
-  // 强制渲染节点，不考虑是否在画布可视区域内
+  // Force-render nodes regardless of whether they are in the visible canvas area
   forceLoadNode(node) {
     node = node || this.root
     if (node) {
@@ -238,139 +238,139 @@ class Render {
     }
   }
 
-  //  注册命令
+  //  Register commands
   registerCommands() {
-    // 全选
+    // Select all
     this.selectAll = this.selectAll.bind(this)
     this.mindMap.command.add('SELECT_ALL', this.selectAll)
-    // 回退
+    // Undo
     this.back = this.back.bind(this)
     this.mindMap.command.add('BACK', this.back)
-    // 前进
+    // Redo
     this.forward = this.forward.bind(this)
     this.mindMap.command.add('FORWARD', this.forward)
-    // 插入同级节点
+    // Insert sibling node
     this.insertNode = this.insertNode.bind(this)
     this.mindMap.command.add('INSERT_NODE', this.insertNode)
-    // 插入多个同级节点
+    // Insert multiple sibling nodes
     this.insertMultiNode = this.insertMultiNode.bind(this)
     this.mindMap.command.add('INSERT_MULTI_NODE', this.insertMultiNode)
-    // 插入子节点
+    // Insert child node
     this.insertChildNode = this.insertChildNode.bind(this)
     this.mindMap.command.add('INSERT_CHILD_NODE', this.insertChildNode)
-    // 插入多个子节点
+    // Insert multiple child nodes
     this.insertMultiChildNode = this.insertMultiChildNode.bind(this)
     this.mindMap.command.add(
       'INSERT_MULTI_CHILD_NODE',
       this.insertMultiChildNode
     )
-    // 插入父节点
+    // Insert parent node
     this.insertParentNode = this.insertParentNode.bind(this)
     this.mindMap.command.add('INSERT_PARENT_NODE', this.insertParentNode)
-    // 上移节点
+    // Move node up
     this.upNode = this.upNode.bind(this)
     this.mindMap.command.add('UP_NODE', this.upNode)
-    // 下移节点
+    // Move node down
     this.downNode = this.downNode.bind(this)
     this.mindMap.command.add('DOWN_NODE', this.downNode)
-    //  将一个节点上移一个层级
+    //  Move a node up one level
     this.moveUpOneLevel = this.moveUpOneLevel.bind(this)
     this.mindMap.command.add('MOVE_UP_ONE_LEVEL', this.moveUpOneLevel)
-    // 移动节点
+    // Move node
     this.insertAfter = this.insertAfter.bind(this)
     this.mindMap.command.add('INSERT_AFTER', this.insertAfter)
     this.insertBefore = this.insertBefore.bind(this)
     this.mindMap.command.add('INSERT_BEFORE', this.insertBefore)
     this.moveNodeTo = this.moveNodeTo.bind(this)
     this.mindMap.command.add('MOVE_NODE_TO', this.moveNodeTo)
-    // 删除节点
+    // Delete node
     this.removeNode = this.removeNode.bind(this)
     this.mindMap.command.add('REMOVE_NODE', this.removeNode)
-    // 仅删除当前节点
+    // Delete only the current node
     this.removeCurrentNode = this.removeCurrentNode.bind(this)
     this.mindMap.command.add('REMOVE_CURRENT_NODE', this.removeCurrentNode)
-    // 粘贴节点
+    // Paste node
     this.pasteNode = this.pasteNode.bind(this)
     this.mindMap.command.add('PASTE_NODE', this.pasteNode)
-    // 剪切节点
+    // Cut node
     this.cutNode = this.cutNode.bind(this)
     this.mindMap.command.add('CUT_NODE', this.cutNode)
-    // 修改节点单个样式
+    // Change a single node style
     this.setNodeStyle = this.setNodeStyle.bind(this)
     this.mindMap.command.add('SET_NODE_STYLE', this.setNodeStyle)
-    // 修改节点多个样式
+    // Change multiple node styles
     this.setNodeStyles = this.setNodeStyles.bind(this)
     this.mindMap.command.add('SET_NODE_STYLES', this.setNodeStyles)
-    // 切换节点是否激活
+    // Toggle node active state
     this.setNodeActive = this.setNodeActive.bind(this)
     this.mindMap.command.add('SET_NODE_ACTIVE', this.setNodeActive)
-    // 清除所有激活节点
+    // Clear all active nodes
     this.clearActiveNode = this.clearActiveNode.bind(this)
     this.mindMap.command.add('CLEAR_ACTIVE_NODE', this.clearActiveNode)
-    // 切换节点是否展开
+    // Toggle node expanded state
     this.setNodeExpand = this.setNodeExpand.bind(this)
     this.mindMap.command.add('SET_NODE_EXPAND', this.setNodeExpand)
-    // 展开所有节点
+    // Expand all nodes
     this.expandAllNode = this.expandAllNode.bind(this)
     this.mindMap.command.add('EXPAND_ALL', this.expandAllNode)
-    // 收起所有节点
+    // Collapse all nodes
     this.unexpandAllNode = this.unexpandAllNode.bind(this)
     this.mindMap.command.add('UNEXPAND_ALL', this.unexpandAllNode)
-    // 展开到指定层级
+    // Expand to the given level
     this.expandToLevel = this.expandToLevel.bind(this)
     this.mindMap.command.add('UNEXPAND_TO_LEVEL', this.expandToLevel)
-    // 设置节点数据
+    // Set node data
     this.setNodeData = this.setNodeData.bind(this)
     this.mindMap.command.add('SET_NODE_DATA', this.setNodeData)
-    // 设置节点文本
+    // Set node text
     this.setNodeText = this.setNodeText.bind(this)
     this.mindMap.command.add('SET_NODE_TEXT', this.setNodeText)
-    // 设置节点图片
+    // Set node image
     this.setNodeImage = this.setNodeImage.bind(this)
     this.mindMap.command.add('SET_NODE_IMAGE', this.setNodeImage)
-    // 设置节点图标
+    // Set node icon
     this.setNodeIcon = this.setNodeIcon.bind(this)
     this.mindMap.command.add('SET_NODE_ICON', this.setNodeIcon)
-    // 设置节点超链接
+    // Set node hyperlink
     this.setNodeHyperlink = this.setNodeHyperlink.bind(this)
     this.mindMap.command.add('SET_NODE_HYPERLINK', this.setNodeHyperlink)
-    // 设置节点备注
+    // Set node note
     this.setNodeNote = this.setNodeNote.bind(this)
     this.mindMap.command.add('SET_NODE_NOTE', this.setNodeNote)
-    // 设置节点附件
+    // Set node attachment
     this.setNodeAttachment = this.setNodeAttachment.bind(this)
     this.mindMap.command.add('SET_NODE_ATTACHMENT', this.setNodeAttachment)
-    // 设置节点标签
+    // Set node tags
     this.setNodeTag = this.setNodeTag.bind(this)
     this.mindMap.command.add('SET_NODE_TAG', this.setNodeTag)
-    // 设置节点公式
+    // Set node formula
     this.insertFormula = this.insertFormula.bind(this)
     this.mindMap.command.add('INSERT_FORMULA', this.insertFormula)
-    // 添加节点概要
+    // Add node summary
     this.addGeneralization = this.addGeneralization.bind(this)
     this.mindMap.command.add('ADD_GENERALIZATION', this.addGeneralization)
-    // 删除节点概要
+    // Remove node summary
     this.removeGeneralization = this.removeGeneralization.bind(this)
     this.mindMap.command.add('REMOVE_GENERALIZATION', this.removeGeneralization)
-    // 设置节点自定义位置
+    // Set node custom position
     this.setNodeCustomPosition = this.setNodeCustomPosition.bind(this)
     this.mindMap.command.add(
       'SET_NODE_CUSTOM_POSITION',
       this.setNodeCustomPosition
     )
-    // 一键整理布局
+    // Reset layout in one step
     this.resetLayout = this.resetLayout.bind(this)
     this.mindMap.command.add('RESET_LAYOUT', this.resetLayout)
-    // 设置节点形状
+    // Set node shape
     this.setNodeShape = this.setNodeShape.bind(this)
     this.mindMap.command.add('SET_NODE_SHAPE', this.setNodeShape)
-    // 定位节点
+    // Go to node
     this.goTargetNode = this.goTargetNode.bind(this)
     this.mindMap.command.add('GO_TARGET_NODE', this.goTargetNode)
-    // 一键去除节点自定义样式
+    // Remove a node's custom styles in one step
     this.removeCustomStyles = this.removeCustomStyles.bind(this)
     this.mindMap.command.add('REMOVE_CUSTOM_STYLES', this.removeCustomStyles)
-    // 一键去除所有节点自定义样式
+    // Remove all nodes' custom styles in one step
     this.removeAllNodeCustomStyles = this.removeAllNodeCustomStyles.bind(this)
     this.mindMap.command.add(
       'REMOVE_ALL_NODE_CUSTOM_STYLES',
@@ -378,81 +378,81 @@ class Render {
     )
   }
 
-  //  注册快捷键
+  //  Register shortcuts
   registerShortcutKeys() {
-    // 插入下级节点
+    // Insert child node
     this.mindMap.keyCommand.addShortcut('Tab', () => {
       this.mindMap.execCommand('INSERT_CHILD_NODE')
     })
-    // 插入下级节点
+    // Insert child node
     this.mindMap.keyCommand.addShortcut('Insert', () => {
       this.mindMap.execCommand('INSERT_CHILD_NODE')
     })
-    // 插入同级节点
+    // Insert sibling node
     this.mindMap.keyCommand.addShortcut('Enter', () => {
       this.mindMap.execCommand('INSERT_NODE')
     })
-    // 插入父节点
+    // Insert parent node
     this.mindMap.keyCommand.addShortcut('Shift+Tab', () => {
       this.mindMap.execCommand('INSERT_PARENT_NODE')
     })
-    // 插入概要
+    // Insert summary
     this.mindMap.keyCommand.addShortcut('Control+g', () => {
       this.mindMap.execCommand('ADD_GENERALIZATION')
     })
-    // 展开/收起节点
+    // Expand/collapse node
     this.toggleActiveExpand = this.toggleActiveExpand.bind(this)
     this.mindMap.keyCommand.addShortcut('/', this.toggleActiveExpand)
-    // 删除节点
+    // Delete node
     this.mindMap.keyCommand.addShortcut('Del|Backspace', () => {
       this.mindMap.execCommand('REMOVE_NODE')
     })
-    // 仅删除当前节点
+    // Delete only the current node
     this.mindMap.keyCommand.addShortcut('Shift+Backspace', () => {
       this.mindMap.execCommand('REMOVE_CURRENT_NODE')
     })
-    // 节点编辑时某些快捷键会存在冲突，需要暂时去除
+    // Some shortcuts conflict while editing a node and must be removed temporarily
     this.mindMap.on('before_show_text_edit', () => {
       this.startTextEdit()
     })
     this.mindMap.on('hide_text_edit', () => {
       this.endTextEdit()
     })
-    // 全选
+    // Select all
     this.mindMap.keyCommand.addShortcut('Control+a', () => {
       this.mindMap.execCommand('SELECT_ALL')
     })
-    // 一键整理布局
+    // Reset layout in one step
     this.mindMap.keyCommand.addShortcut('Control+l', () => {
       this.mindMap.execCommand('RESET_LAYOUT')
     })
-    // 上移节点
+    // Move node up
     this.mindMap.keyCommand.addShortcut('Control+Up', () => {
       this.mindMap.execCommand('UP_NODE')
     })
-    // 下移节点
+    // Move node down
     this.mindMap.keyCommand.addShortcut('Control+Down', () => {
       this.mindMap.execCommand('DOWN_NODE')
     })
-    // 复制节点
+    // Copy node
     this.mindMap.keyCommand.addShortcut('Control+c', () => {
       this.copy()
     })
-    // 剪切节点
+    // Cut node
     this.mindMap.keyCommand.addShortcut('Control+x', () => {
       this.cut()
     })
-    // 粘贴节点
+    // Paste node
     this.mindMap.keyCommand.addShortcut('Control+v', () => {
       this.paste()
     })
-    // 根节点居中显示
+    // Center the root node
     this.mindMap.keyCommand.addShortcut('Control+Enter', () => {
       this.setRootNodeCenter()
     })
   }
 
-  // 派发节点激活事件
+  // Emit node active event
   emitNodeActiveEvent(node = null, activeNodeList = [...this.activeNodeList]) {
     const isChange = !checkNodeListIsEqual(
       this.lastActiveNodeList,
@@ -466,14 +466,14 @@ class Render {
     }, 0)
   }
 
-  // 鼠标点击画布时清空当前激活节点列表
+  // Clear the active node list when the canvas is clicked
   clearActiveNodeListOnDrawClick(e, eventType) {
     if (this.activeNodeList.length <= 0) return
-    // 清除激活状态
+    // Clear active state
     let isTrueClick = true
-    // 是否是左键多选节点，右键拖动画布
+    // Whether left button multi-selects nodes and right button drags the canvas
     const { useLeftKeySelectionRightKeyDrag } = this.mindMap.opt
-    // 如果鼠标按下和松开的距离较大，则不认为是点击事件
+    // If the mouse moved far between down and up, it is not treated as a click
     if (
       eventType === 'contextmenu'
         ? !useLeftKeySelectionRightKeyDrag
@@ -489,24 +489,24 @@ class Render {
     }
   }
 
-  //  开启文字编辑，会禁用回车键和删除键相关快捷键防止冲突
+  //  Start text editing; disables Enter and Delete shortcuts to avoid conflicts
   startTextEdit() {
     this.mindMap.keyCommand.save()
   }
 
-  //  结束文字编辑，会恢复回车键和删除键相关快捷键
+  //  End text editing; restores Enter and Delete shortcuts
   endTextEdit() {
     this.mindMap.keyCommand.restore()
   }
 
-  // 清空节点缓存池
+  // Clear the node cache pool
   clearCache() {
     this.layout.lru.clear()
     this.nodeCache = {}
     this.lastNodeCache = {}
   }
 
-  // 保存触发渲染的参数
+  // Save the parameters that triggered rendering
   addRenderParams(callback, source) {
     if (callback) {
       const index = this.renderCallbackList.findIndex(fn => {
@@ -526,7 +526,7 @@ class Render {
     }
   }
 
-  // 判断是否包含某种触发渲染源
+  // Check whether a given render source is included
   checkHasRenderSource(val) {
     val = Array.isArray(val) ? val : [val]
     for (let i = 0; i < this.renderSourceList.length; i++) {
@@ -537,7 +537,7 @@ class Render {
     return false
   }
 
-  // 渲染完毕的操作
+  // Post-render actions
   onRenderEnd() {
     this.renderCallbackList.forEach(fn => {
       fn()
@@ -549,7 +549,7 @@ class Render {
     this.mindMap.emit('node_tree_render_end')
   }
 
-  // 渲染
+  // Render
   render(callback, source) {
     this.addRenderParams(callback, source)
     clearTimeout(this.renderTimer)
@@ -558,50 +558,50 @@ class Render {
     }, 0)
   }
 
-  // 真正的渲染
+  // Actual render
   _render() {
     if (!this.mindMap || this.mindMap.isDestroyed || !this.mindMap.el) return
-    // 切换主题时，被收起的节点需要添加样式复位的标注
+    // When switching themes, collapsed nodes need a style-reset marker
     if (this.checkHasRenderSource(CONSTANTS.CHANGE_THEME)) {
       this.resetUnExpandNodeStyle()
     }
-    // 如果当前还没有渲染完毕，不再触发渲染
+    // Don't trigger another render while one is still in progress
     if (this.isRendering) {
-      // 等待当前渲染完毕后再进行一次渲染
+      // Render once more after the current render finishes
       this.hasWaitRendering = true
       return
     }
     this.isRendering = true
-    // 节点缓存
+    // Node cache
     this.lastNodeCache = this.nodeCache
     this.nodeCache = {}
-    // 重新渲染需要清除激活状态
+    // Re-rendering must clear active state
     if (this.reRender) {
       this.clearActiveNodeList()
     }
-    // 如果没有节点数据
+    // If there is no node data
     if (!this.renderTree) {
       this.onRenderEnd()
       return
     }
     this.mindMap.emit('node_tree_render_start')
-    // 计算布局
+    // Compute layout
     this.root = null
     this.layout.doLayout(root => {
       if (!this.mindMap || this.mindMap.isDestroyed || !this.mindMap.el) return
-      // 删除本次渲染时不再需要的节点
+      // Remove nodes no longer needed in this render
       Object.keys(this.lastNodeCache).forEach(uid => {
         if (!this.nodeCache[uid]) {
-          // 从激活节点列表里删除
+          // Remove from the active node list
           this.removeNodeFromActiveList(this.lastNodeCache[uid])
           this.emitNodeActiveEvent()
-          // 调用节点的销毁方法
+          // Call the node's destroy method
           this.lastNodeCache[uid].destroy()
         }
       })
-      // 更新根节点
+      // Update the root node
       this.root = root
-      // 渲染节点
+      // Render nodes
       this.root.render(() => {
         if (!this.mindMap || this.mindMap.isDestroyed || !this.mindMap.el) return
         this.isRendering = false
@@ -616,13 +616,13 @@ class Render {
     this.emitNodeActiveEvent()
   }
 
-  // 给当前被收起来的节点数据添加更新标志
+  // Add an update flag to currently collapsed node data
   resetUnExpandNodeStyle() {
     if (!this.renderTree) return
     walk(this.renderTree, null, node => {
       if (!node.data.expand) {
         walk(node, null, node2 => {
-          // 主要是触发数据新旧对比，不一样则会重新创建节点
+          // Mainly to trigger the old/new data comparison; nodes are recreated if different
           node2.data['needUpdate'] = true
         })
         return true
@@ -630,7 +630,7 @@ class Render {
     })
   }
 
-  //  清除当前所有激活节点，并会触发事件
+  //  Clear all active nodes and emit the event
   clearActiveNode() {
     if (this.activeNodeList.length <= 0) {
       return
@@ -639,7 +639,7 @@ class Render {
     this.emitNodeActiveEvent(null, [])
   }
 
-  //  清除当前激活的节点列表
+  //  Clear the active node list
   clearActiveNodeList() {
     this.activeNodeList.forEach(item => {
       this.mindMap.execCommand('SET_NODE_ACTIVE', item, false)
@@ -647,7 +647,7 @@ class Render {
     this.activeNodeList = []
   }
 
-  // 添加节点到激活列表里
+  // Add a node to the active list
   addNodeToActiveList(node, notEmitBeforeNodeActiveEvent = false) {
     if (
       this.mindMap.opt.onlyOneEnableActiveNodeOnCooperate &&
@@ -664,7 +664,7 @@ class Render {
     }
   }
 
-  // 在激活列表里移除某个节点
+  // Remove a node from the active list
   removeNodeFromActiveList(node) {
     let index = this.findActiveNodeIndex(node)
     if (index === -1) {
@@ -674,19 +674,19 @@ class Render {
     this.activeNodeList.splice(index, 1)
   }
 
-  // 手动激活多个节点，激活单个节点请直接调用节点实例的active()方法
+  // Activate multiple nodes manually; to activate a single node call the node instance's active() method
   activeMultiNode(nodeList = []) {
     nodeList.forEach(node => {
-      // 手动派发节点激活前事件
+      // Manually emit the before-node-active event
       this.mindMap.emit('before_node_active', node, this.activeNodeList)
-      // 激活节点，并将该节点添加到激活节点列表里
+      // Activate a node and add it to the active node list
       this.addNodeToActiveList(node, true)
-      // 手动派发节点激活事件
+      // Manually emit the node active event
       this.emitNodeActiveEvent(node)
     })
   }
 
-  // 手动取消激活多个节点
+  // Manually deactivate multiple nodes
   cancelActiveMultiNode(nodeList = []) {
     nodeList.forEach(node => {
       this.removeNodeFromActiveList(node)
@@ -694,12 +694,12 @@ class Render {
     })
   }
 
-  //  检索某个节点在激活列表里的索引
+  //  Find a node's index in the active list
   findActiveNodeIndex(node) {
     return getNodeIndexInNodeList(node, this.activeNodeList)
   }
 
-  //  全选
+  //  Select all
   selectAll() {
     if (this.mindMap.opt.readonly) return
     walk(
@@ -709,7 +709,7 @@ class Render {
         if (!node.getData('isActive')) {
           this.addNodeToActiveList(node)
         }
-        // 概要节点
+        // Summary node
         if (node._generalizationList && node._generalizationList.length > 0) {
           node._generalizationList.forEach(item => {
             const gNode = item.generalizationNode
@@ -727,17 +727,17 @@ class Render {
     this.emitNodeActiveEvent()
   }
 
-  //  回退
+  //  Undo
   back(step) {
     this.backForward('back', step)
   }
 
-  //  前进
+  //  Redo
   forward(step) {
     this.backForward('forward', step)
   }
 
-  // 前进回退
+  // Undo/redo
   backForward(type, step) {
     this.mindMap.execCommand('CLEAR_ACTIVE_NODE')
     const data = this.mindMap.command[type](step)
@@ -748,23 +748,23 @@ class Render {
     this.mindMap.emit('data_change', data)
   }
 
-  // 获取创建新节点的行为
+  // Get the behavior for creating new nodes
   getNewNodeBehavior(openEdit = false, handleMultiNodes = false) {
     const { createNewNodeBehavior } = this.mindMap.opt
-    let focusNewNode = false // 是否激活新节点
-    let inserting = false // 新节点是否进入编辑模式
+    let focusNewNode = false // Whether to activate the new node
+    let inserting = false // Whether the new node enters edit mode
     switch (createNewNodeBehavior) {
-      // 默认会激活新创建的节点，并且进入编辑模式。如果同时创建了多个新节点，那么只会激活而不会进入编辑模式
+      // By default the new node is activated and enters edit mode. If several nodes are created at once, they are only activated, not edited
       case CONSTANTS.CREATE_NEW_NODE_BEHAVIOR.DEFAULT:
         focusNewNode = handleMultiNodes || !openEdit
-        inserting = handleMultiNodes ? false : openEdit // 如果同时对多个节点插入子节点，那么无需进入编辑模式
+        inserting = handleMultiNodes ? false : openEdit // If inserting children into several nodes at once, don't enter edit mode
         break
-      // 不激活新创建的节点
+      // Do not activate the new node
       case CONSTANTS.CREATE_NEW_NODE_BEHAVIOR.NOT_ACTIVE:
         focusNewNode = false
         inserting = false
         break
-      // 只激活新创建的节点，不进入编辑模式
+      // Only activate the new node, don't enter edit mode
       case CONSTANTS.CREATE_NEW_NODE_BEHAVIOR.ACTIVE_ONLY:
         focusNewNode = true
         inserting = false
@@ -778,7 +778,7 @@ class Render {
     }
   }
 
-  //  插入同级节点
+  //  Insert sibling node
   insertNode(
     openEdit = true,
     appointNodes = [],
@@ -804,10 +804,10 @@ class Render {
     const params = {
       expand: true,
       richText: isRichText,
-      isActive: focusNewNode // 如果同时对多个节点插入子节点，那么需要把新增的节点设为激活状态。如果不进入编辑状态，那么也需要手动设为激活状态
+      isActive: focusNewNode // If inserting into several nodes at once, the new nodes must be set active. If not entering edit mode, they also need to be activated manually
     }
     if (isRichText) params.resetRichText = true
-    // 动态指定的子节点数据也需要添加相关属性
+    // Dynamically supplied child node data also needs the relevant properties
     appointChildren = addDataToAppointNodes(appointChildren, params)
     const alreadyIsRichText = appointData && appointData.richText
     let createNewId = false
@@ -818,13 +818,13 @@ class Render {
       appointChildren = simpleDeepClone(appointChildren)
       const parent = node.parent
       const isOneLayer = node.layerIndex === 1
-      // 新插入节点的默认文本
+      // Default text for newly inserted nodes
       const text = isOneLayer
         ? defaultInsertSecondLevelNodeText
         : defaultInsertBelowSecondLevelNodeText
-      // 计算插入位置
+      // Compute insert position
       const index = getNodeDataIndex(node)
-      // 如果指定的数据就是富文本格式，那么不需要重新创建
+      // If the given data is already rich text, no need to recreate it
       if (alreadyIsRichText && params.resetRichText) {
         delete params.resetRichText
       }
@@ -841,14 +841,14 @@ class Render {
       createNewId = true
       parent.nodeData.children.splice(index + 1, 0, newNodeData)
     })
-    // 如果同时对多个节点插入子节点，需要清除原来激活的节点
+    // If inserting children into several nodes at once, clear the previously active nodes
     if (focusNewNode) {
       this.clearActiveNodeList()
     }
     this.mindMap.render()
   }
 
-  // 插入多个同级节点
+  // Insert multiple sibling nodes
   insertMultiNode(appointNodes, nodeList) {
     if (!nodeList || nodeList.length <= 0) return
     appointNodes = formatDataToArray(appointNodes)
@@ -873,7 +873,7 @@ class Render {
       }
       nodeList = simpleDeepClone(nodeList)
       const parent = node.parent
-      // 计算插入位置
+      // Compute insert position
       const index = getNodeDataIndex(node)
       const newNodeList = createUidForAppointNodes(nodeList, createNewId)
       createNewId = true
@@ -885,7 +885,7 @@ class Render {
     this.mindMap.render()
   }
 
-  //  插入子节点
+  //  Insert child node
   insertChildNode(
     openEdit = true,
     appointNodes = [],
@@ -914,7 +914,7 @@ class Render {
       isActive: focusNewNode
     }
     if (isRichText) params.resetRichText = true
-    // 动态指定的子节点数据也需要添加相关属性
+    // Dynamically supplied child node data also needs the relevant properties
     appointChildren = addDataToAppointNodes(appointChildren, params)
     const alreadyIsRichText = appointData && appointData.richText
     let createNewId = false
@@ -929,7 +929,7 @@ class Render {
       const text = node.isRoot
         ? defaultInsertSecondLevelNodeText
         : defaultInsertBelowSecondLevelNodeText
-      // 如果指定的数据就是富文本格式，那么不需要重新创建
+      // If the given data is already rich text, no need to recreate it
       if (alreadyIsRichText && params.resetRichText) {
         delete params.resetRichText
       }
@@ -945,19 +945,19 @@ class Render {
       }
       createNewId = true
       node.nodeData.children.push(newNode)
-      // 插入子节点时自动展开子节点
+      // Expand children automatically when inserting a child
       node.setData({
         expand: true
       })
     })
-    // 如果同时对多个节点插入子节点，需要清除原来激活的节点
+    // If inserting children into several nodes at once, clear the previously active nodes
     if (focusNewNode) {
       this.clearActiveNodeList()
     }
     this.mindMap.render()
   }
 
-  // 插入多个子节点
+  // Insert multiple child nodes
   insertMultiChildNode(appointNodes, childList) {
     if (!childList || childList.length <= 0) return
     appointNodes = formatDataToArray(appointNodes)
@@ -985,10 +985,10 @@ class Render {
         node.nodeData.children = []
       }
       childList = createUidForAppointNodes(childList, createNewId)
-      // 第一个引用不需要重新创建uid，后面的需要重新创建，否则id会重复
+      // The first reference keeps its uid; later ones need new uids, otherwise ids would be duplicated
       createNewId = true
       node.nodeData.children.push(...childList)
-      // 插入子节点时自动展开子节点
+      // Expand children automatically when inserting a child
       node.setData({
         expand: true
       })
@@ -999,7 +999,7 @@ class Render {
     this.mindMap.render()
   }
 
-  // 插入父节点
+  // Insert parent node
   insertParentNode(openEdit = true, appointNodes, appointData) {
     appointNodes = formatDataToArray(appointNodes)
     if (this.activeNodeList.length <= 0 && appointNodes.length <= 0) {
@@ -1032,7 +1032,7 @@ class Render {
         node.layerIndex === 1
           ? defaultInsertSecondLevelNodeText
           : defaultInsertBelowSecondLevelNodeText
-      // 如果指定的数据就是富文本格式，那么不需要重新创建
+      // If the given data is already rich text, no need to recreate it
       if (alreadyIsRichText && params.resetRichText) {
         delete params.resetRichText
       }
@@ -1047,18 +1047,18 @@ class Render {
         children: [node.nodeData]
       }
       const parent = node.parent
-      // 获取当前节点所在位置
+      // Get the current node's position
       const index = getNodeDataIndex(node)
       parent.nodeData.children.splice(index, 1, newNode)
     })
-    // 如果同时对多个节点插入子节点，需要清除原来激活的节点
+    // If inserting children into several nodes at once, clear the previously active nodes
     if (focusNewNode) {
       this.clearActiveNodeList()
     }
     this.mindMap.render()
   }
 
-  //  上移节点，多个节点只会操作第一个节点
+  //  Move node up; with multiple nodes only the first is moved
   upNode(appointNode) {
     if (this.activeNodeList.length <= 0 && !appointNode) {
       return
@@ -1075,16 +1075,16 @@ class Render {
       return
     }
     let insertIndex = index - 1
-    // 节点实例
+    // Node instance
     childList.splice(index, 1)
     childList.splice(insertIndex, 0, node)
-    // 节点数据
+    // Node data
     parent.nodeData.children.splice(index, 1)
     parent.nodeData.children.splice(insertIndex, 0, node.nodeData)
     this.mindMap.render()
   }
 
-  //  下移节点，多个节点只会操作第一个节点
+  //  Move node down; with multiple nodes only the first is moved
   downNode(appointNode) {
     if (this.activeNodeList.length <= 0 && !appointNode) {
       return
@@ -1101,16 +1101,16 @@ class Render {
       return
     }
     let insertIndex = index + 1
-    // 节点实例
+    // Node instance
     childList.splice(index, 1)
     childList.splice(insertIndex, 0, node)
-    // 节点数据
+    // Node data
     parent.nodeData.children.splice(index, 1)
     parent.nodeData.children.splice(insertIndex, 0, node.nodeData)
     this.mindMap.render()
   }
 
-  // 将节点上移一个层级，多个节点只会操作第一个节点
+  // Move node up one level; with multiple nodes only the first is moved
   moveUpOneLevel(node) {
     node = node || this.activeNodeList[0]
     if (!node || node.isRoot || node.layerIndex <= 1) {
@@ -1120,13 +1120,13 @@ class Render {
     const grandpa = parent.parent
     const index = getNodeIndexInNodeList(node, parent.children)
     const parentIndex = getNodeIndexInNodeList(parent, grandpa.children)
-    // 节点数据
+    // Node data
     parent.nodeData.children.splice(index, 1)
     grandpa.nodeData.children.splice(parentIndex + 1, 0, node.nodeData)
     this.mindMap.render()
   }
 
-  // 移除节点数据的自定义样式的内部方法
+  // Internal method that removes custom styles from node data
   _handleRemoveCustomStyles(nodeData) {
     let hasCustomStyles = false
     Object.keys(nodeData).forEach(key => {
@@ -1135,7 +1135,7 @@ class Render {
         delete nodeData[key]
       }
     })
-    // 如果是富文本，那么直接全部重新创建，因为有些样式是通过标签来渲染的
+    // For rich text, recreate everything, because some styles are rendered via tags
     if (this.hasRichTextPlugin()) {
       hasCustomStyles = true
       nodeData.resetRichText = true
@@ -1143,7 +1143,7 @@ class Render {
     return hasCustomStyles
   }
 
-  // 一键去除自定义样式
+  // Remove custom styles in one step
   removeCustomStyles(node) {
     node = node || this.activeNodeList[0]
     if (!node) {
@@ -1155,23 +1155,23 @@ class Render {
     }
   }
 
-  // 一键去除所有节点自定义样式
+  // Remove all nodes' custom styles in one step
   removeAllNodeCustomStyles(appointNodes) {
     appointNodes = formatDataToArray(appointNodes)
     let hasCustomStyles = false
-    // 指定了节点列表，那么遍历该节点列表
+    // If a node list was given, iterate over it
     if (appointNodes.length > 0) {
       appointNodes.forEach(node => {
         const _hasCustomStyles = this._handleRemoveCustomStyles(node.getData())
         if (_hasCustomStyles) hasCustomStyles = true
       })
     } else {
-      // 否则遍历整棵树
+      // Otherwise iterate over the whole tree
       if (!this.renderTree) return
       walk(this.renderTree, null, node => {
         const _hasCustomStyles = this._handleRemoveCustomStyles(node.data)
         if (_hasCustomStyles) hasCustomStyles = true
-        // 不要忘记概要节点
+        // Don't forget summary nodes
         const generalizationList = formatGetNodeGeneralization(node.data)
         if (generalizationList.length > 0) {
           generalizationList.forEach(generalizationData => {
@@ -1187,7 +1187,7 @@ class Render {
     }
   }
 
-  // 复制节点
+  // Copy node
   copy() {
     this.beingCopyData = this.copyNode()
     if (!this.beingCopyData) return
@@ -1196,7 +1196,7 @@ class Render {
     }
   }
 
-  // 剪切节点
+  // Cut node
   cut() {
     this.mindMap.execCommand('CUT_NODE', copyData => {
       this.beingCopyData = copyData
@@ -1206,7 +1206,7 @@ class Render {
     })
   }
 
-  // 非https下复制黏贴，获取内容方法
+  // Copy/paste on non-HTTPS pages: get content
   handlePaste(event) {
     const { disabledClipboard } = this.mindMap.opt
     if (disabledClipboard) return
@@ -1226,7 +1226,7 @@ class Render {
     this.paste()
   }
 
-  // 粘贴
+  // Paste
   async paste() {
     const {
       errorHandler,
@@ -1235,18 +1235,18 @@ class Render {
       disabledClipboard,
       onlyPasteTextWhenHasImgAndText
     } = this.mindMap.opt
-    // 如果支持剪贴板操作，那么以剪贴板数据为准
+    // If the clipboard API is supported, use the clipboard data
     if (!disabledClipboard && checkClipboardReadEnable()) {
       try {
         const res = await getDataFromClipboard()
         let text = res.text || ''
         let img = res.img || null
-        // 存在文本，则创建子节点
+        // If there is text, create child nodes
         if (text) {
-          // 判断粘贴的是否是simple-mind-map的数据
+          // Check whether the pasted data is simple-mind-map data
           let smmData = null
           let useDefault = true
-          // 用户自定义处理
+          // User-defined handling
           if (this.mindMap.opt.customHandleClipboardText) {
             try {
               const res = await this.mindMap.opt.customHandleClipboardText(text)
@@ -1266,7 +1266,7 @@ class Render {
               )
             }
           }
-          // 默认处理
+          // Default handling
           if (useDefault) {
             const checkRes = checkSmmFormatData(text)
             if (checkRes.isSmm) {
@@ -1282,7 +1282,7 @@ class Render {
               Array.isArray(smmData) ? smmData : [smmData]
             )
           } else {
-            // 如果是富文本模式，那么需要转义特殊字符
+            // In rich text mode, special characters must be escaped
             if (this.hasRichTextPlugin()) {
               text = htmlEscape(text)
             }
@@ -1291,7 +1291,7 @@ class Render {
               .filter(item => {
                 return !!item
               })
-            // 判断是否需要根据换行自动分割节点
+            // Check whether to split into nodes on line breaks
             if (textArr.length > 1 && handleIsSplitByWrapOnPasteCreateNewNode) {
               handleIsSplitByWrapOnPasteCreateNewNode()
                 .then(() => {
@@ -1320,11 +1320,11 @@ class Render {
             }
           }
         }
-        // 存在图片，则添加到当前激活节点
+        // If there are images, add them to the active node
         if (img && (!text || !onlyPasteTextWhenHasImgAndText)) {
           try {
             let imgData = null
-            // 自定义图片处理函数
+            // Custom image handler
             if (
               handleNodePasteImg &&
               typeof handleNodePasteImg === 'function'
@@ -1351,25 +1351,25 @@ class Render {
         errorHandler(ERROR_TYPES.READ_CLIPBOARD_ERROR, error)
       }
     } else {
-      // 禁用剪贴板或不支持剪贴板时
-      // 粘贴画布内的节点数据
+      // When the clipboard is disabled or unsupported
+      // Paste node data from within the canvas
       if (this.beingCopyData) {
         this.mindMap.execCommand('PASTE_NODE', this.beingCopyData)
       }
     }
   }
 
-  //  将节点移动到另一个节点的前面
+  //  Move a node before another node
   insertBefore(node, exist) {
     this.insertTo(node, exist, 'before')
   }
 
-  //  将节点移动到另一个节点的后面
+  //  Move a node after another node
   insertAfter(node, exist) {
     this.insertTo(node, exist, 'after')
   }
 
-  // 将节点移动到另一个节点的前面或后面
+  // Move a node before or after another node
   insertTo(node, exist, dir = 'before') {
     let nodeList = formatDataToArray(node)
     nodeList = nodeList.filter(item => {
@@ -1379,7 +1379,7 @@ class Render {
       nodeList.reverse()
     }
     nodeList.forEach(item => {
-      // 移动节点
+      // Move node
       let nodeParent = item.parent
       let nodeBorthers = nodeParent.children
       let nodeIndex = getNodeIndexInNodeList(item, nodeBorthers)
@@ -1389,7 +1389,7 @@ class Render {
       nodeBorthers.splice(nodeIndex, 1)
       nodeParent.nodeData.children.splice(nodeIndex, 1)
 
-      // 目标节点
+      // Target node
       let existParent = exist.parent
       let existBorthers = existParent.children
       let existIndex = getNodeIndexInNodeList(exist, existBorthers)
@@ -1405,13 +1405,13 @@ class Render {
     this.mindMap.render()
   }
 
-  //  移除节点
+  //  Remove node
   removeNode(appointNodes = []) {
     appointNodes = formatDataToArray(appointNodes)
     if (this.activeNodeList.length <= 0 && appointNodes.length <= 0) {
       return
     }
-    // 删除节点后需要激活的节点
+    // Node to activate after deletion
     let needActiveNode = null
     let isAppointNodes = appointNodes.length > 0
     let list = isAppointNodes ? appointNodes : this.activeNodeList
@@ -1423,7 +1423,7 @@ class Render {
       root.children = []
       root.nodeData.children = []
     } else {
-      // 如果只选中了一个节点，删除后激活其兄弟节点或者父节点
+      // If only one node was selected, activate its sibling or parent after deleting it
       needActiveNode = this.getNextActiveNode(list)
       for (let i = 0; i < list.length; i++) {
         const node = list[i]
@@ -1432,7 +1432,7 @@ class Render {
           currentEditNode &&
           currentEditNode.getData('uid') === node.getData('uid')
         ) {
-          // 如果当前节点正在编辑中，那么先完成编辑
+          // If the node is being edited, finish editing first
           this.textEdit.hideEditTextBox()
         }
         if (isAppointNodes) list.splice(i, 1)
@@ -1448,7 +1448,7 @@ class Render {
       }
     }
     this.activeNodeList = []
-    // 激活被删除节点的兄弟节点或父节点
+    // Activate the deleted node's sibling or parent
     if (needActiveNode) {
       this.addNodeToActiveList(needActiveNode)
     }
@@ -1456,7 +1456,7 @@ class Render {
     this.mindMap.render()
   }
 
-  // 删除概要节点，即从所属节点里删除该概要
+  // Delete a summary node, i.e. remove the summary from its owning node
   deleteNodeGeneralization(node) {
     const targetNode = node.generalizationBelongNode
     const index = targetNode.getGeneralizationNodeIndex(node)
@@ -1466,14 +1466,14 @@ class Render {
     } else {
       generalization = null
     }
-    // 删除概要节点
+    // Delete summary node
     this.mindMap.execCommand('SET_NODE_DATA', targetNode, {
       generalization
     })
     this.closeHighlightNode()
   }
 
-  // 仅删除当前节点
+  // Delete only the current node
   removeCurrentNode(appointNodes = []) {
     appointNodes = formatDataToArray(appointNodes)
     if (this.activeNodeList.length <= 0 && appointNodes.length <= 0) {
@@ -1484,12 +1484,12 @@ class Render {
     list = list.filter(node => {
       return !node.isRoot
     })
-    // 删除节点后需要激活的节点，如果只选中了一个节点，删除后激活其兄弟节点或者父节点
+    // Node to activate after deletion; if only one node was selected, activate its sibling or parent
     let needActiveNode = this.getNextActiveNode(list)
     for (let i = 0; i < list.length; i++) {
       let node = list[i]
       if (node.isGeneralization) {
-        // 删除概要节点
+        // Delete summary node
         this.deleteNodeGeneralization(node)
       } else {
         const parent = node.parent
@@ -1502,7 +1502,7 @@ class Render {
       }
     }
     this.activeNodeList = []
-    // 激活被删除节点的兄弟节点或父节点
+    // Activate the deleted node's sibling or parent
     if (needActiveNode) {
       this.addNodeToActiveList(needActiveNode)
     }
@@ -1510,11 +1510,11 @@ class Render {
     this.mindMap.render()
   }
 
-  // 计算下一个可激活的节点
+  // Compute the next node to activate
   getNextActiveNode(deleteList) {
-    // 删除多个节点不自动激活相邻节点
+    // Deleting multiple nodes doesn't auto-activate a neighbor
     if (deleteList.length !== 1) return null
-    // 被删除的节点不在当前激活的节点列表里，不激活相邻节点
+    // The deleted node isn't in the active list, so don't activate a neighbor
     if (this.findActiveNodeIndex(deleteList[0]) === -1) return null
     let needActiveNode = null
     if (
@@ -1525,15 +1525,15 @@ class Render {
       const node = this.activeNodeList[0]
       const broList = node.parent.children
       const nodeIndex = getNodeIndexInNodeList(node, broList)
-      // 如果后面有兄弟节点
+      // If there is a following sibling
       if (nodeIndex < broList.length - 1) {
         needActiveNode = broList[nodeIndex + 1]
       } else {
-        // 如果前面有兄弟节点
+        // If there is a preceding sibling
         if (nodeIndex > 0) {
           needActiveNode = broList[nodeIndex - 1]
         } else {
-          // 没有兄弟节点
+          // No siblings
           needActiveNode = node.parent
         }
       }
@@ -1541,7 +1541,7 @@ class Render {
     return needActiveNode
   }
 
-  //  复制节点
+  //  Copy node
   copyNode() {
     if (this.activeNodeList.length <= 0) {
       return null
@@ -1553,27 +1553,27 @@ class Render {
     })
   }
 
-  //  剪切节点
+  //  Cut node
   cutNode(callback) {
     if (this.activeNodeList.length <= 0) {
       return
     }
-    // 找出激活节点中的顶层节点列表，并过滤掉根节点
+    // Find the top-level nodes among the active nodes, excluding the root
     let nodeList = getTopAncestorsFomNodeList(this.activeNodeList).filter(
       node => {
         return !node.isRoot
       }
     )
     nodeList = sortNodeList(nodeList)
-    // 复制数据
+    // Copy data
     const copyData = nodeList.map(node => {
       return copyNodeTree({}, node, true)
     })
-    // 从父节点的数据中移除
+    // Remove from the parent's data
     nodeList.forEach(node => {
       removeFromParentNodeData(node)
     })
-    // 清空激活节点列表
+    // Clear the active node list
     this.clearActiveNodeList()
     this.mindMap.render()
     if (callback && typeof callback === 'function') {
@@ -1581,7 +1581,7 @@ class Render {
     }
   }
 
-  //  移动节点作为另一个节点的子节点
+  //  Move a node to become a child of another node
   moveNodeTo(node, toNode) {
     let nodeList = formatDataToArray(node)
     nodeList = nodeList.filter(item => {
@@ -1599,29 +1599,29 @@ class Render {
     this.mindMap.render()
   }
 
-  //   粘贴节点到节点
+  //   Paste nodes onto a node
   pasteNode(data) {
     data = formatDataToArray(data)
     this.mindMap.execCommand('INSERT_MULTI_CHILD_NODE', [], data)
   }
 
-  //  设置节点样式
+  //  Set node style
   setNodeStyle(node, prop, value) {
     const data = {
       [prop]: value
     }
     this.setNodeDataRender(node, data)
-    // 更新了连线的样式
+    // Line style was updated
     if (lineStyleProps.includes(prop)) {
       (node.parent || node).renderLine(true)
     }
   }
 
-  //  设置节点多个样式
+  //  Set multiple node styles
   setNodeStyles(node, style) {
     const data = { ...style }
     this.setNodeDataRender(node, data)
-    // 更新了连线的样式
+    // Line style was updated
     let props = Object.keys(style)
     let hasLineStyleProps = false
     props.forEach(key => {
@@ -1634,7 +1634,7 @@ class Render {
     }
   }
 
-  //  设置节点是否激活
+  //  Set whether a node is active
   setNodeActive(node, active) {
     this.mindMap.execCommand('SET_NODE_DATA', node, {
       isActive: active
@@ -1642,7 +1642,7 @@ class Render {
     node.updateNodeByActive(active)
   }
 
-  //  设置节点是否展开
+  //  Set whether a node is expanded
   setNodeExpand(node, expand) {
     this.mindMap.execCommand('SET_NODE_DATA', node, {
       expand
@@ -1650,12 +1650,12 @@ class Render {
     this.mindMap.render()
   }
 
-  //  展开所有
+  //  Expand all
   expandAllNode(uid = '') {
     if (!this.renderTree) return
 
     const _walk = (node, enableExpand) => {
-      // 如果该节点为目标节点，那么修改允许展开的标志
+      // If this is the target node, update the allow-expand flag
       if (!enableExpand && node.data.uid === uid) {
         enableExpand = true
       }
@@ -1673,12 +1673,12 @@ class Render {
     this.mindMap.render()
   }
 
-  //  收起所有
+  //  Collapse all
   unexpandAllNode(isSetRootNodeCenter = true, uid = '') {
     if (!this.renderTree) return
 
     const _walk = (node, isRoot, enableUnExpand) => {
-      // 如果该节点为目标节点，那么修改允许展开的标志
+      // If this is the target node, update the allow-expand flag
       if (!enableUnExpand && node.data.uid === uid) {
         enableUnExpand = true
       }
@@ -1705,7 +1705,7 @@ class Render {
     })
   }
 
-  //  展开到指定层级
+  //  Expand to the given level
   expandToLevel(level) {
     if (!this.renderTree) return
     walk(
@@ -1727,7 +1727,7 @@ class Render {
     this.mindMap.render()
   }
 
-  //  切换激活节点的展开状态
+  //  Toggle expanded state of active nodes
   toggleActiveExpand() {
     this.activeNodeList.forEach(node => {
       if (node.nodeData.children.length <= 0 || node.isRoot) {
@@ -1737,12 +1737,12 @@ class Render {
     })
   }
 
-  //  切换节点展开状态
+  //  Toggle node expanded state
   toggleNodeExpand(node) {
     this.mindMap.execCommand('SET_NODE_EXPAND', node, !node.getData('expand'))
   }
 
-  //  设置节点文本
+  //  Set node text
   setNodeText(node, text, richText, resetRichText) {
     richText = richText === undefined ? node.getData('richText') : richText
     this.setNodeDataRender(node, {
@@ -1752,7 +1752,7 @@ class Render {
     })
   }
 
-  //  设置节点图片
+  //  Set node image
   setNodeImage(node, data) {
     const {
       url,
@@ -1772,14 +1772,14 @@ class Render {
     })
   }
 
-  //  设置节点图标
+  //  Set node icon
   setNodeIcon(node, icons) {
     this.setNodeDataRender(node, {
       icon: icons
     })
   }
 
-  //  设置节点超链接
+  //  Set node hyperlink
   setNodeHyperlink(node, link, title = '') {
     this.setNodeDataRender(node, {
       hyperlink: link,
@@ -1787,14 +1787,14 @@ class Render {
     })
   }
 
-  //  设置节点备注
+  //  Set node note
   setNodeNote(node, note) {
     this.setNodeDataRender(node, {
       note
     })
   }
 
-  //  设置节点附件
+  //  Set node attachment
   setNodeAttachment(node, url, name = '') {
     this.setNodeDataRender(node, {
       attachmentUrl: url,
@@ -1802,16 +1802,16 @@ class Render {
     })
   }
 
-  //  设置节点标签
+  //  Set node tags
   setNodeTag(node, tag) {
     this.setNodeDataRender(node, {
       tag
     })
   }
 
-  // 设置节点公式
+  // Set node formula
   insertFormula(formula, appointNodes = []) {
-    // 只在富文本模式下可用，并且需要注册Formula插件
+    // Only available in rich text mode, and requires the Formula plugin
     if (!this.hasRichTextPlugin() || !this.mindMap.formula) return
     appointNodes = formatDataToArray(appointNodes)
     const list = appointNodes.length > 0 ? appointNodes : this.activeNodeList
@@ -1820,7 +1820,7 @@ class Render {
     })
   }
 
-  //  添加节点概要
+  //  Add node summary
   addGeneralization(data, openEdit = true) {
     if (this.activeNodeList.length <= 0) {
       return
@@ -1859,7 +1859,7 @@ class Render {
           ? generalization
           : [generalization]
         : []
-      // 如果是范围概要，那么检查该范围是否存在
+      // For a range summary, check whether the range already exists
       if (item.range) {
         const isExist = !!generalization.find(item2 => {
           return (
@@ -1871,34 +1871,34 @@ class Render {
         if (isExist) {
           return
         }
-        // 不存在则添加
+        // Add it if not
         generalization.push(newData)
       } else {
-        // 不是范围概要直接添加，因为前面已经判断过是否存在
+        // Non-range summaries are added directly, since existence was already checked above
         generalization.push(newData)
       }
       needRender = true
       this.mindMap.execCommand('SET_NODE_DATA', item.node, {
         generalization
       })
-      // 插入子节点时自动展开子节点
+      // Expand children automatically when inserting a child
       item.node.setData({
         expand: true
       })
     })
     if (!needRender) return
-    // 需要清除原来激活的节点
+    // Clear the previously active nodes
     if (focusNewNode) {
       this.clearActiveNodeList()
     }
     this.mindMap.render(() => {
-      // 修复祖先节点存在概要时位置未更新的问题
-      // 修复同时给存在上下级关系的节点添加概要时重叠的问题
+      // Fix positions not updating when an ancestor has a summary
+      // Fix overlap when adding summaries to nodes in a parent/child relationship at the same time
       this.mindMap.render()
     })
   }
 
-  //  删除节点概要
+  //  Remove node summary
   removeGeneralization() {
     if (this.activeNodeList.length <= 0) {
       return
@@ -1915,7 +1915,7 @@ class Render {
     this.closeHighlightNode()
   }
 
-  //  设置节点自定义位置
+  //  Set node custom position
   setNodeCustomPosition(node, left = undefined, top = undefined) {
     let nodeList = [node] || this.activeNodeList
     nodeList.forEach(item => {
@@ -1926,7 +1926,7 @@ class Render {
     })
   }
 
-  //  一键整理布局，即去除自定义位置
+  //  Reset layout in one step, i.e. remove custom positions
   resetLayout() {
     walk(
       this.root,
@@ -1947,7 +1947,7 @@ class Render {
     )
   }
 
-  //  设置节点形状
+  //  Set node shape
   setNodeShape(node, shape) {
     if (!shape || !shapeList.includes(shape)) {
       return
@@ -1958,7 +1958,7 @@ class Render {
     })
   }
 
-  // 定位到指定节点
+  // Go to the given node
   goTargetNode(node, callback = () => {}) {
     let uid = typeof node === 'string' ? node : node.getData('uid')
     if (!uid) return
@@ -1972,14 +1972,14 @@ class Render {
     })
   }
 
-  //  更新节点数据
+  //  Update node data
   setNodeData(node, data) {
     Object.keys(data).forEach(key => {
       node.nodeData.data[key] = data[key]
     })
   }
 
-  //  设置节点数据，并判断是否渲染
+  //  Set node data and decide whether to render
   setNodeDataRender(node, data, notRender = false) {
     this.mindMap.execCommand('SET_NODE_DATA', node, data)
     if (isNodeNotNeedRenderData(data)) {
@@ -1989,7 +1989,7 @@ class Render {
     this.reRenderNodeCheckChange(node, notRender)
   }
 
-  // 重新节点某个节点，判断节点大小是否发生了改变，是的话触发重绘
+  // Re-check a node; if its size changed, trigger a redraw
   reRenderNodeCheckChange(node, notRender) {
     let changed = node.reRender()
     if (changed) {
@@ -1999,8 +1999,8 @@ class Render {
     }
   }
 
-  // 移动节点到画布中心
-  // resetScale参数指定是否要将画布缩放值复位为100%，当你没有显式传递时，默认值为undefined，因为实例化选项的resetScaleOnMoveNodeToCenter配置也会决定是否复位缩放，所以当你没有显式传递时使用resetScaleOnMoveNodeToCenter配置，否则使用resetScale配置
+  // Move a node to the canvas center
+  // resetScale sets whether to reset zoom to 100%. It defaults to undefined because the resetScaleOnMoveNodeToCenter instance option also controls this: when not passed explicitly, resetScaleOnMoveNodeToCenter is used, otherwise resetScale
   moveNodeToCenter(node, resetScale) {
     let { resetScaleOnMoveNodeToCenter } = this.mindMap.opt
     if (resetScale !== undefined) {
@@ -2029,12 +2029,12 @@ class Render {
     }
   }
 
-  // 回到中心主题，即设置根节点到画布中心
+  // Return to the central topic, i.e. move the root node to the canvas center
   setRootNodeCenter() {
     this.moveNodeToCenter(this.root)
   }
 
-  // 展开到指定uid的节点
+  // Expand down to the node with the given uid
   expandToNodeUid(uid, callback = () => {}) {
     if (!this.renderTree) {
       callback()
@@ -2067,7 +2067,7 @@ class Render {
         node.data.expand = true
       }
     })
-    // 如果是展开到概要节点，那么父节点下的所有节点都需要开
+    // When expanding to a summary node, all nodes under its parent must be expanded
     if (isGeneralization) {
       const lastNode = parentsList[parentsList.length - 1]
       if (lastNode) {
@@ -2086,7 +2086,7 @@ class Render {
     }
   }
 
-  // 根据uid找到对应的节点实例
+  // Find the node instance for a uid
   findNodeByUid(uid) {
     if (!this.root) return
     let res = null
@@ -2095,7 +2095,7 @@ class Render {
         res = node
         return true
       }
-      // 概要节点
+      // Summary node
       let isGeneralization = false
       ;(node._generalizationList || []).forEach(item => {
         if (item.generalizationNode.getData('uid') === uid) {
@@ -2110,16 +2110,16 @@ class Render {
     return res
   }
 
-  // 高亮节点或子节点
+  // Highlight a node or its children
   highlightNode(node, range, style) {
-    // 如果当前正在渲染，那么不进行高亮，因为节点位置可能不正确
+    // Skip highlighting while rendering, since node positions may be wrong
     if (this.isRendering) return
     style = {
       stroke: 'rgb(94, 200, 248)',
       fill: 'transparent',
       ...(style || {})
     }
-    // 尚未创建
+    // Not created yet
     if (!this.highlightBoxNode) {
       this.highlightBoxNode = new Polygon()
         .stroke({
@@ -2129,7 +2129,7 @@ class Render {
           color: style.fill || 'transparent'
         })
     } else if (this.highlightBoxNodeStyle) {
-      // 样式更新了
+      // Style was updated
       if (
         this.highlightBoxNodeStyle.stroke !== style.stroke ||
         this.highlightBoxNodeStyle.fill !== style.fill
@@ -2181,13 +2181,13 @@ class Render {
     this.mindMap.otherDraw.add(this.highlightBoxNode)
   }
 
-  // 关闭高亮
+  // Turn off highlight
   closeHighlightNode() {
     if (!this.highlightBoxNode) return
     this.highlightBoxNode.remove()
   }
 
-  // 是否存在富文本插件
+  // Whether the rich text plugin exists
   hasRichTextPlugin() {
     return !!this.mindMap.richText
   }

@@ -1,12 +1,12 @@
 import { getTopAncestorsFomNodeList } from '../../utils'
 
-// 解析要添加外框的节点实例列表
+// Parse the list of node instances to add outer frames to
 export const parseAddNodeList = list => {
-  // 找出顶层节点
+  // Find top-level nodes
   list = getTopAncestorsFomNodeList(list)
   const cache = {}
   const uidToParent = {}
-  // 找出列表中节点在兄弟节点中的索引，并和父节点关联起来
+  // Find each node's index among its siblings and associate it with its parent
   list.forEach(node => {
     const parent = node.parent
     if (parent) {
@@ -35,7 +35,7 @@ export const parseAddNodeList = list => {
     const indexList = cache[uid]
     const parentNode = uidToParent[uid]
     if (indexList.length > 1) {
-      // 多个节点
+      // Multiple nodes
       const rangeList = indexList
         .map(item => {
           return item.index
@@ -48,14 +48,14 @@ export const parseAddNodeList = list => {
       let curStart = -1
       let curEnd = -1
       for (let i = minIndex; i <= maxIndex; i++) {
-        // 连续索引
+        // Consecutive indexes
         if (rangeList.includes(i)) {
           if (curStart === -1) {
             curStart = i
           }
           curEnd = i
         } else {
-          // 连续断开
+          // Break in consecutive run
           if (curStart !== -1 && curEnd !== -1) {
             res.push({
               node: parentNode,
@@ -66,7 +66,7 @@ export const parseAddNodeList = list => {
           curEnd = -1
         }
       }
-      // 不要忘了最后一段索引
+      // Don't forget the last run of indexes
       if (curStart !== -1 && curEnd !== -1) {
         res.push({
           node: parentNode,
@@ -74,7 +74,7 @@ export const parseAddNodeList = list => {
         })
       }
     } else {
-      // 单个节点
+      // Single node
       res.push({
         node: parentNode,
         range: [indexList[0].index, indexList[0].index]
@@ -84,7 +84,7 @@ export const parseAddNodeList = list => {
   return res
 }
 
-// 解析获取节点的子节点生成的外框列表
+// Parse the outer frame list generated from a node's children
 export const getNodeOuterFrameList = node => {
   const children = node.children
   if (!children || children.length <= 0) return

@@ -1,9 +1,9 @@
 import { bfsWalk, throttle, checkTwoRectIsOverlap } from '../utils'
 import AutoMove from '../utils/AutoMove'
 
-// 节点选择插件
+// Node selection plugin
 class Select {
-  //  构造函数
+  //  Constructor
   constructor({ mindMap }) {
     this.mindMap = mindMap
     this.rect = null
@@ -18,7 +18,7 @@ class Select {
     this.bindEvent()
   }
 
-  //  绑定事件
+  //  Bind events
   bindEvent() {
     this.onMousedown = this.onMousedown.bind(this)
     this.onMousemove = this.onMousemove.bind(this)
@@ -31,7 +31,7 @@ class Select {
     this.mindMap.on('node_mouseup', this.onMouseup)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('mousedown', this.onMousedown)
     this.mindMap.off('mousemove', this.onMousemove)
@@ -39,7 +39,7 @@ class Select {
     this.mindMap.off('node_mouseup', this.onMouseup)
   }
 
-  // 鼠标按下
+  // Mouse down
   onMousedown(e) {
     const { readonly, mousedownEventPreventDefault } = this.mindMap.opt
     if (readonly) {
@@ -63,7 +63,7 @@ class Select {
     this.createRect(x, y)
   }
 
-  // 鼠标移动
+  // Mouse move
   onMousemove(e) {
     if (this.mindMap.opt.readonly) {
       return
@@ -86,7 +86,7 @@ class Select {
       e.clientY,
       () => {
         this.isSelecting = true
-        // 绘制矩形
+        // Draw rectangle
         if (this.rect) {
           this.rect.plot([
             [this.mouseDownX, this.mouseDownY],
@@ -118,7 +118,7 @@ class Select {
     )
   }
 
-  // 结束框选
+  // End box selection
   onMouseup() {
     if (this.mindMap.opt.readonly) {
       return
@@ -137,7 +137,7 @@ class Select {
     }, 0)
   }
 
-  // 如果激活节点改变了，那么触发事件
+  // Emit the event if the active nodes changed
   checkTriggerNodeActiveEvent() {
     let isNumChange =
       this.cacheActiveList.length !==
@@ -161,7 +161,7 @@ class Select {
     }
   }
 
-  //  创建矩形
+  //  Create rectangle
   createRect(x, y) {
     if (this.rect) this.rect.remove()
     this.rect = this.mindMap.svg
@@ -175,7 +175,7 @@ class Select {
       .plot([[x, y]])
   }
 
-  //  检测在选区里的节点
+  //  Detect nodes inside the selection
   checkInNodes() {
     let { scaleX, scaleY, translateX, translateY } =
       this.mindMap.draw.transform()
@@ -209,7 +209,7 @@ class Select {
 
     bfsWalk(this.mindMap.renderer.root, node => {
       check(node)
-      // 概要节点
+      // Summary node
       if (node._generalizationList && node._generalizationList.length > 0) {
         node._generalizationList.forEach(item => {
           check(item.generalizationNode)
@@ -218,17 +218,17 @@ class Select {
     })
   }
 
-  // 是否存在选区
+  // Whether a selection exists
   hasSelectRange() {
     return this.isSelecting
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

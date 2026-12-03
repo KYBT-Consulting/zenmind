@@ -301,9 +301,12 @@ export interface ActiveNodeInfo {
   borderColor?: string;
   borderWidth?: number;
   fontSize?: number;
+  /** Font set on the topic itself; undefined when it uses the theme's font. */
   fontFamily?: string;
   fontWeight?: string;
   fontStyle?: string;
+  textDecoration?: string;
+  textAlign?: string;
   note?: string;
   hyperlink?: string;
   hyperlinkTitle?: string;

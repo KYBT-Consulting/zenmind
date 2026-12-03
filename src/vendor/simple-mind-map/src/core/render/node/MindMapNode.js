@@ -13,69 +13,69 @@ import nodeLayoutMethods from './nodeLayout'
 import { CONSTANTS } from '../../../constants/constant'
 import { copyNodeTree, createUid, addXmlns } from '../../../utils/index'
 
-//  节点类
+//  Node class
 class MindMapNode {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     this.opt = opt
-    // 节点数据
+    // Node data
     this.nodeData = this.handleData(opt.data || {})
-    // 保存本次更新时的节点数据快照
+    // Snapshot of the node data at this update
     this.nodeDataSnapshot = ''
     // uid
     this.uid = opt.uid
-    // 控制实例
+    // Control instance
     this.mindMap = opt.mindMap
-    // 渲染实例
+    // Render instance
     this.renderer = opt.renderer
-    // 渲染器
+    // Renderer
     this.draw = this.mindMap.draw
     this.nodeDraw = this.mindMap.nodeDraw
     this.lineDraw = this.mindMap.lineDraw
-    // 样式实例
+    // Style instance
     this.style = new Style(this)
-    // 节点当前生效的全部样式
+    // All styles currently in effect on the node
     this.effectiveStyles = {}
-    // 形状实例
+    // Shape instance
     this.shapeInstance = new Shape(this)
     this.shapePadding = {
       paddingX: 0,
       paddingY: 0
     }
-    // 是否是根节点
+    // Whether this is the root node
     this.isRoot = opt.isRoot === undefined ? false : opt.isRoot
-    // 是否是概要节点
+    // Whether this is a summary node
     this.isGeneralization =
       opt.isGeneralization === undefined ? false : opt.isGeneralization
     this.generalizationBelongNode = null
-    // 节点层级
+    // Node level
     this.layerIndex = opt.layerIndex === undefined ? 0 : opt.layerIndex
-    // 节点宽
+    // Node width
     this.width = opt.width || 0
-    // 节点高
+    // Node height
     this.height = opt.height || 0
-    // 自定义文本的宽度
+    // Custom text width
     this.customTextWidth = opt.data.data.customTextWidth || undefined
     // left
     this._left = opt.left || 0
     // top
     this._top = opt.top || 0
-    // 自定义位置
+    // Custom position
     this.customLeft = opt.data.data.customLeft !== undefined ? opt.data.data.customLeft : undefined
     this.customTop = opt.data.data.customTop !== undefined ? opt.data.data.customTop : undefined
-    // 是否正在拖拽中
+    // Whether it is being dragged
     this.isDrag = false
-    // 父节点
+    // Parent node
     this.parent = opt.parent || null
-    // 子节点
+    // Child nodes
     this.children = opt.children || []
-    // 当前同时操作该节点的用户列表
+    // Users currently operating on this node at the same time
     this.userList = []
-    // 节点内容的容器
+    // Node content container
     this.group = null
-    this.shapeNode = null // 节点形状节点
-    this.hoverNode = null // 节点hover和激活的节点
-    // 节点内容对象
+    this.shapeNode = null // Node shape element
+    this.hoverNode = null // Node hover and active element
+    // Node content objects
     this._customNodeContent = null
     this._imgData = null
     this._iconData = null
@@ -100,60 +100,60 @@ class MindMapNode {
     this._unVisibleRectRegionNode = null
     this._isMouseenter = false
     this._customContentAddToNodeAdd = null
-    // 尺寸信息
+    // Size info
     this._rectInfo = {
       textContentWidth: 0,
       textContentHeight: 0,
       textContentWidthWithoutTag: 0
     }
-    // 概要节点的宽高
+    // Summary node width and height
     this._generalizationNodeWidth = 0
     this._generalizationNodeHeight = 0
-    // 展开收缩按钮尺寸
+    // Expand/collapse button size
     this.expandBtnSize = this.mindMap.opt.expandBtnSize
-    // 是否是多选节点
+    // Whether this is a multi-selected node
     this.isMultipleChoice = false
-    // 是否需要重新layout
+    // Whether layout needs to be recomputed
     this.needLayout = false
-    // 当前是否是隐藏状态
+    // Whether currently hidden
     this.isHide = false
     const proto = Object.getPrototypeOf(this)
     if (!proto.bindEvent) {
-      // 节点尺寸计算和布局相关方法
+      // Node size calculation and layout methods
       Object.keys(nodeLayoutMethods).forEach(item => {
         proto[item] = nodeLayoutMethods[item]
       })
-      // 概要相关方法
+      // Summary methods
       Object.keys(nodeGeneralizationMethods).forEach(item => {
         proto[item] = nodeGeneralizationMethods[item]
       })
-      // 展开收起按钮相关方法
+      // Expand/collapse button methods
       Object.keys(nodeExpandBtnMethods).forEach(item => {
         proto[item] = nodeExpandBtnMethods[item]
       })
-      // 展开收起按钮占位元素相关方法
+      // Expand/collapse button placeholder methods
       Object.keys(nodeExpandBtnPlaceholderRectMethods).forEach(item => {
         proto[item] = nodeExpandBtnPlaceholderRectMethods[item]
       })
-      // 命令的相关方法
+      // Command methods
       Object.keys(nodeCommandWrapsMethods).forEach(item => {
         proto[item] = nodeCommandWrapsMethods[item]
       })
-      // 创建节点内容的相关方法
+      // Node content creation methods
       Object.keys(nodeCreateContentsMethods).forEach(item => {
         proto[item] = nodeCreateContentsMethods[item]
       })
-      // 协同相关
+      // Collaboration
       if (this.mindMap.cooperate) {
         Object.keys(nodeCooperateMethods).forEach(item => {
           proto[item] = nodeCooperateMethods[item]
         })
       }
-      // 拖拽调整节点宽度
+      // Drag to resize node width
       Object.keys(nodeModifyWidthMethods).forEach(item => {
         proto[item] = nodeModifyWidthMethods[item]
       })
-      // 快捷创建子节点按钮
+      // Quick create child node button
       if (this.mindMap.opt.isShowCreateChildBtnIcon) {
         Object.keys(quickCreateChildBtnMethods).forEach(item => {
           proto[item] = quickCreateChildBtnMethods[item]
@@ -162,14 +162,14 @@ class MindMapNode {
       }
       proto.bindEvent = true
     }
-    // 初始化
+    // Initialize
     this.getSize()
-    // 初始需要计算一下概要节点的大小，否则计算布局时获取不到概要的大小
+    // Compute the summary node size up front, otherwise layout can't get the summary's size
     this.updateGeneralization()
     this.initDragHandle()
   }
 
-  // 支持自定义位置
+  // Supports custom positions
   get left() {
     return this.customLeft !== undefined ? this.customLeft : this._left
   }
@@ -186,7 +186,7 @@ class MindMapNode {
     this._top = val
   }
 
-  //  复位部分布局时会重新设置的数据
+  //  Data reset when part of the layout is reset
   reset() {
     this.children = []
     this.parent = null
@@ -196,12 +196,12 @@ class MindMapNode {
     this.top = 0
   }
 
-  // 节点被删除时需要复位的数据
+  // Data to reset when the node is deleted
   resetWhenDelete() {
     this._isMouseenter = false
   }
 
-  //  处理数据
+  //  Process data
   handleData(data) {
     data.data.expand = data.data.expand === false ? false : true
     data.data.isActive = data.data.isActive === true ? true : false
@@ -209,10 +209,10 @@ class MindMapNode {
     return data
   }
 
-  //  创建节点的各个内容对象数据
-  // recreateTypes：[] custom、image、icon、text、hyperlink、tag、note、attachment、numbers、prefix、postfix、checkbox
+  //  Create the data for each of the node's content objects
+  // recreateTypes: [] custom, image, icon, text, hyperlink, tag, note, attachment, numbers, prefix, postfix, checkbox
   createNodeData(recreateTypes) {
-    // 自定义节点内容
+    // Custom node content
     const {
       isUseCustomNodeContent,
       customCreateNodeContent,
@@ -220,7 +220,7 @@ class MindMapNode {
       createNodePostfixContent,
       addCustomContentToNode
     } = this.mindMap.opt
-    // 需要创建的内容类型
+    // Content types to create
     const typeList = [
       'custom',
       'image',
@@ -241,14 +241,14 @@ class MindMapNode {
     ]
     const createTypes = {}
     if (Array.isArray(recreateTypes)) {
-      // 重新创建指定的内容类型
+      // Recreate the given content types
       typeList.forEach(item => {
         if (recreateTypes.includes(item)) {
           createTypes[item] = true
         }
       })
     } else {
-      // 创建所有类型
+      // Create all types
       typeList.forEach(item => {
         createTypes[item] = true
       })
@@ -260,7 +260,7 @@ class MindMapNode {
     ) {
       this._customNodeContent = customCreateNodeContent(this)
     }
-    // 如果没有返回内容，那么还是使用内置的节点内容
+    // If nothing is returned, use the built-in node content
     if (this._customNodeContent) {
       addXmlns(this._customNodeContent)
       return
@@ -313,7 +313,7 @@ class MindMapNode {
     }
   }
 
-  //  计算节点的宽高
+  //  Compute node width and height
   getSize(recreateTypes, opt = {}) {
     const ignoreUpdateCustomTextWidth = opt.ignoreUpdateCustomTextWidth || false
     if (!ignoreUpdateCustomTextWidth) {
@@ -321,20 +321,20 @@ class MindMapNode {
     }
     this.customLeft = this.getData('customLeft') !== undefined ? this.getData('customLeft') : undefined
     this.customTop = this.getData('customTop') !== undefined ? this.getData('customTop') : undefined
-    // 这里不要更新概要，不然即使概要没修改，每次也会重新渲染
+    // Don't update summaries here, otherwise they re-render every time even when unchanged
     // this.updateGeneralization()
     this.createNodeData(recreateTypes)
     const { width, height } = this.getNodeRect()
-    // 判断节点尺寸是否有变化
+    // Check whether the node size changed
     const changed = this.width !== width || this.height !== height
     this.width = width
     this.height = height
     return changed
   }
 
-  // 给节点绑定事件
+  // Bind events to the node
   bindGroupEvent() {
-    // 单击事件，选中节点
+    // Click event: select the node
     this.group.on('click', e => {
       this.mindMap.emit('node_click', this, e)
       if (this.isMultipleChoice) {
@@ -360,21 +360,21 @@ class MindMapNode {
       if (mousedownEventPreventDefault) {
         e.preventDefault()
       }
-      // 只读模式不需要阻止冒泡
+      // No need to stop propagation in read-only mode
       if (!readonly) {
         if (this.isRoot) {
-          // 根节点，右键拖拽画布模式下不需要阻止冒泡
+          // Root node: no need to stop propagation in right-drag-canvas mode
           if (e.which === 3 && !useLeftKeySelectionRightKeyDrag) {
             e.stopPropagation()
           }
         } else {
-          // 非根节点，且按下的是非鼠标中键，需要阻止事件冒泡
+          // Non-root node and not the middle mouse button: stop propagation
           if (e.which !== 2) {
             e.stopPropagation()
           }
         }
       }
-      // 多选和取消多选
+      // Multi-select and deselect
       if (!readonly && (e.ctrlKey || e.metaKey) && enableCtrlKeyNodeSelection) {
         this.isMultipleChoice = true
         const isActive = this.getData('isActive')
@@ -400,7 +400,7 @@ class MindMapNode {
     this.group.on('mouseenter', e => {
       if (this.isDrag) return
       this._isMouseenter = true
-      // 显示展开收起按钮
+      // Show the expand/collapse button
       this.showExpandBtn()
       if (this.isGeneralization) {
         this.handleGeneralizationMouseenter()
@@ -416,7 +416,7 @@ class MindMapNode {
       }
       this.mindMap.emit('node_mouseleave', this, e)
     })
-    // 双击事件
+    // Double-click event
     this.group.on('dblclick', e => {
       const { readonly, onlyOneEnableActiveNodeOnCooperate } = this.mindMap.opt
       if (readonly || e.ctrlKey || e.metaKey) {
@@ -428,16 +428,16 @@ class MindMapNode {
       }
       this.mindMap.emit('node_dblclick', this, e)
     })
-    // 右键菜单事件
+    // Context menu event
     this.group.on('contextmenu', e => {
       const { readonly, useLeftKeySelectionRightKeyDrag } = this.mindMap.opt
-      // Mac上按住ctrl键点击鼠标左键不知为何触发的是contextmenu事件
+      // On Mac, Ctrl+left click fires contextmenu for some reason
       if (readonly || e.ctrlKey) {
         return
       }
       e.stopPropagation()
       e.preventDefault()
-      // 如果是多选节点结束，那么不要触发右键菜单事件
+      // If a multi-select just ended, don't emit the context menu event
       if (
         this.mindMap.select &&
         !useLeftKeySelectionRightKeyDrag &&
@@ -445,7 +445,7 @@ class MindMapNode {
       ) {
         return
       }
-      // 如果有且只有当前节点激活了，那么不需要重新激活
+      // If this node is the only active node, no need to reactivate it
       if (
         !(this.getData('isActive') && this.renderer.activeNodeList.length === 1)
       ) {
@@ -456,7 +456,7 @@ class MindMapNode {
     })
   }
 
-  //  激活节点
+  //  Activate node
   active(e) {
     if (this.mindMap.opt.readonly) {
       return
@@ -471,13 +471,13 @@ class MindMapNode {
     this.renderer.emitNodeActiveEvent(this)
   }
 
-  // 取消激活该节点
+  // Deactivate this node
   deactivate() {
     this.mindMap.renderer.removeNodeFromActiveList(this)
     this.mindMap.renderer.emitNodeActiveEvent()
   }
 
-  //  更新节点
+  //  Update node
   update(forceRender) {
     if (!this.group) {
       return
@@ -490,19 +490,19 @@ class MindMapNode {
       readonly
     } = this.mindMap.opt
     const childrenLength = this.getChildrenLength()
-    // 不显示展开收起按钮则不需要处理
+    // Nothing to do if expand/collapse buttons are hidden
     if (!notShowExpandBtn) {
       if (alwaysShowExpandBtn) {
-        // 需要移除展开收缩按钮
+        // The expand/collapse button must be removed
         if (this._expandBtn && childrenLength <= 0) {
           this.removeExpandBtn()
         } else {
-          // 更新展开收起按钮
+          // Update the expand/collapse button
           this.renderExpandBtn()
         }
       } else {
         const { isActive, expand } = this.getData()
-        // 展开状态且非激活状态，且当前鼠标不在它上面，才隐藏
+        // Hide only when expanded, not active, and the mouse isn't over it
         if (childrenLength <= 0) {
           this.removeExpandBtn()
         } else if (expand && !isActive && !this._isMouseenter) {
@@ -512,7 +512,7 @@ class MindMapNode {
         }
       }
     }
-    // 更新快速创建子节点按钮
+    // Update the quick create child node button
     if (isShowCreateChildBtnIcon) {
       if (childrenLength > 0) {
         this.removeQuickCreateChildBtn()
@@ -525,23 +525,23 @@ class MindMapNode {
         }
       }
     }
-    // 更新拖拽手柄的显示与否
+    // Update whether the drag handle is shown
     this.updateDragHandle()
-    // 更新概要
+    // Update summary
     this.renderGeneralization(forceRender)
-    // 更新协同头像
+    // Update collaboration avatars
     if (this.updateUserListNode) this.updateUserListNode()
-    // 更新节点位置
+    // Update node position
     const t = this.group.transform()
-    // 保存一份当前节点数据快照
+    // Save a snapshot of the current node data
     this.nodeDataSnapshot = readonly ? '' : JSON.stringify(this.getData())
-    // 节点位置变化才更新，因为即使值没有变化属性设置操作也是耗时的
+    // Update only if the position changed, since setting attributes is costly even when values are unchanged
     if (this.left !== t.translateX || this.top !== t.translateY) {
       this.group.translate(this.left - t.translateX, this.top - t.translateY)
     }
   }
 
-  // 获取节点相当于画布的位置
+  // Get the node's position relative to the canvas
   getNodePosInClient(_left, _top) {
     const drawTransform = this.mindMap.draw.transform()
     const { scaleX, scaleY, translateX, translateY } = drawTransform
@@ -553,7 +553,7 @@ class MindMapNode {
     }
   }
 
-  // 判断节点是否可见
+  // Check whether the node is visible
   checkIsInClient(padding = 0) {
     const { left: nx, top: ny } = this.getNodePosInClient(this.left, this.top)
     return (
@@ -564,7 +564,7 @@ class MindMapNode {
     )
   }
 
-  // 重新渲染节点，即重新创建节点内容、计算节点大小、计算节点内容布局、更新展开收起按钮，概要及位置
+  // Re-render the node: recreate content, compute size, lay out content, update the expand/collapse button, summary and position
   reRender(recreateTypes, opt) {
     const sizeChange = this.getSize(recreateTypes, opt)
     this.layout()
@@ -572,18 +572,18 @@ class MindMapNode {
     return sizeChange
   }
 
-  // 更新节点激活状态
+  // Update node active state
   updateNodeActiveClass() {
     if (!this.group) return
     const isActive = this.getData('isActive')
     this.group[isActive ? 'addClass' : 'removeClass']('active')
   }
 
-  // 根据是否激活更新节点
+  // Update the node according to whether it is active
   updateNodeByActive(active) {
     if (this.group) {
       const { isShowCreateChildBtnIcon } = this.mindMap.opt
-      // 切换激活状态，需要切换展开收起按钮的显隐
+      // Toggling active state must toggle the expand/collapse button visibility
       if (active) {
         this.showExpandBtn()
         if (isShowCreateChildBtnIcon) {
@@ -600,16 +600,16 @@ class MindMapNode {
     }
   }
 
-  // 递归渲染
-  // forceRender：强制渲染，无论是否处于画布可视区域
-  // async：异步渲染
+  // Recursive render
+  // forceRender: render regardless of whether the node is in the visible canvas area
+  // async: render asynchronously
   render(callback = () => {}, forceRender = false, async = false) {
-    // 节点
-    // 重新渲染连线
+    // Node
+    // Re-render lines
     this.renderLine()
     const { openPerformance, performanceConfig } = this.mindMap.opt
-    // 强制渲染、或没有开启性能模式、或不在画布可视区域内不渲染节点内容
-    // 根节点不进行懒加载，始终渲染，因为滚动条插件依赖根节点进行计算
+    // Render node content if forced, if performance mode is off, or if it's in the visible canvas area
+    // The root node is never lazy-loaded and always renders, because the Scrollbar plugin relies on it for calculations
     if (
       forceRender ||
       !openPerformance ||
@@ -617,7 +617,7 @@ class MindMapNode {
       this.isRoot
     ) {
       if (!this.group) {
-        // 创建组
+        // Create group
         this.group = new G()
         this.group.addClass('smm-node')
         this.group.css({
@@ -641,7 +641,7 @@ class MindMapNode {
     } else if (openPerformance && performanceConfig.removeNodeWhenOutCanvas) {
       this.removeSelf()
     }
-    // 子节点
+    // Child nodes
     if (
       this.children &&
       this.children.length &&
@@ -670,7 +670,7 @@ class MindMapNode {
     } else {
       callback()
     }
-    // 手动插入的节点立即获得焦点并且开启编辑模式
+    // Manually inserted nodes get focus immediately and enter edit mode
     if (this.nodeData.inserting) {
       delete this.nodeData.inserting
       this.active()
@@ -680,20 +680,20 @@ class MindMapNode {
     }
   }
 
-  // 删除自身，只是从画布删除，节点容器还在，后续还可以重新插回画布
+  // Remove itself from the canvas only; the node container remains and can be reinserted later
   removeSelf() {
     if (!this.group) return
     this.group.remove()
     this.removeGeneralization()
   }
 
-  //  递归删除，只是从画布删除，节点容器还在，后续还可以重新插回画布
+  //  Remove recursively from the canvas only; the node containers remain and can be reinserted later
   remove() {
     if (!this.group) return
     this.group.remove()
     this.removeGeneralization()
     this.removeLine()
-    // 子节点
+    // Child nodes
     if (this.children && this.children.length) {
       this.children.forEach(item => {
         item.remove()
@@ -701,7 +701,7 @@ class MindMapNode {
     }
   }
 
-  // 销毁节点，不但会从画布删除，而且原节点直接置空，后续无法再插回画布
+  // Destroy the node: removes it from the canvas and nulls out the original node, so it can't be reinserted
   destroy() {
     this.removeLine()
     if (this.parent) {
@@ -718,7 +718,7 @@ class MindMapNode {
     this.style.onRemove()
   }
 
-  //  隐藏节点
+  //  Hide node
   hide() {
     if (this.group) this.group.hide()
     this.hideGeneralization()
@@ -729,7 +729,7 @@ class MindMapNode {
         item.hide()
       })
     }
-    // 子节点
+    // Child nodes
     if (this.children && this.children.length) {
       this.children.forEach(item => {
         item.hide()
@@ -737,7 +737,7 @@ class MindMapNode {
     }
   }
 
-  //  显示节点
+  //  Show node
   show() {
     if (!this.group) {
       return
@@ -751,7 +751,7 @@ class MindMapNode {
         item.show()
       })
     }
-    // 子节点
+    // Child nodes
     if (this.children && this.children.length) {
       this.children.forEach(item => {
         item.show()
@@ -759,23 +759,23 @@ class MindMapNode {
     }
   }
 
-  // 设置节点透明度
-  // 包括连接线和下级节点
+  // Set node opacity
+  // Including connecting lines and descendant nodes
   setOpacity(val) {
-    // 自身及连线
+    // Itself and its line
     if (this.group) this.group.opacity(val)
     this._lines.forEach(line => {
       line.opacity(val)
     })
-    // 子节点
+    // Child nodes
     this.children.forEach(item => {
       item.setOpacity(val)
     })
-    // 概要节点
+    // Summary node
     this.setGeneralizationOpacity(val)
   }
 
-  // 隐藏子节点
+  // Hide child nodes
   hideChildren() {
     this._lines.forEach(item => {
       item.hide()
@@ -787,7 +787,7 @@ class MindMapNode {
     }
   }
 
-  // 显示子节点
+  // Show child nodes
   showChildren() {
     this._lines.forEach(item => {
       item.show()
@@ -799,53 +799,53 @@ class MindMapNode {
     }
   }
 
-  // 被拖拽中
+  // Being dragged
   startDrag() {
     this.isDrag = true
     if (this.group) this.group.addClass('smm-node-dragging')
   }
 
-  // 拖拽结束
+  // Drag ended
   endDrag() {
     this.isDrag = false
     if (this.group) this.group.removeClass('smm-node-dragging')
   }
 
-  //  连线
+  //  Lines
   renderLine(deep = false) {
     if (this.getData('expand') === false) {
       return
     }
     let childrenLen = this.getChildrenLength()
-    // 切换为鱼骨结构时，清空根节点和二级节点的连线
+    // When switching to the fishbone layout, clear the lines of the root and second-level nodes
     if (this.mindMap.renderer.layout.nodeIsRemoveAllLines) {
       if (this.mindMap.renderer.layout.nodeIsRemoveAllLines(this)) {
         childrenLen = 0
       }
     }
     if (childrenLen > this._lines.length) {
-      // 创建缺少的线
+      // Create missing lines
       new Array(childrenLen - this._lines.length).fill(0).forEach(() => {
         this._lines.push(this.lineDraw.path())
       })
     } else if (childrenLen < this._lines.length) {
-      // 删除多余的线
+      // Remove extra lines
       this._lines.slice(childrenLen).forEach(line => {
         line.remove()
       })
       this._lines = this._lines.slice(0, childrenLen)
     }
-    // 画线
+    // Draw lines
     this.renderer.layout.renderLine(
       this,
       this._lines,
       (...args) => {
-        // 添加样式
+        // Add styles
         this.styleLine(...args)
       },
       this.style.getStyle('lineStyle', true)
     )
-    // 子级的连线也需要更新
+    // Child lines need updating too
     if (deep && this.children && this.children.length > 0) {
       this.children.forEach(item => {
         item.renderLine(deep)
@@ -853,20 +853,20 @@ class MindMapNode {
     }
   }
 
-  //  获取节点形状
+  //  Get node shape
   getShape() {
-    // 节点使用功能横线风格的话不支持设置形状，直接使用默认的矩形
+    // Nodes using the underline style don't support shapes; use the default rectangle
     return this.mindMap.themeConfig.nodeUseLineStyle
       ? CONSTANTS.SHAPE.RECTANGLE
       : this.style.getStyle('shape', false, false)
   }
 
-  //  检查节点是否存在自定义数据
+  //  Check whether the node has custom data
   hasCustomPosition() {
     return this.customLeft !== undefined && this.customTop !== undefined
   }
 
-  //  检查节点是否存在自定义位置的祖先节点，包含自身
+  //  Check whether the node or an ancestor has a custom position
   ancestorHasCustomPosition() {
     let node = this
     while (node) {
@@ -878,7 +878,7 @@ class MindMapNode {
     return false
   }
 
-  //  检查是否存在有概要的祖先节点
+  //  Check whether an ancestor has a summary
   ancestorHasGeneralization() {
     let node = this.parent
     while (node) {
@@ -890,12 +890,12 @@ class MindMapNode {
     return false
   }
 
-  //  添加子节点
+  //  Add child node
   addChildren(node) {
     this.children.push(node)
   }
 
-  //  设置连线样式
+  //  Set line style
   styleLine(line, childNode, enableMarker) {
     if (childNode.getData('isFloating')) {
       line.hide()
@@ -928,14 +928,14 @@ class MindMapNode {
     )
   }
 
-  // 获取彩虹线条颜色
+  // Get rainbow line color
   getRainbowLineColor(node) {
     return this.mindMap.rainbowLines
       ? this.mindMap.rainbowLines.getNodeColor(node)
       : ''
   }
 
-  //  移除连线
+  //  Remove lines
   removeLine() {
     this._lines.forEach(line => {
       line.remove()
@@ -943,7 +943,7 @@ class MindMapNode {
     this._lines = []
   }
 
-  //  检测当前节点是否是某个节点的祖先节点
+  //  Check whether this node is an ancestor of another node
   isAncestor(node) {
     if (this.uid === node.uid) {
       return false
@@ -958,7 +958,7 @@ class MindMapNode {
     return false
   }
 
-  // 检查当前节点是否是某个节点的父节点
+  // Check whether this node is the parent of another node
   isParent(node) {
     if (this.uid === node.uid) {
       return false
@@ -970,7 +970,7 @@ class MindMapNode {
     return false
   }
 
-  //  检测当前节点是否是某个节点的兄弟节点
+  //  Check whether this node is a sibling of another node
   isBrother(node) {
     if (!this.parent || this.uid === node.uid) {
       return false
@@ -980,7 +980,7 @@ class MindMapNode {
     })
   }
 
-  // 获取该节点在兄弟节点列表中的索引
+  // Get this node's index among its siblings
   getIndexInBrothers() {
     return this.parent && this.parent.children
       ? this.parent.children.findIndex(item => {
@@ -989,7 +989,7 @@ class MindMapNode {
       : -1
   }
 
-  //  获取padding值
+  //  Get padding
   getPaddingVale() {
     return {
       paddingX: this.getStyle('paddingX'),
@@ -997,18 +997,18 @@ class MindMapNode {
     }
   }
 
-  //  获取某个样式
+  //  Get a style
   getStyle(prop, root) {
     const v = this.style.merge(prop, root)
     return v === undefined ? '' : v
   }
 
-  //  获取自定义样式
+  //  Get custom style
   getSelfStyle(prop) {
     return this.style.getSelfStyle(prop)
   }
 
-  //   获取最近一个存在自身自定义样式的祖先节点的自定义样式
+  //   Get the custom style of the nearest ancestor that has its own custom style
   getParentSelfStyle(prop) {
     if (this.parent) {
       return (
@@ -1018,30 +1018,30 @@ class MindMapNode {
     return null
   }
 
-  //  获取自身可继承的自定义样式
+  //  Get its own inheritable custom styles
   getSelfInhertStyle(prop) {
     return (
-      this.getSelfStyle(prop) || // 自身
+      this.getSelfStyle(prop) || // Self
       this.getParentSelfStyle(prop)
-    ) // 父级
+    ) // Parent
   }
 
-  // 获取节点非节点状态的边框大小
+  // Get the node's border size in its non-state (normal) appearance
   getBorderWidth() {
     return this.style.merge('borderWidth', false) || 0
   }
 
-  //  获取数据
+  //  Get data
   getData(key) {
     return key ? this.nodeData.data[key] : this.nodeData.data
   }
 
-  // 获取该节点的纯数据，即不包含对节点实例的引用
+  // Get this node's plain data, without references to node instances
   getPureData(removeActiveState = true, removeId = false) {
     return copyNodeTree({}, this, removeActiveState, removeId)
   }
 
-  // 获取祖先节点列表
+  // Get the list of ancestor nodes
   getAncestorNodes() {
     const list = []
     let parent = this.parent
@@ -1052,17 +1052,17 @@ class MindMapNode {
     return list
   }
 
-  // 是否存在自定义样式
+  // Whether there are custom styles
   hasCustomStyle() {
     return this.style.hasCustomStyle()
   }
 
-  // 获取节点的尺寸和位置信息，宽高是应用了缩放效果后的实际宽高，位置是相对于浏览器窗口左上角的位置
+  // Get the node's size and position; size is the actual size after zoom, position is relative to the top-left of the browser window
   getRect() {
     return this.group ? this.group.rbox() : null
   }
 
-  // 获取节点的尺寸和位置信息，宽高是应用了缩放效果后的实际宽高，位置信息相对于画布
+  // Get the node's size and position; size is the actual size after zoom, position is relative to the canvas
   getRectInSvg() {
     const { scaleX, scaleY, translateX, translateY } =
       this.mindMap.draw.transform()
@@ -1081,18 +1081,18 @@ class MindMapNode {
     }
   }
 
-  // 高亮节点
+  // Highlight node
   highlight() {
     if (this.group) this.group.addClass('smm-node-highlight')
   }
 
-  // 取消高亮节点
+  // Remove node highlight
   closeHighlight() {
     if (this.group) this.group.removeClass('smm-node-highlight')
   }
 
-  // 伪克隆节点
-  // 克隆出的节点并不能真正当做一个节点使用
+  // Pseudo-clone the node
+  // The cloned node can't really be used as a node
   fakeClone() {
     const newNode = new MindMapNode({
       ...this.opt,
@@ -1104,12 +1104,12 @@ class MindMapNode {
     return newNode
   }
 
-  // 创建SVG文本节点
+  // Create an SVG text node
   createSvgTextNode(text = '') {
     return new Text().text(text)
   }
 
-  // 获取SVG.js库的一些对象
+  // Get some objects from the SVG.js library
   getSvgObjects() {
     return {
       SVG,
@@ -1118,9 +1118,9 @@ class MindMapNode {
     }
   }
 
-  // 检查是否支持拖拽调整宽度
-  // 1.富文本模式
-  // 2.自定义节点内容
+  // Check whether drag-to-resize width is supported
+  // 1. Rich text mode
+  // 2. Custom node content
   checkEnableDragModifyNodeWidth() {
     const {
       enableDragModifyNodeWidth,
@@ -1134,7 +1134,7 @@ class MindMapNode {
     )
   }
 
-  // 是否存在自定义宽度
+  // Whether a custom width exists
   hasCustomWidth() {
     return (
       this.checkEnableDragModifyNodeWidth() &&
@@ -1142,7 +1142,7 @@ class MindMapNode {
     )
   }
 
-  // 获取子节点的数量
+  // Get the number of child nodes
   getChildrenLength() {
     return this.nodeData.children ? this.nodeData.children.length : 0
   }

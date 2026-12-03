@@ -2,19 +2,19 @@ import btnsSvg from '../../../svg/btns'
 import { SVG, Circle, G, Text } from '@svgdotjs/svg.js'
 import { isUndef } from '../../../utils'
 
-// 创建展开收起按钮的内容节点
+// Create the content of the expand/collapse button
 function createExpandNodeContent() {
   if (this._openExpandNode) {
     return
   }
   const { expandBtnSize, expandBtnIcon, isShowExpandNum } = this.mindMap.opt
   let { close, open } = expandBtnIcon || {}
-  // 根据配置判断是否显示数量按钮
+  // Decide from config whether to show the count button
   if (isShowExpandNum) {
-    // 展开的节点
+    // Expanded node
     this._openExpandNode = new Text()
     this._openExpandNode.addClass('smm-expand-btn-text')
-    // 文本垂直居中
+    // Center text vertically
     this._openExpandNode.attr({
       'text-anchor': 'middle',
       'dominant-baseline': 'middle',
@@ -28,17 +28,17 @@ function createExpandNodeContent() {
     )
     this._openExpandNode.x(0).y(-expandBtnSize / 2)
   }
-  // 收起的节点
+  // Collapsed node
   this._closeExpandNode = SVG(close || btnsSvg.close).size(
     expandBtnSize,
     expandBtnSize
   )
   this._closeExpandNode.x(0).y(-expandBtnSize / 2)
-  // 填充节点
+  // Fill node
   this._fillExpandNode = new Circle().size(expandBtnSize)
   this._fillExpandNode.x(0).y(-expandBtnSize / 2)
 
-  // 设置样式
+  // Set styles
   this.style.iconBtn(
     this._openExpandNode,
     this._closeExpandNode,
@@ -51,10 +51,10 @@ function sumNode(data = []) {
     data.length
   )
 }
-//  创建或更新展开收缩按钮内容
+//  Create or update the expand/collapse button content
 function updateExpandBtnNode() {
   let { expand } = this.getData()
-  // 如果本次和上次的展开状态一样则返回
+  // Return if the expanded state is the same as last time
   if (expand === this._lastExpandBtnType) return
   if (this._expandBtn) {
     this._expandBtn.clear()
@@ -70,16 +70,16 @@ function updateExpandBtnNode() {
   }
 
   if (this._expandBtn) {
-    // 如果是收起按钮加上边框
+    // Add a border to the collapse button
     let { isShowExpandNum, expandBtnStyle, expandBtnNumHandler } =
       this.mindMap.opt
     if (isShowExpandNum) {
       if (!expand) {
-        // 数字按钮添加边框
+        // Add a border to the count button
         this._fillExpandNode.stroke({
           color: expandBtnStyle.strokeColor
         })
-        // 计算子节点数量
+        // Count child nodes
         let count = this.sumNode(this.nodeData.children || [])
         if (typeof expandBtnNumHandler === 'function') {
           const res = expandBtnNumHandler(count, this)
@@ -96,7 +96,7 @@ function updateExpandBtnNode() {
   }
 }
 
-//  更新展开收缩按钮位置
+//  Update expand/collapse button position
 function updateExpandBtnPos() {
   if (!this._expandBtn) {
     return
@@ -104,7 +104,7 @@ function updateExpandBtnPos() {
   this.renderer.layout.renderExpandBtn(this, this._expandBtn)
 }
 
-//  创建展开收缩按钮
+//  Create expand/collapse button
 function renderExpandBtn() {
   if (this.getChildrenLength() <= 0 || this.isRoot) {
     return
@@ -127,7 +127,7 @@ function renderExpandBtn() {
     })
     this._expandBtn.on('click', e => {
       e.stopPropagation()
-      // 展开收缩
+      // Expand/collapse
       this.mindMap.execCommand('SET_NODE_EXPAND', this, !this.getData('expand'))
       this.mindMap.emit('expand_btn_click', this)
     })
@@ -142,7 +142,7 @@ function renderExpandBtn() {
   this.updateExpandBtnPos()
 }
 
-//  移除展开收缩按钮
+//  Remove expand/collapse button
 function removeExpandBtn() {
   if (this._expandBtn && this._showExpandBtn) {
     this._expandBtn.remove()
@@ -150,7 +150,7 @@ function removeExpandBtn() {
   }
 }
 
-// 显示展开收起按钮
+// Show the expand/collapse button
 function showExpandBtn() {
   const { alwaysShowExpandBtn, notShowExpandBtn } = this.mindMap.opt
   if (alwaysShowExpandBtn || notShowExpandBtn) return
@@ -159,11 +159,11 @@ function showExpandBtn() {
   }, 0)
 }
 
-// 隐藏展开收起按钮
+// Hide expand/collapse button
 function hideExpandBtn() {
   const { alwaysShowExpandBtn, notShowExpandBtn } = this.mindMap.opt
   if (alwaysShowExpandBtn || this._isMouseenter || notShowExpandBtn) return
-  // 非激活状态且展开状态鼠标移出才隐藏按钮
+  // Hide the button on mouseout only when inactive and expanded
   let { isActive, expand } = this.getData()
   if (!isActive && expand) {
     setTimeout(() => {

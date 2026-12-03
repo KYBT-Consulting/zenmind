@@ -1,8 +1,8 @@
 import { CONSTANTS } from '../../constants/constant'
 
-//  视图操作类
+//  View operations class
 class View {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     this.opt = opt
     this.mindMap = this.opt.mindMap
@@ -16,9 +16,9 @@ class View {
     this.bind()
   }
 
-  //  绑定
+  //  Bind
   bind() {
-    // 快捷键
+    // Shortcuts
     this.mindMap.keyCommand.addShortcut('Control+=', () => {
       this.enlarge()
     })
@@ -28,7 +28,7 @@ class View {
     this.mindMap.keyCommand.addShortcut('Control+i', () => {
       this.fit()
     })
-    // 拖动视图
+    // Drag view
     this.mindMap.event.on('mousedown', e => {
       const { isDisableDrag, mousedownEventPreventDefault } = this.mindMap.opt
       if (isDisableDrag) return
@@ -39,14 +39,14 @@ class View {
       this.sy = this.y
     })
     this.mindMap.event.on('drag', (e, event) => {
-      // 按住ctrl键拖动为多选
-      // 禁用拖拽
+      // Dragging with Ctrl held multi-selects
+      // Dragging disabled
       if (e.ctrlKey || e.metaKey || this.mindMap.opt.isDisableDrag) {
         return
       }
       if (this.firstDrag) {
         this.firstDrag = false
-        // 清除激活节点
+        // Clear active nodes
         if (this.mindMap.renderer.activeNodeList.length > 0) {
           this.mindMap.execCommand('CLEAR_ACTIVE_NODE')
         }
@@ -58,7 +58,7 @@ class View {
     this.mindMap.event.on('mouseup', () => {
       this.firstDrag = true
     })
-    // 放大缩小视图
+    // Zoom view
     this.mindMap.event.on('mousewheel', (e, dirs, event, isTouchPad) => {
       const {
         customHandleMousewheel,
@@ -69,14 +69,14 @@ class View {
         disableMouseWheelZoom,
         translateRatio
       } = this.mindMap.opt
-      // 是否自定义鼠标滚轮事件
+      // Whether the mouse wheel event is custom-handled
       if (
         customHandleMousewheel &&
         typeof customHandleMousewheel === 'function'
       ) {
         return customHandleMousewheel(e)
       }
-      // 1.鼠标滚轮事件控制缩放
+      // 1. Mouse wheel controls zoom
       if (
         mousewheelAction === CONSTANTS.MOUSE_WHEEL_ACTION.ZOOM ||
         e.ctrlKey ||
@@ -89,7 +89,7 @@ class View {
         )
         const cx = mouseScaleCenterUseMousePosition ? clientX : undefined
         const cy = mouseScaleCenterUseMousePosition ? clientY : undefined
-        // 如果来自触控板，那么过滤掉左右的移动
+        // If from a touchpad, filter out horizontal movement
         if (
           isTouchPad &&
           (dirs.includes(CONSTANTS.DIR.LEFT) ||
@@ -100,13 +100,13 @@ class View {
           })
         }
         switch (true) {
-          // 鼠标滚轮，向上和向左，都是缩小
+          // Mouse wheel up or left zooms out
           case dirs.includes(CONSTANTS.DIR.UP || CONSTANTS.DIR.LEFT):
             mousewheelZoomActionReverse
               ? this.enlarge(cx, cy, isTouchPad)
               : this.narrow(cx, cy, isTouchPad)
             break
-          // 鼠标滚轮，向下和向右，都是放大
+          // Mouse wheel down or right zooms in
           case dirs.includes(CONSTANTS.DIR.DOWN || CONSTANTS.DIR.RIGHT):
             mousewheelZoomActionReverse
               ? this.narrow(cx, cy, isTouchPad)
@@ -114,11 +114,11 @@ class View {
             break
         }
       } else {
-        // 2.鼠标滚轮事件控制画布移动
+        // 2. Mouse wheel moves the canvas
         let stepX = 0
         let stepY = 0
         if (isTouchPad) {
-          // 如果是触控板，那么直接使用触控板滑动距离
+          // If a touchpad, use the touchpad scroll distance directly
           stepX = Math.abs(e.wheelDeltaX !== undefined ? e.wheelDeltaX : e.deltaX)
           stepY = Math.abs(e.wheelDeltaY !== undefined ? e.wheelDeltaY : e.deltaY)
         } else {
@@ -126,19 +126,19 @@ class View {
         }
         let mx = 0
         let my = 0
-        // 上移
+        // Move up
         if (dirs.includes(CONSTANTS.DIR.DOWN)) {
           my = -stepY
         }
-        // 下移
+        // Move down
         if (dirs.includes(CONSTANTS.DIR.UP)) {
           my = stepY
         }
-        // 右移
+        // Move right
         if (dirs.includes(CONSTANTS.DIR.LEFT)) {
           mx = stepX
         }
-        // 左移
+        // Move left
         if (dirs.includes(CONSTANTS.DIR.RIGHT)) {
           mx = -stepX
         }
@@ -151,7 +151,7 @@ class View {
     })
   }
 
-  //  获取当前变换状态数据
+  //  Get current transform data
   getTransformData() {
     return {
       transform: this.mindMap.draw.transform(),
@@ -165,7 +165,7 @@ class View {
     }
   }
 
-  //  动态设置变换状态数据
+  //  Set transform data dynamically
   setTransformData(viewData) {
     if (viewData) {
       Object.keys(viewData.state).forEach(prop => {
@@ -180,7 +180,7 @@ class View {
     }
   }
 
-  //  平移x,y方向
+  //  Translate in x and y
   translateXY(x, y) {
     if (x === 0 && y === 0) return
     this.x += x
@@ -189,7 +189,7 @@ class View {
     this.emitEvent('translate')
   }
 
-  //  平移x方向
+  //  Translate in x
   translateX(step) {
     if (step === 0) return
     this.x += step
@@ -197,14 +197,14 @@ class View {
     this.emitEvent('translate')
   }
 
-  //  平移x方式到
+  //  Translate x to
   translateXTo(x) {
     this.x = x
     this.transform()
     this.emitEvent('translate')
   }
 
-  //  平移y方向
+  //  Translate in y
   translateY(step) {
     if (step === 0) return
     this.y += step
@@ -212,14 +212,14 @@ class View {
     this.emitEvent('translate')
   }
 
-  //  平移y方向到
+  //  Translate y to
   translateYTo(y) {
     this.y = y
     this.transform()
     this.emitEvent('translate')
   }
 
-  //   应用变换
+  //   Apply transform
   transform() {
     try {
       this.limitMindMapInCanvas()
@@ -232,7 +232,7 @@ class View {
     this.mindMap.emit('view_data_change', this.getTransformData())
   }
 
-  //  恢复
+  //  Reset
   reset() {
     const scaleChange = this.scale !== 1
     const translateChange = this.x !== 0 || this.y !== 0
@@ -248,7 +248,7 @@ class View {
     }
   }
 
-  //  缩小
+  //  Zoom out
   narrow(cx, cy, isTouchPad) {
     let { scaleRatio, minZoomRatio } = this.mindMap.opt
     scaleRatio = scaleRatio / (isTouchPad ? 5 : 1)
@@ -258,7 +258,7 @@ class View {
     this.emitEvent('scale')
   }
 
-  //  放大
+  //  Zoom in
   enlarge(cx, cy, isTouchPad) {
     let { scaleRatio, maxZoomRatio } = this.mindMap.opt
     scaleRatio = scaleRatio / (isTouchPad ? 5 : 1)
@@ -273,7 +273,7 @@ class View {
     this.emitEvent('scale')
   }
 
-  // 基于指定中心进行缩放，cx，cy 可不指定，此时会使用画布中心点
+  // Zoom around the given center; cx and cy are optional and default to the canvas center
   scaleInCenter(scale, cx, cy) {
     if (cx === undefined || cy === undefined) {
       cx = this.mindMap.width / 2
@@ -288,7 +288,7 @@ class View {
     this.scale = scale
   }
 
-  //  设置缩放
+  //  Set zoom
   setScale(scale, cx, cy) {
     if (cx !== undefined && cy !== undefined) {
       this.scaleInCenter(scale, cx, cy)
@@ -299,7 +299,7 @@ class View {
     this.emitEvent('scale')
   }
 
-  // 适应画布大小
+  // Fit to canvas
   fit(getRbox = () => {}, enlarge = false, fitPadding) {
     fitPadding =
       fitPadding === undefined ? this.mindMap.opt.fitPadding : fitPadding
@@ -334,7 +334,7 @@ class View {
     }
     this.setScale(newScale)
     const newRect = getRbox() || draw.rbox()
-    // 需要考虑画布容器距浏览器窗口左上角的距离
+    // Account for the canvas container's offset from the top-left of the browser window
     newRect.x -= this.mindMap.elRect.left
     newRect.y -= this.mindMap.elRect.top
     let newX = 0
@@ -352,43 +352,43 @@ class View {
     this.translateXY(newX, newY)
   }
 
-  // 判断是否需要将思维导图限制在画布内
+  // Check whether to keep the mind map within the canvas
   checkNeedMindMapInCanvas() {
-    // 如果当前在演示模式，那么不需要限制
+    // No limit needed in presentation mode
     if (this.mindMap.demonstrate && this.mindMap.demonstrate.isInDemonstrate) {
       return false
     }
     const { isLimitMindMapInCanvasWhenHasScrollbar, isLimitMindMapInCanvas } =
       this.mindMap.opt
-    // 如果注册了滚动条插件，那么使用isLimitMindMapInCanvasWhenHasScrollbar配置
+    // If the Scrollbar plugin is registered, use the isLimitMindMapInCanvasWhenHasScrollbar config
     if (this.mindMap.scrollbar) {
       return isLimitMindMapInCanvasWhenHasScrollbar
     } else {
-      // 否则使用isLimitMindMapInCanvas配置
+      // Otherwise use the isLimitMindMapInCanvas config
       return isLimitMindMapInCanvas
     }
   }
 
-  // 将思维导图限制在画布内
+  // Keep the mind map within the canvas
   limitMindMapInCanvas() {
     if (!this.checkNeedMindMapInCanvas()) return
 
     let { scale, left, top, right, bottom } = this.getPositionLimit()
 
-    // 画布宽高改变了，但是思维导图元素变换的中心点依旧是原有位置，所以需要加上中心点变化量
+    // The canvas size changed but the mind map's transform origin is still the old position, so add the change in center point
     const centerXChange =
       ((this.mindMap.width - this.mindMap.initWidth) / 2) * scale
     const centerYChange =
       ((this.mindMap.height - this.mindMap.initHeight) / 2) * scale
 
-    // 如果缩放值改变了
+    // If the zoom changed
     const scaleRatio = this.scale / scale
     left *= scaleRatio
     right *= scaleRatio
     top *= scaleRatio
     bottom *= scaleRatio
 
-    // 加上画布中心点距离
+    // Add the distance to the canvas center
     const centerX = this.mindMap.width / 2
     const centerY = this.mindMap.height / 2
     const scaleOffset = this.scale - 1
@@ -397,7 +397,7 @@ class View {
     top -= scaleOffset * centerY - centerYChange
     bottom -= scaleOffset * centerY - centerYChange
 
-    // 判断是否超出边界
+    // Check whether it exceeds the bounds
     if (this.x > left) {
       this.x = left
     }
@@ -412,7 +412,7 @@ class View {
     }
   }
 
-  // 计算图形四个方向的位置边界值
+  // Compute the graphic's bounds in all four directions
   getPositionLimit() {
     const { scaleX, scaleY } = this.mindMap.draw.transform()
     const drawRect = this.mindMap.draw.rbox()
@@ -434,7 +434,7 @@ class View {
     }
   }
 
-  // 派发事件
+  // Emit event
   emitEvent(type) {
     switch (type) {
       case 'scale':

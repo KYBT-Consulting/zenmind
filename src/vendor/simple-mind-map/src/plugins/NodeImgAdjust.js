@@ -1,30 +1,30 @@
-// 节点图片大小调整插件
+// Node image resize plugin
 import { resizeImgSizeByOriginRatio } from '../utils/index'
 import btnsSvg from '../svg/btns'
 
 class NodeImgAdjust {
-  //  构造函数
+  //  Constructor
   constructor({ mindMap }) {
     this.mindMap = mindMap
-    this.handleEl = null // 自定义元素，用来渲染临时图片、调整按钮
-    this.isShowHandleEl = false // 自定义元素是否在显示中
-    this.node = null // 当前节点实例
-    this.img = null // 当前节点的图片节点
-    this.rect = null // 当前图片节点的尺寸信息
-    this.isMousedown = false // 当前是否是按住调整按钮状态
-    this.mousedownDrawTransform = null //鼠标按下时对当前画布的变换
+    this.handleEl = null // Custom element used to render the temporary image and resize buttons
+    this.isShowHandleEl = false // Whether the custom element is shown
+    this.node = null // Current node instance
+    this.img = null // Current node's image element
+    this.rect = null // Current image element's size info
+    this.isMousedown = false // Whether the resize button is currently held
+    this.mousedownDrawTransform = null //Canvas transform at mousedown
     this.mousedownOffset = {
-      // 鼠标按下时位置和图片右下角相差的距离
+      // Distance between the mousedown point and the image's bottom-right corner
       x: 0,
       y: 0
     }
-    this.currentImgWidth = 0 // 当前拖拽实时图片的大小
+    this.currentImgWidth = 0 // Live image size while dragging
     this.currentImgHeight = 0
-    this.isAdjusted = false // 是否是拖拽结束后的渲染期间
+    this.isAdjusted = false // Whether rendering is in progress after a drag ended
     this.bindEvent()
   }
 
-  // 监听事件
+  // Listen for events
   bindEvent() {
     this.onNodeImgMouseleave = this.onNodeImgMouseleave.bind(this)
     this.onNodeImgMousemove = this.onNodeImgMousemove.bind(this)
@@ -41,7 +41,7 @@ class NodeImgAdjust {
     this.mindMap.on('scale', this.onScale)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('node_img_mouseleave', this.onNodeImgMouseleave)
     this.mindMap.off('node_img_mousemove', this.onNodeImgMousemove)
@@ -52,7 +52,7 @@ class NodeImgAdjust {
     this.mindMap.off('scale', this.onScale)
   }
 
-  // 如果当前操作按钮正在显示时缩放了画布，那么需要更新位置
+  // If the canvas is zoomed while the buttons are shown, update their position
   onScale() {
     if (this.node && this.img && this.isShowHandleEl) {
       this.rect = this.img.rbox()
@@ -60,39 +60,39 @@ class NodeImgAdjust {
     }
   }
 
-  // 节点图片鼠标移动事件
+  // Node image mousemove event
   onNodeImgMousemove(node, img) {
-    // 如果当前正在拖动调整中那么直接返回
+    // Return if a resize drag is in progress
     if (this.isMousedown || this.isAdjusted || this.mindMap.opt.readonly) return
-    // 如果在当前节点内移动，以及自定义元素已经是显示状态，那么直接返回
+    // Return if moving within the current node and the custom element is already shown
     if (this.node && this.node.uid === node.uid && this.isShowHandleEl) return
-    // 更新当前节点信息
+    // Update current node info
     this.node = node
     this.img = img
     this.rect = this.img.rbox()
-    // 显示自定义元素
+    // Show the custom element
     this.showHandleEl()
   }
 
-  // 节点图片鼠标移出事件
+  // Node image mouseleave event
   onNodeImgMouseleave() {
     if (this.isMousedown) return
     this.hideHandleEl()
   }
 
-  // 隐藏节点实际的图片
+  // Hide the node's actual image
   hideNodeImage() {
     if (!this.img) return
     this.img.hide()
   }
 
-  // 显示节点实际的图片
+  // Show the node's actual image
   showNodeImage() {
     if (!this.img) return
     this.img.show()
   }
 
-  // 显示自定义元素
+  // Show the custom element
   showHandleEl() {
     if (this.isShowHandleEl) return
     if (!this.handleEl) {
@@ -103,7 +103,7 @@ class NodeImgAdjust {
     this.isShowHandleEl = true
   }
 
-  // 隐藏自定义元素
+  // Hide the custom element
   hideHandleEl() {
     if (!this.isShowHandleEl) return
     this.isShowHandleEl = false
@@ -115,7 +115,7 @@ class NodeImgAdjust {
     this.handleEl.style.top = 0
   }
 
-  // 设置自定义元素尺寸位置信息
+  // Set the custom element's size and position
   setHandleElRect() {
     let { width, height, x, y } = this.rect
     this.handleEl.style.left = `${x}px`
@@ -125,20 +125,20 @@ class NodeImgAdjust {
     this.updateHandleElSize()
   }
 
-  // 更新自定义元素宽高
+  // Update the custom element's width and height
   updateHandleElSize() {
     this.handleEl.style.width = `${this.currentImgWidth}px`
     this.handleEl.style.height = `${this.currentImgHeight}px`
   }
 
-  // 创建调整按钮元素
+  // Create the resize button element
   createResizeBtnEl() {
     const {
       imgResizeBtnSize,
       customResizeBtnInnerHTML,
       customDeleteBtnInnerHTML
     } = this.mindMap.opt
-    // 容器元素
+    // Container element
     this.handleEl = document.createElement('div')
     this.handleEl.style.cssText = `
       pointer-events: none;
@@ -147,7 +147,7 @@ class NodeImgAdjust {
       background-size: cover;
     `
     this.handleEl.className = 'node-img-handle'
-    // 调整按钮元素
+    // Resize button element
     const btnEl = document.createElement('div')
     btnEl.innerHTML = customResizeBtnInnerHTML || btnsSvg.imgAdjust
     btnEl.style.cssText = `
@@ -164,13 +164,13 @@ class NodeImgAdjust {
       cursor: nwse-resize;
     `
     btnEl.className = 'node-image-resize'
-    // 给按钮元素绑定事件
+    // Bind events to the button element
     btnEl.addEventListener('mouseenter', () => {
-      // 移入按钮，会触发节点图片的移出事件，所以需要再次显示按钮
+      // Entering the button fires the node image's mouseleave, so show the button again
       this.showHandleEl()
     })
     btnEl.addEventListener('mouseleave', () => {
-      // 移除按钮，需要隐藏按钮
+      // Leaving the button hides it
       if (this.isMousedown) return
       this.hideHandleEl()
     })
@@ -181,7 +181,7 @@ class NodeImgAdjust {
     })
     btnEl.addEventListener('mouseup', e => {
       setTimeout(() => {
-        //点击后直接松开异常处理; 其他事件响应之后处理
+        //Handle an immediate release after click; processed after other events
         this.hideHandleEl()
         this.isAdjusted = false
       }, 0)
@@ -190,7 +190,7 @@ class NodeImgAdjust {
       e.stopPropagation()
     })
     this.handleEl.appendChild(btnEl)
-    // 删除按钮
+    // Delete button
     const btnRemove = document.createElement('div')
     this.handleEl.prepend(btnRemove)
     btnRemove.className = 'node-image-remove'
@@ -224,30 +224,30 @@ class NodeImgAdjust {
         this.mindMap.emit('delete_node_img_from_delete_btn', this.node)
       }
     })
-    // 添加元素到页面
+    // Add the element to the page
     const targetNode = this.mindMap.opt.customInnerElsAppendTo || document.body
     targetNode.appendChild(this.handleEl)
   }
 
-  // 鼠标按钮按下事件
+  // Mouse button down event
   onMousedown(e) {
     this.mindMap.emit('node_img_adjust_btn_mousedown', this.node)
     this.isMousedown = true
     this.mousedownDrawTransform = this.mindMap.draw.transform()
-    // 隐藏节点实际图片
+    // Hide the node's actual image
     this.hideNodeImage()
     this.mousedownOffset.x = e.clientX - this.rect.x2
     this.mousedownOffset.y = e.clientY - this.rect.y2
-    // 将节点图片渲染到自定义元素上
+    // Render the node image onto the custom element
     this.handleEl.style.backgroundImage = `url(${this.node.getData('image')})`
   }
 
-  // 鼠标移动
+  // Mouse move
   onMousemove(e) {
     if (!this.isMousedown) return
     e.preventDefault()
     const { scaleX, scaleY } = this.mousedownDrawTransform
-    // 图片原始大小
+    // Original image size
     const { width: imageOriginWidth, height: imageOriginHeight } =
       this.node.getData('imageSize')
     let {
@@ -257,17 +257,17 @@ class NodeImgAdjust {
       maxImgResizeWidth,
       maxImgResizeHeight
     } = this.mindMap.opt
-    // 主题设置的最小图片宽高
+    // Minimum image size set by the theme
     const minRatio = minImgResizeWidth / minImgResizeHeight
     const oRatio = imageOriginWidth / imageOriginHeight
     if (minRatio > oRatio) {
-      // 如果最小值比例大于图片原始比例，那么要调整高度最小值
+      // If the minimum aspect ratio exceeds the image's original ratio, adjust the minimum height
       minImgResizeHeight = minImgResizeWidth / oRatio
     } else {
-      // 否则调整宽度最小值
+      // Otherwise adjust the minimum width
       minImgResizeWidth = minImgResizeHeight * oRatio
     }
-    // 主题设置的最大图片宽高
+    // Maximum image size set by the theme
     let imgMaxWidth, imgMaxHeight
     if (maxImgResizeWidthInheritTheme) {
       imgMaxWidth = this.mindMap.getThemeConfig('imgMaxWidth')
@@ -278,13 +278,13 @@ class NodeImgAdjust {
     }
     imgMaxWidth = imgMaxWidth * scaleX
     imgMaxHeight = imgMaxHeight * scaleY
-    // 计算当前拖拽位置对应的图片的实时大小
+    // Compute the live image size for the current drag position
     let newWidth = Math.abs(e.clientX - this.rect.x - this.mousedownOffset.x)
     let newHeight = Math.abs(e.clientY - this.rect.y - this.mousedownOffset.y)
-    // 限制最小值
+    // Clamp to minimum
     if (newWidth < minImgResizeWidth) newWidth = minImgResizeWidth
     if (newHeight < minImgResizeHeight) newHeight = minImgResizeHeight
-    // 限制最大值
+    // Clamp to maximum
     if (newWidth > imgMaxWidth) newWidth = imgMaxWidth
     if (newHeight > imgMaxHeight) newHeight = imgMaxHeight
     const [actWidth, actHeight] = resizeImgSizeByOriginRatio(
@@ -298,14 +298,14 @@ class NodeImgAdjust {
     this.updateHandleElSize()
   }
 
-  // 鼠标松开
+  // Mouse up
   onMouseup() {
     if (!this.isMousedown) return
-    // 显示节点实际图片
+    // Show the node's actual image
     this.showNodeImage()
-    // 隐藏自定义元素
+    // Hide the custom element
     this.hideHandleEl()
-    // 更新节点图片为新的大小
+    // Update the node image to the new size
     const { image, imageTitle } = this.node.getData()
     const { scaleX, scaleY } = this.mousedownDrawTransform
     const newWidth = this.currentImgWidth / scaleX
@@ -319,7 +319,7 @@ class NodeImgAdjust {
         title: imageTitle,
         width: newWidth,
         height: newHeight,
-        custom: true // 代表自定义了图片大小
+        custom: true // Marks the image size as custom
       })
       this.isAdjusted = true
     }
@@ -329,7 +329,7 @@ class NodeImgAdjust {
     this.mousedownOffset.y = 0
   }
 
-  // 渲染完成事件
+  // Render complete event
   onRenderEnd() {
     if (!this.isAdjusted) {
       this.hideHandleEl()
@@ -338,12 +338,12 @@ class NodeImgAdjust {
     this.isAdjusted = false
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

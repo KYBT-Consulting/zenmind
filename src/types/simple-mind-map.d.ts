@@ -75,6 +75,8 @@ declare module 'simple-mind-map' {
     defaultInsertSecondLevelNodeText?: string;
     defaultInsertBelowSecondLevelNodeText?: string;
     defaultGeneralizationText?: string;
+    defaultAssociativeLineText?: string;
+    defaultOuterFrameText?: string;
     enableFreeDrag?: boolean;
     watermarkConfig?: Record<string, any>;
     [key: string]: any;

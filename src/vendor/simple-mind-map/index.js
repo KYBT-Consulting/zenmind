@@ -29,46 +29,46 @@ import defaultTheme, {
 } from './src/theme/default'
 import { defaultOpt } from './src/constants/defaultOptions'
 
-//  思维导图
+//  Mind map
 class MindMap {
-  //  构造函数
+  //  Constructor
   /**
    *
    * @param {defaultOpt} opt
    */
   constructor(opt = {}) {
     MindMap.instanceCount++
-    // 容器元素不参与深度合并以避免DOM节点循环引用导致栈溢出
+    // The container element is excluded from deep merge to avoid stack overflow from circular DOM references
     const el = opt.el || defaultOpt.el
     const cleanOpt = { ...opt }
     delete cleanOpt.el
     const cleanDefaultOpt = { ...defaultOpt }
     delete cleanDefaultOpt.el
-    // 合并选项
+    // Merge options
     this.opt = this.handleOpt({ ...merge(cleanDefaultOpt, cleanOpt), el })
-    // 预处理节点数据
+    // Preprocess node data
     this.opt.data = this.handleData(this.opt.data)
 
-    // 容器元素
+    // Container element
     this.el = this.opt.el
-    if (!this.el) throw new Error('缺少容器元素el')
+    if (!this.el) throw new Error('Missing container element el')
 
-    // 获取容器尺寸位置信息
+    // Get container size and position info
     this.getElRectInfo()
 
-    // 画布初始大小
+    // Initial canvas size
     this.initWidth = this.width
     this.initHeight = this.height
 
-    // 必要的css样式
+    // Required CSS styles
     this.cssEl = null
-    this.cssTextMap = {} // 该样式在实例化时会动态添加到页面，同时导出为svg时也会添加到svg源码中
+    this.cssTextMap = {} // These styles are added to the page dynamically on instantiation, and also added to the SVG source when exporting as SVG
 
-    // 节点前置/后置内容列表
+    // Node prefix/suffix content list
     /*
       {
-        name: '',// 一个唯一的类型标识
-        // 创建节点的显示内容：节点元素、宽高
+        name: '',// A unique type identifier
+        // Create the node's display content: node element, width and height
         createContent: (node) => {
           return {
             node: null,
@@ -76,20 +76,20 @@ class MindMap {
             height: 0
           }
         },
-        // 创建保存到节点实例的opt对象中的数据
+        // Create the data saved into the node instance's opt object
         createNodeData: () => {},
-        // 更新节点实例的opt数据，返回数据是否改变了
+        // Update the node instance's opt data; returns whether the data changed
         updateNodeData: () => {},
       }
     */
     this.nodeInnerPrefixList = []
     this.nodeInnerPostfixList = []
 
-    // 编辑节点的类名列表，快捷键响应会检查事件目标是否是body或该列表中的元素，是的话才会响应
-    // 该检查可以通过customCheckEnableShortcut选项来覆盖
+    // Class names of editing elements; shortcut handling checks whether the event target is body or an element in this list, and only responds if so
+    // This check can be overridden with the customCheckEnableShortcut option
     this.editNodeClassList = []
 
-    // 扩展的节点形状列表
+    // List of extended node shapes
     /*
       {
         createShape: (node) => {
@@ -105,16 +105,16 @@ class MindMap {
     */
     this.extendShapeList = []
 
-    // 画布
+    // Canvas
     this.initContainer()
 
-    // 初始化主题
+    // Initialize theme
     this.initTheme()
 
-    // 初始化缓存数据
+    // Initialize cached data
     this.initCache()
 
-    // 注册插件
+    // Register plugins
     MindMap.pluginList
       .filter(plugin => {
         return plugin.preload
@@ -123,35 +123,35 @@ class MindMap {
         this.initPlugin(plugin)
       })
 
-    // 事件类
+    // Event class
     this.event = new Event({
       mindMap: this
     })
 
-    // 按键类
+    // Key class
     this.keyCommand = new KeyCommand({
       mindMap: this
     })
 
-    // 命令类
+    // Command class
     this.command = new Command({
       mindMap: this
     })
 
-    // 渲染类
+    // Render class
     this.renderer = new Render({
       mindMap: this
     })
 
-    // 视图操作类
+    // View operations class
     this.view = new View({
       mindMap: this
     })
 
-    // 批量执行类
+    // Batch execution class
     this.batchExecution = new BatchExecution()
 
-    // 注册插件
+    // Register plugins
     MindMap.pluginList
       .filter(plugin => {
         return !plugin.preload
@@ -160,78 +160,78 @@ class MindMap {
         this.initPlugin(plugin)
       })
 
-    // 添加必要的css样式
+    // Add required CSS styles
     this.addCss()
 
-    // 初始渲染
+    // Initial render
     this.render(this.opt.fit ? () => this.view.fit() : () => {})
 
-    // 将初始数据添加到历史记录堆栈中
+    // Push the initial data onto the history stack
     if (this.opt.addHistoryOnInit && this.opt.data) {
       this.command.addHistory()
     }
   }
 
-  //  配置参数处理
+  //  Process config options
   handleOpt(opt) {
-    // 检查布局配置
+    // Check layout config
     if (!layoutValueList.includes(opt.layout)) {
       opt.layout = CONSTANTS.LAYOUT.LOGICAL_STRUCTURE
     }
-    // 检查主题配置
+    // Check theme config
     opt.theme = opt.theme && theme[opt.theme] ? opt.theme : 'default'
     return opt
   }
 
-  // 预处理节点数据
+  // Preprocess node data
   handleData(data) {
     if (isUndef(data) || Object.keys(data).length <= 0) return null
     data = simpleDeepClone(data || {})
-    // 根节点不能收起
+    // The root node cannot be collapsed
     if (data.data && !data.data.expand) {
       data.data.expand = true
     }
-    // 给没有uid的节点添加uid
+    // Add a uid to nodes that lack one
     createUidForAppointNodes([data], false, null, true)
     return data
   }
 
-  // 创建容器元素
+  // Create container elements
   initContainer() {
     const { associativeLineIsAlwaysAboveNode } = this.opt
-    // 给容器元素添加一个类名
+    // Add a class name to the container element
     this.el.classList.add('smm-mind-map-container')
-    // 节点关联线容器
+    // Container for node associative lines
     const createAssociativeLineDraw = () => {
       this.associativeLineDraw = this.draw.group()
       this.associativeLineDraw.addClass('smm-associative-line-container')
     }
-    // 画布
+    // Canvas
     this.svg = SVG().addTo(this.el).size(this.width, this.height)
 
-    // 容器
+    // Container
     this.draw = this.svg.group()
     this.draw.addClass('smm-container')
-    // 节点连线容器
+    // Container for node connecting lines
     this.lineDraw = this.draw.group()
     this.lineDraw.addClass('smm-line-container')
-    // 默认处于节点下方
+    // Below nodes by default
     if (!associativeLineIsAlwaysAboveNode) {
       createAssociativeLineDraw()
     }
-    // 节点容器
+    // Node container
     this.nodeDraw = this.draw.group()
     this.nodeDraw.addClass('smm-node-container')
-    // 关联线始终处于节点上方
+    // Associative lines always stay above nodes
     if (associativeLineIsAlwaysAboveNode) {
       createAssociativeLineDraw()
     }
-    // 其他内容的容器
+    // Container for other content
     this.otherDraw = this.draw.group()
     this.otherDraw.addClass('smm-other-container')
   }
 
-  // 清空各容器
+  // Clear all containers
   clearDraw() {
     this.lineDraw.clear()
     this.associativeLineDraw.clear()
@@ -239,15 +239,15 @@ class MindMap {
     this.otherDraw.clear()
   }
 
-  // 追加必要的css样式
-  // 该样式在实例化时会动态添加到页面，同时导出为svg时也会添加到svg源码中
+  // Append required CSS styles
+  // These styles are added to the page dynamically on instantiation, and also added to the SVG source when exporting as SVG
   appendCss(key, str) {
     this.cssTextMap[key] = str
     this.removeCss()
     this.addCss()
   }
 
-  // 移除追加的css样式
+  // Remove appended CSS styles
   removeAppendCss(key) {
     if (this.cssTextMap[key]) {
       delete this.cssTextMap[key]
@@ -256,7 +256,7 @@ class MindMap {
     }
   }
 
-  // 拼接必要的css样式
+  // Build required CSS styles
   joinCss() {
     return (
       cssContent +
@@ -268,7 +268,7 @@ class MindMap {
     )
   }
 
-  // 添加必要的css样式到页面
+  // Add required CSS styles to the page
   addCss() {
     this.cssEl = document.createElement('style')
     this.cssEl.type = 'text/css'
@@ -276,19 +276,19 @@ class MindMap {
     document.head.appendChild(this.cssEl)
   }
 
-  // 移除css
+  // Remove CSS
   removeCss() {
     if (this.cssEl) document.head.removeChild(this.cssEl)
   }
 
-  // 检查某个编辑节点类名是否存在，返回索引
+  // Check whether an editing element class name exists; returns its index
   checkEditNodeClassIndex(className) {
     return this.editNodeClassList.findIndex(item => {
       return item === className
     })
   }
 
-  // 添加一个编辑节点类名
+  // Add an editing element class name
   addEditNodeClass(className) {
     const index = this.checkEditNodeClassIndex(className)
     if (index === -1) {
@@ -296,7 +296,7 @@ class MindMap {
     }
   }
 
-  // 删除一个编辑节点类名
+  // Remove an editing element class name
   deleteEditNodeClass(className) {
     const index = this.checkEditNodeClassIndex(className)
     if (index !== -1) {
@@ -304,39 +304,39 @@ class MindMap {
     }
   }
 
-  //  渲染，部分渲染
+  //  Render, partial render
   render(callback, source = '') {
     this.initTheme()
     this.renderer.render(callback, source)
   }
 
-  //  重新渲染
+  //  Re-render
   reRender(callback, source = '') {
-    this.renderer.reRender = true // 标记为重新渲染
-    this.renderer.clearCache() // 清空节点缓存池
-    this.clearDraw() // 清空画布
+    this.renderer.reRender = true // Mark for re-render
+    this.renderer.clearCache() // Clear the node cache pool
+    this.clearDraw() // Clear the canvas
     this.render(callback, source)
   }
 
-  // 获取或更新容器尺寸位置信息
+  // Get or update container size and position info
   getElRectInfo() {
     this.elRect = this.el.getBoundingClientRect()
     this.width = this.elRect.width
     this.height = this.elRect.height
     if (this.width <= 0 || this.height <= 0)
-      throw new Error('容器元素el的宽高不能为0')
+      throw new Error('Container element el must have non-zero width and height')
   }
 
-  //  容器尺寸变化，调整尺寸
+  //  Container size changed; adjust size
   resize() {
     const oldWidth = this.width
     const oldHeight = this.height
     this.getElRectInfo()
     this.svg.size(this.width, this.height)
     if (oldWidth !== this.width || oldHeight !== this.height) {
-      // 如果画布宽高改变了需要触发一次渲染
+      // If the canvas width or height changed, trigger a render
       if (this.demonstrate) {
-        // 如果存在演示插件，并且正在演示中，那么不需要触发重新渲染，否则会冲突
+        // If the Demonstrate plugin exists and a presentation is running, skip re-rendering to avoid conflicts
         if (!this.demonstrate.isInDemonstrate) {
           this.render()
         }
@@ -347,22 +347,22 @@ class MindMap {
     this.emit('resize')
   }
 
-  //  监听事件
+  //  Listen to an event
   on(event, fn) {
     this.event.on(event, fn)
   }
 
-  //  触发事件
+  //  Emit an event
   emit(event, ...args) {
     this.event.emit(event, ...args)
   }
 
-  //  解绑事件
+  //  Unbind an event
   off(event, fn) {
     this.event.off(event, fn)
   }
 
-  // 初始化缓存数据
+  // Initialize cached data
   initCache() {
     this.commonCaches = {
       measureCustomNodeContentSizeEl: null,
@@ -370,18 +370,18 @@ class MindMap {
     }
   }
 
-  //  设置主题
+  //  Set theme
   initTheme() {
-    // 合并主题配置
+    // Merge theme config
     this.themeConfig = mergeTheme(
       theme[this.opt.theme] || theme.default,
       this.opt.themeConfig
     )
-    // 设置背景样式
+    // Set background style
     Style.setBackgroundStyle(this.el, this.themeConfig)
   }
 
-  //  设置主题
+  //  Set theme
   setTheme(theme, notRender = false) {
     this.execCommand('CLEAR_ACTIVE_NODE')
     this.opt.theme = theme
@@ -391,39 +391,39 @@ class MindMap {
     this.emit('view_theme_change', theme)
   }
 
-  //  获取当前主题
+  //  Get current theme
   getTheme() {
     return this.opt.theme
   }
 
-  //  设置主题配置
+  //  Set theme config
   setThemeConfig(config, notRender = false) {
-    // 计算改变了的配置
+    // Compute changed config
     const changedConfig = getObjectChangedProps(this.themeConfig, config)
     this.opt.themeConfig = config
     if (!notRender) {
-      // 检查改变的是否是节点大小无关的主题属性
+      // Check whether only theme properties unrelated to node size changed
       const res = checkIsNodeSizeIndependenceConfig(changedConfig)
       this.render(null, res ? '' : CONSTANTS.CHANGE_THEME)
     }
   }
 
-  //  获取自定义主题配置
+  //  Get custom theme config
   getCustomThemeConfig() {
     return this.opt.themeConfig
   }
 
-  //  获取某个主题配置值
+  //  Get a theme config value
   getThemeConfig(prop) {
     return prop === undefined ? this.themeConfig : this.themeConfig[prop]
   }
 
-  // 获取配置
+  // Get config
   getConfig(prop) {
     return prop === undefined ? this.opt : this.opt[prop]
   }
 
-  // 更新配置
+  // Update config
   updateConfig(opt = {}) {
     this.emit('before_update_config', this.opt)
     const lastOpt = {
@@ -443,14 +443,14 @@ class MindMap {
     this.emit('after_update_config', this.opt, lastOpt)
   }
 
-  //  获取当前布局结构
+  //  Get current layout
   getLayout() {
     return this.opt.layout
   }
 
-  //  设置布局结构
+  //  Set layout
   setLayout(layout, notRender = false) {
-    // 检查布局配置
+    // Check layout config
     if (!layoutValueList.includes(layout)) {
       layout = CONSTANTS.LAYOUT.LOGICAL_STRUCTURE
     }
@@ -463,12 +463,12 @@ class MindMap {
     this.emit('layout_change', layout)
   }
 
-  //  执行命令
+  //  Execute command
   execCommand(...args) {
     this.command.exec(...args)
   }
 
-  // 更新画布数据，如果新的数据是在当前画布节点数据基础上增删改查后形成的，那么可以使用该方法来更新画布数据
+  // Update canvas data; use this when the new data is derived from the current canvas node data via add/delete/update operations
   updateData(data) {
     data = this.handleData(data)
     this.emit('before_update_data', data)
@@ -478,7 +478,7 @@ class MindMap {
     this.emit('update_data', data)
   }
 
-  //  动态设置思维导图数据，纯节点数据
+  //  Dynamically set mind map data (node data only)
   setData(data) {
     data = this.handleData(data)
     this.emit('before_set_data', data)
@@ -491,7 +491,7 @@ class MindMap {
     this.emit('set_data', data)
   }
 
-  //  动态设置思维导图数据，包括节点数据、布局、主题、视图
+  //  Dynamically set mind map data, including node data, layout, theme and view
   setFullData(data) {
     if (data.root) {
       this.setData(data.root)
@@ -512,7 +512,7 @@ class MindMap {
     }
   }
 
-  //  获取思维导图数据，节点树、主题、布局等
+  //  Get mind map data: node tree, theme, layout, etc.
   getData(withConfig) {
     let nodeData = this.command.getCopyData()
     let data = {}
@@ -532,11 +532,11 @@ class MindMap {
     return simpleDeepClone(data)
   }
 
-  //  导出
+  //  Export
   async export(...args) {
     try {
       if (!this.doExport) {
-        throw new Error('请注册Export插件！')
+        throw new Error('Please register the Export plugin!')
       }
       let result = await this.doExport.export(...args)
       return result
@@ -545,7 +545,7 @@ class MindMap {
     }
   }
 
-  //  转换位置
+  //  Convert position
   toPos(x, y) {
     return {
       x: x - this.elRect.left,
@@ -553,7 +553,7 @@ class MindMap {
     }
   }
 
-  //  设置只读模式、编辑模式
+  //  Set read-only mode or edit mode
   setMode(mode) {
     if (![CONSTANTS.MODE.READONLY, CONSTANTS.MODE.EDIT].includes(mode)) {
       return
@@ -561,23 +561,23 @@ class MindMap {
     const isReadonly = mode === CONSTANTS.MODE.READONLY
     if (isReadonly === this.opt.readonly) return
     if (isReadonly) {
-      // 如果处于编辑态，要隐藏所有的编辑框
+      // If currently editing, hide all edit boxes
       if (this.renderer.textEdit.isShowTextEdit()) {
         this.renderer.textEdit.hideEditTextBox()
         this.command.originAddHistory()
       }
-      // 取消当前激活的元素
+      // Deactivate the currently active elements
       this.execCommand('CLEAR_ACTIVE_NODE')
     }
     this.opt.readonly = isReadonly
-    // 切换为编辑模式时，如果历史记录堆栈是空的，那么进行一次入栈操作
+    // When switching to edit mode, push onto the history stack if it is empty
     if (!isReadonly && this.command.history.length <= 0) {
       this.command.originAddHistory()
     }
     this.emit('mode_change', mode)
   }
 
-  // 获取svg数据
+  // Get SVG data
   getSvgData({
     paddingX = 0,
     paddingY = 0,
@@ -587,7 +587,7 @@ class MindMap {
     node
   } = {}) {
     const { watermarkConfig, openPerformance } = this.opt
-    // 如果开启了性能模式，那么需要先渲染所有节点
+    // If performance mode is on, render all nodes first
     if (openPerformance) {
       this.renderer.forceLoadNode(node)
     }
@@ -598,16 +598,16 @@ class MindMap {
       })
     const svg = this.svg
     const draw = this.draw
-    // 保存原始信息
+    // Save original info
     const origWidth = svg.width()
     const origHeight = svg.height()
     const origTransform = draw.transform()
     const elRect = this.elRect
-    // 去除放大缩小的变换效果
+    // Remove zoom transforms
     draw.scale(1 / origTransform.scaleX, 1 / origTransform.scaleY)
-    // 获取变换后的位置尺寸信息，其实是getBoundingClientRect方法的包装方法
+    // Get position and size after transform; essentially a wrapper around getBoundingClientRect
     const rect = draw.rbox()
-    // 需要裁减的区域
+    // Area to crop
     let clipData = null
     if (node) {
       clipData = getNodeTreeBoundingRect(
@@ -618,27 +618,27 @@ class MindMap {
         paddingY
       )
     }
-    // 内边距
+    // Padding
     const fixHeight = 0
     rect.width += paddingX * 2
     rect.height += paddingY * 2 + fixHeight + headerHeight + footerHeight
     draw.translate(paddingX, paddingY)
-    // 将svg设置为实际内容的宽高
+    // Set the SVG to the actual content size
     svg.size(rect.width, rect.height)
-    // 把实际内容变换
+    // Transform the actual content
     draw.translate(-rect.x + elRect.left, -rect.y + elRect.top)
-    // 克隆一份数据
+    // Clone the data
     let clone = svg.clone()
-    // 是否存在水印
+    // Whether a watermark exists
     const hasWatermark = this.watermark && this.watermark.hasWatermark()
     if (!ignoreWatermark && hasWatermark) {
       this.watermark.isInExport = true
-      // 是否是仅导出时需要水印
+      // Whether the watermark is only needed on export
       const { onlyExport } = watermarkConfig
-      // 是否需要重新绘制水印
+      // Whether the watermark needs to be redrawn
       const needReDrawWatermark =
         rect.width > origWidth || rect.height > origHeight
-      // 如果实际图形宽高超出了屏幕宽高，且存在水印的话需要重新绘制水印，否则会出现超出部分没有水印的问题
+      // If the graphic is larger than the screen and a watermark exists, redraw the watermark, otherwise the overflow area has no watermark
       if (needReDrawWatermark) {
         this.width = rect.width
         this.height = rect.height
@@ -648,21 +648,21 @@ class MindMap {
         this.height = origHeight
         this.watermark.onResize()
       } else if (onlyExport) {
-        // 如果是仅导出时需要水印，那么需要进行绘制
+        // If the watermark is only needed on export, draw it
         this.watermark.onResize()
         clone = svg.clone()
       }
-      // 如果是仅导出时需要水印，需要清除
+      // If the watermark is only needed on export, clear it
       if (onlyExport) {
         this.watermark.clear()
       }
       this.watermark.isInExport = false
     }
-    // 添加必要的样式
+    // Add required styles
     [this.joinCss(), ...cssTextList].forEach(s => {
       clone.add(SVG(`<style>${s}</style>`))
     })
-    // 附加内容
+    // Extra content
     if (header && headerHeight > 0) {
       clone.findOne('.smm-container').translate(0, headerHeight)
       header.width(rect.width)
@@ -674,7 +674,7 @@ class MindMap {
       footer.y(rect.height - paddingY - footerHeight)
       clone.add(footer)
     }
-    // 修正defs里定义的元素的id，因为clone时defs里的元素的id会继续递增，导致和内容中引用的id对不上
+    // Fix ids of elements defined in defs, because cloning keeps incrementing their ids so they no longer match references in the content
     const defs = svg.find('defs')
     const defs2 = clone.find('defs')
     defs.forEach((def, defIndex) => {
@@ -690,25 +690,25 @@ class MindMap {
         }
       }
     })
-    // 恢复原先的大小和变换信息
+    // Restore the original size and transform
     svg.size(origWidth, origHeight)
     draw.transform(origTransform)
     return {
-      svg: clone, // 思维导图图形的整体svg元素，包括：svg（画布容器）、g（实际的思维导图组）
-      svgHTML: clone.svg(), // svg字符串
+      svg: clone, // The overall SVG element of the mind map graphic, including: svg (canvas container) and g (the actual mind map group)
+      svgHTML: clone.svg(), // SVG string
       clipData,
       rect: {
-        ...rect, // 思维导图图形未缩放时的位置尺寸等信息
-        ratio: rect.width / rect.height // 思维导图图形的宽高比
+        ...rect, // Position and size of the mind map graphic when unscaled
+        ratio: rect.width / rect.height // Aspect ratio of the mind map graphic
       },
-      origWidth, // 画布宽度
-      origHeight, // 画布高度
-      scaleX: origTransform.scaleX, // 思维导图图形的水平缩放值
-      scaleY: origTransform.scaleY // 思维导图图形的垂直缩放值
+      origWidth, // Canvas width
+      origHeight, // Canvas height
+      scaleX: origTransform.scaleX, // Horizontal scale of the mind map graphic
+      scaleY: origTransform.scaleY // Vertical scale of the mind map graphic
     }
   }
 
-  // 扩展节点形状
+  // Extend node shapes
   addShape(shape) {
     if (!shape) return
     const exist = this.extendShapeList.find(item => {
@@ -718,7 +718,7 @@ class MindMap {
     this.extendShapeList.push(shape)
   }
 
-  // 删除扩展的形状
+  // Remove an extended shape
   removeShape(name) {
     const index = this.extendShapeList.findIndex(item => {
       return item.name === name
@@ -728,7 +728,7 @@ class MindMap {
     }
   }
 
-  // 获取SVG.js库的一些对象
+  // Get some objects from the SVG.js library
   getSvgObjects() {
     return {
       SVG,
@@ -737,7 +737,7 @@ class MindMap {
     }
   }
 
-  // 添加插件
+  // Add plugin
   addPlugin(plugin, opt) {
     let index = MindMap.hasPlugin(plugin)
     if (index === -1) {
@@ -746,7 +746,7 @@ class MindMap {
     this.initPlugin(plugin)
   }
 
-  // 移除插件
+  // Remove plugin
   removePlugin(plugin) {
     let index = MindMap.hasPlugin(plugin)
     if (index !== -1) {
@@ -760,7 +760,7 @@ class MindMap {
     }
   }
 
-  // 实例化插件
+  // Instantiate plugin
   initPlugin(plugin) {
     if (this[plugin.instanceName]) return
     this[plugin.instanceName] = new plugin({
@@ -769,7 +769,7 @@ class MindMap {
     })
   }
 
-  // 销毁
+  // Destroy
   destroy() {
     this.isDestroyed = true
     if (this.renderer) {
@@ -781,10 +781,10 @@ class MindMap {
       this.batchExecution.has = {}
     }
     this.emit('beforeDestroy')
-    // 清除节点编辑框
+    // Remove node edit boxes
     this.renderer.textEdit.hideEditTextBox()
     this.renderer.textEdit.removeTextEditEl()
-    // 移除插件
+    // Remove plugin
     ;[...MindMap.pluginList].forEach(plugin => {
       if (
         this[plugin.instanceName] &&
@@ -794,13 +794,13 @@ class MindMap {
       }
       this[plugin.instanceName] = null
     })
-    // 解绑事件
+    // Unbind events
     this.event.unbind()
-    // 移除画布节点
+    // Remove the canvas node
     this.svg.remove()
-    // 去除给容器元素设置的背景样式
+    // Remove the background style set on the container element
     Style.removeBackgroundStyle(this.el)
-    // 移除给容器元素添加的类名
+    // Remove the class name added to the container element
     this.el.classList.remove('smm-mind-map-container')
     this.el.innerHTML = ''
     this.el = null
@@ -809,10 +809,10 @@ class MindMap {
   }
 }
 
-// 扩展节点数据中非样式的字段列表
-// 内部会根据这个列表判断，如果不在这个列表里的字段都会认为是样式字段
+// Extend the list of non-style fields in node data
+// Internally, any field not in this list is treated as a style field
 /*
-比如一个节点的数据为：
+For example, given node data:
 
 {
   data: {
@@ -823,7 +823,7 @@ class MindMap {
   children: []
 }
 
-color字段不在nodeDataNoStylePropList列表中，所以是样式，内部一些操作的方法会用到，所以如果你新增了自定义的节点数据，并且不是`_`开头的，那么需要通过该方法扩展
+The color field is not in nodeDataNoStylePropList, so it is a style and is used by some internal methods. If you add custom node data that does not start with `_`, extend the list with this method
 */
 let _extendNodeDataNoStylePropList = []
 MindMap.extendNodeDataNoStylePropList = (list = []) => {
@@ -842,7 +842,7 @@ MindMap.resetNodeDataNoStylePropList = () => {
   _extendNodeDataNoStylePropList = []
 }
 
-// 插件列表
+// Plugin list
 MindMap.pluginList = []
 MindMap.usePlugin = (plugin, opt = {}) => {
   if (MindMap.hasPlugin(plugin) !== -1) return MindMap
@@ -857,14 +857,14 @@ MindMap.hasPlugin = plugin => {
 }
 MindMap.instanceCount = 0
 
-// 定义新主题
+// Define a new theme
 MindMap.defineTheme = (name, config = {}) => {
   if (theme[name]) {
-    return new Error('该主题名称已存在')
+    return new Error('A theme with this name already exists')
   }
   theme[name] = mergeTheme(defaultTheme, config)
 }
-// 移除主题
+// Remove a theme
 MindMap.removeTheme = name => {
   if (theme[name]) {
     theme[name] = null

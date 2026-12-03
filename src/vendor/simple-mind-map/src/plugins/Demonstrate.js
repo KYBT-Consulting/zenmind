@@ -9,32 +9,32 @@ import {
 import { keyMap } from '../core/command/keyMap'
 
 const defaultConfig = {
-  boxShadowColor: 'rgba(0, 0, 0, 0.8)', // 高亮框四周的区域颜色
-  borderRadius: '5px', // 高亮框的圆角大小
-  transition: 'all 0.3s ease-out', // 高亮框动画的过渡
-  zIndex: 9999, // 高亮框元素的层级
-  padding: 20, // 高亮框的内边距
-  margin: 50, // 高亮框的外边距
-  openBlankMode: true // 是否开启填空模式，即带下划线的文本默认不显示，按回车键才依次显示
+  boxShadowColor: 'rgba(0, 0, 0, 0.8)', // Color of the area around the highlight box
+  borderRadius: '5px', // Corner radius of the highlight box
+  transition: 'all 0.3s ease-out', // Transition of the highlight box animation
+  zIndex: 9999, // z-index of the highlight box element
+  padding: 20, // Padding of the highlight box
+  margin: 50, // Margin of the highlight box
+  openBlankMode: true // Whether to enable fill-in-the-blank mode: underlined text is hidden by default and revealed one by one with Enter
 }
 
-// 演示插件
+// Demonstrate plugin
 class Demonstrate {
   constructor(opt) {
     this.mindMap = opt.mindMap
-    // 是否正在演示中
+    // Whether a presentation is running
     this.isInDemonstrate = false
-    // 演示的步骤列表
+    // List of presentation steps
     this.stepList = []
-    // 当前所在步骤
+    // Current step
     this.currentStepIndex = 0
-    // 当前所在步骤对应的节点实例
+    // Node instance for the current step
     this.currentStepNode = null
-    // 当前所在步骤节点的下划线文本数据
+    // Underlined text data of the current step's node
     this.currentUnderlineTextData = null
-    // 临时的样式剩余
+    // Remaining temporary styles
     this.tmpStyleEl = null
-    // 高亮样式元素
+    // Highlight style element
     this.highlightEl = null
     this.transformState = null
     this.renderTree = null
@@ -45,38 +45,38 @@ class Demonstrate {
     this.needRestorePerformanceMode = false
   }
 
-  // 进入演示模式
+  // Enter presentation mode
   enter() {
-    // 全屏
+    // Fullscreen
     this.bindFullscreenEvent()
-    // 如果已经全屏了
+    // If already fullscreen
     if (document.fullscreenElement === this.mindMap.el) {
       this._enter()
     } else {
-      // 否则申请全屏
+      // Otherwise request fullscreen
       fullScreen(this.mindMap.el)
     }
   }
 
   _enter() {
     this.isInDemonstrate = true
-    // 如果开启了性能模式，那么需要暂停
+    // If performance mode is on, pause it
     this.pausePerformanceMode()
-    // 添加演示用的临时的样式
+    // Add temporary presentation styles
     this.addTmpStyles()
-    // 记录演示前的画布状态
+    // Record the canvas state before presenting
     this.transformState = this.mindMap.view.getTransformData()
-    // 记录演示前的画布数据
+    // Record the canvas data before presenting
     this.renderTree = this.mindMap.getData()
-    // 暂停收集历史记录
+    // Pause history collection
     this.mindMap.command.pause()
-    // 暂停思维导图快捷键响应
+    // Pause mind map shortcut handling
     this.mindMap.keyCommand.pause()
-    // 创建高亮元素
+    // Create highlight element
     this.createHighlightEl()
-    // 计算步骤数据
+    // Compute step data
     this.getStepList()
-    // 收起所有节点
+    // Collapse all nodes
     let wait = false
     if (this.mindMap.renderer.isRendering) {
       wait = true
@@ -88,14 +88,14 @@ class Demonstrate {
         return
       }
       this.mindMap.off('node_tree_render_end', onRenderEnd)
-      // 聚焦到第一步
+      // Focus the first step
       this.jump(this.currentStepIndex)
       this.bindEvent()
     }
     this.mindMap.on('node_tree_render_end', onRenderEnd)
   }
 
-  // 退出演示模式
+  // Exit presentation mode
   exit() {
     exitFullScreen(this.mindMap.el)
     this.mindMap.updateData(this.renderTree)
@@ -116,7 +116,7 @@ class Demonstrate {
     this.isInDemonstrate = false
   }
 
-  // 暂停性能模式
+  // Pause performance mode
   pausePerformanceMode() {
     const { openPerformance } = this.mindMap.opt
     if (openPerformance) {
@@ -126,33 +126,33 @@ class Demonstrate {
     }
   }
 
-  // 恢复性能模式
+  // Resume performance mode
   restorePerformanceMode() {
     if (!this.needRestorePerformanceMode) return
     this.mindMap.opt.openPerformance = true
     this.mindMap.renderer.forceLoadNode()
   }
 
-  // 添加临时的样式
+  // Add temporary styles
   addTmpStyles() {
     this.tmpStyleEl = document.createElement('style')
     let cssText = `
-      /* 画布所有元素禁止响应鼠标事件 */
+      /* All canvas elements ignore mouse events */
       .smm-mind-map-container {
         pointer-events: none;
       }
-      /* 超链接图标允许响应鼠标事件 */
+      /* Hyperlink icons respond to mouse events */
       .smm-node a {
         pointer-events: all;
       }
-      /* 备注图标允许响应鼠标事件 */
+      /* Note icons respond to mouse events */
       .smm-node .smm-node-note {
         pointer-events: all;
       }
     `
     if (this.config.openBlankMode) {
       cssText += `
-        /* 带下划线的文本内容全部隐藏 */
+        /* Hide all underlined text content */
         .smm-richtext-node-wrap u {
           opacity: 0;
         }
@@ -162,15 +162,15 @@ class Demonstrate {
     document.head.appendChild(this.tmpStyleEl)
   }
 
-  // 移除临时的样式
+  // Remove temporary styles
   removeTmpStyles() {
     if (this.tmpStyleEl) document.head.removeChild(this.tmpStyleEl)
   }
 
-  // 创建高亮元素
+  // Create highlight element
   createHighlightEl() {
     if (!this.highlightEl) {
-      // 高亮元素
+      // Highlight element
       this.highlightEl = document.createElement('div')
       this.highlightEl.style.cssText = `
             position: absolute;
@@ -184,7 +184,7 @@ class Demonstrate {
     }
   }
 
-  // 移除高亮元素
+  // Remove highlight element
   removeHighlightEl() {
     if (this.highlightEl) {
       this.mindMap.el.removeChild(this.highlightEl)
@@ -192,7 +192,7 @@ class Demonstrate {
     }
   }
 
-  // 更新高亮元素的位置和大小
+  // Update the highlight element's position and size
   updateHighlightEl({ left, top, width, height }) {
     const padding = this.config.padding
     if (left) {
@@ -209,25 +209,25 @@ class Demonstrate {
     }
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
     this.onKeydown = this.onKeydown.bind(this)
     window.addEventListener('keydown', this.onKeydown)
   }
 
-  // 绑定全屏事件
+  // Bind fullscreen events
   bindFullscreenEvent() {
     this.onFullscreenChange = this.onFullscreenChange.bind(this)
     document.addEventListener(fullscrrenEvent, this.onFullscreenChange)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     window.removeEventListener('keydown', this.onKeydown)
     document.removeEventListener(fullscrrenEvent, this.onFullscreenChange)
   }
 
-  // 全屏状态改变
+  // Fullscreen state changed
   onFullscreenChange() {
     if (!document.fullscreenElement) {
       this.exit()
@@ -236,31 +236,31 @@ class Demonstrate {
     }
   }
 
-  // 按键事件
+  // Key event
   onKeydown(e) {
-    // 上一个
+    // Previous
     if (e.keyCode === keyMap.Left) {
       this.prev()
     } else if (e.keyCode === keyMap.Right) {
-      // 下一个
+      // Next
       this.next()
     } else if (e.keyCode === keyMap.Esc) {
-      // 退出演示
+      // Exit presentation
       this.exit()
     } else if (e.keyCode === keyMap.Enter) {
-      // 回车键显示隐藏的下划线文本
+      // Enter reveals hidden underlined text
       this.showNextUnderlineText()
     }
   }
 
-  // 上一张
+  // Previous slide
   prev() {
     if (this.currentStepIndex > 0) {
       this.jump(this.currentStepIndex - 1)
     }
   }
 
-  // 下一张
+  // Next slide
   next() {
     const stepLength = this.stepList.length
     if (this.currentStepIndex < stepLength - 1) {
@@ -268,7 +268,7 @@ class Demonstrate {
     }
   }
 
-  // 显示隐藏的下划线文本
+  // Reveal hidden underlined text
   showNextUnderlineText() {
     if (
       !this.config.openBlankMode ||
@@ -283,9 +283,9 @@ class Demonstrate {
     node.node.style.opacity = 1
   }
 
-  // 跳转到某一张
+  // Jump to a slide
   jump(index) {
-    // 移除该当前下划线元素设置的样式
+    // Remove styles set on the current underlined element
     if (this.currentUnderlineTextData) {
       this.currentUnderlineTextData.list.forEach(item => {
         item.node.style.opacity = ''
@@ -300,27 +300,27 @@ class Demonstrate {
       this.stepList.length
     )
     const step = this.stepList[index]
-    // 这一步的节点数据
+    // Node data for this step
     const nodeData = step.node
-    // 该节点的uid
+    // The node's uid
     const uid = nodeData.data.uid
-    // 根据uid在画布上找到该节点实例
+    // Find the node instance on the canvas by uid
     const node = this.mindMap.renderer.findNodeByUid(uid)
-    // 如果该节点实例不存在，那么先展开到该节点
+    // If the node instance doesn't exist, expand down to it first
     if (!node) {
       this.mindMap.renderer.expandToNodeUid(uid, () => {
         const node = this.mindMap.renderer.findNodeByUid(uid)
-        // 展开后还是没找到，那么就别进入了，否则会死循环
+        // If still not found after expanding, don't proceed, otherwise it loops forever
         if (node) {
           this.jump(index)
         }
       })
       return
     }
-    // 1.聚焦到某个节点
+    // 1. Focus a node
     if (step.type === 'node') {
       this.currentStepNode = node
-      // 当前节点存在带下划线的文本内容
+      // The node has underlined text content
       const uNodeList = this.config.openBlankMode ? node.group.find('u') : null
       if (uNodeList && uNodeList.length > 0) {
         this.currentUnderlineTextData = {
@@ -329,7 +329,7 @@ class Demonstrate {
           length: uNodeList.length
         }
       }
-      // 适应画布大小
+      // Fit to canvas
       this.mindMap.view.fit(
         () => {
           return node.group.rbox()
@@ -345,15 +345,15 @@ class Demonstrate {
         height: rect.height
       })
     } else {
-      // 2.聚焦到某个节点的所有子节点
-      // 聚焦该节点的所有子节点
+      // 2. Focus all children of a node
+      // Focus all children of the node
       const task = () => {
-        // 先收起该节点所有子节点的子节点
+        // First collapse the children's children
         nodeData.children.forEach(item => {
           item.data.expand = false
         })
         this.mindMap.render(() => {
-          // 适应画布大小
+          // Fit to canvas
           this.mindMap.view.fit(
             () => {
               const res = getNodeTreeBoundingRect(node, 0, 0, 0, 0, true)
@@ -370,7 +370,7 @@ class Demonstrate {
           this.updateHighlightEl(res)
         })
       }
-      // 如果该节点是收起状态，那么需要先展开
+      // If the node is collapsed, expand it first
       if (!nodeData.data.expand) {
         this.mindMap.execCommand('SET_NODE_EXPAND', node, true)
         const onRenderEnd = () => {
@@ -379,23 +379,23 @@ class Demonstrate {
         }
         this.mindMap.on('node_tree_render_end', onRenderEnd)
       } else {
-        // 否则直接聚焦
+        // Otherwise focus directly
         task()
       }
     }
   }
 
-  // 深度度优先遍历所有节点，返回步骤列表
+  // Depth-first traversal of all nodes, returning the step list
   getStepList() {
     walk(this.mindMap.renderer.renderTree, null, node => {
       this.stepList.push({
         type: 'node',
         node
       })
-      // 添加概要步骤
+      // Add summary steps
       const generalizationList = formatGetNodeGeneralization(node.data)
       generalizationList.forEach(item => {
-        // 没有uid的直接过滤掉，否则会死循环
+        // Filter out nodes without a uid, otherwise it loops forever
         if (item.uid) {
           this.stepList.push({
             type: 'node',
@@ -414,12 +414,12 @@ class Demonstrate {
     })
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

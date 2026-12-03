@@ -3,87 +3,87 @@ import { CONSTANTS, initRootNodePositionMap } from '../constants/constant'
 import Lru from '../utils/Lru'
 import { createUid } from '../utils/index'
 
-//  布局基类
+//  Layout base class
 class Base {
-  //  构造函数
+  //  Constructor
   constructor(renderer) {
-    // 渲染实例
+    // Render instance
     this.renderer = renderer
-    // 控制实例
+    // Control instance
     this.mindMap = renderer.mindMap
-    // 绘图对象
+    // Drawing object
     this.draw = this.mindMap.draw
     this.lineDraw = this.mindMap.lineDraw
-    // 根节点
+    // Root node
     this.root = null
     this.lru = new Lru(this.mindMap.opt.maxNodeCacheCount)
-    // 当initRootNodePosition不为默认的值时，根节点的位置距默认的配置时根节点距离的差值
+    // When initRootNodePosition isn't the default, the offset between the root position and its position under the default config
     this.rootNodeCenterOffset = null
   }
 
-  //  计算节点位置
+  //  Compute node positions
   doLayout() {
-    throw new Error('【computed】方法为必要方法，需要子类进行重写！')
+    throw new Error('The computed method is required and must be overridden by subclasses!')
   }
 
-  //  连线
+  //  Lines
   renderLine() {
-    throw new Error('【renderLine】方法为必要方法，需要子类进行重写！')
+    throw new Error('The renderLine method is required and must be overridden by subclasses!')
   }
 
-  //  定位展开收缩按钮
+  //  Position expand/collapse buttons
   renderExpandBtn() {
-    throw new Error('【renderExpandBtn】方法为必要方法，需要子类进行重写！')
+    throw new Error('The renderExpandBtn method is required and must be overridden by subclasses!')
   }
 
-  //  概要节点
+  //  Summary nodes
   renderGeneralization() {}
 
-  // 通过uid缓存节点
+  // Cache nodes by uid
   cacheNode(uid, node) {
-    // 记录本次渲染时的节点
+    // Record the nodes in this render
     this.renderer.nodeCache[uid] = node
-    // 缓存所有渲染过的节点
+    // Cache all rendered nodes
     this.lru.add(uid, node)
   }
 
-  // 检查当前来源是否需要重新计算节点大小
+  // Check whether this source requires recomputing node sizes
   checkIsNeedResizeSources() {
     return this.renderer.checkHasRenderSource(CONSTANTS.CHANGE_THEME)
   }
 
-  // 层级类型改变
+  // Level type changed
   checkIsLayerTypeChange(oldIndex, newIndex) {
     if (oldIndex >= 2 && newIndex >= 2) return false
     if (oldIndex >= 2 && newIndex < 2) return true
     if (oldIndex < 2 && newIndex >= 2) return true
   }
 
-  // 检查是否是结构布局改变重新渲染展开收起按钮占位元素
+  // Check whether a layout change requires re-rendering expand/collapse button placeholders
   checkIsLayoutChangeRerenderExpandBtnPlaceholderRect(node) {
     if (this.renderer.checkHasRenderSource(CONSTANTS.CHANGE_LAYOUT)) {
       node.needRerenderExpandBtnPlaceholderRect = true
     }
   }
 
-  // 节点节点数据是否发生了改变
+  // Whether the node data changed
   checkIsNodeDataChange(lastData, curData) {
     if (lastData) {
-      // 对比忽略激活状态和展开收起状态
+      // Compare ignoring active and expanded state
       lastData = typeof lastData === 'string' ? JSON.parse(lastData) : lastData
       lastData.isActive = curData.isActive
       lastData.expand = curData.expand
       lastData = JSON.stringify(lastData)
     } else {
-      // 只在都有数据时才进行对比
+      // Compare only when both have data
       return false
     }
     return lastData !== JSON.stringify(curData)
   }
 
-  // 检查库前置或后置内容是否改变了
+  // Check whether library prefix or suffix content changed
   checkNodeFixChange(newNode, nodeInnerPrefixData, nodeInnerPostfixData) {
-    // 库前置内容是否改变了
+    // Whether library prefix content changed
     let isNodeInnerPrefixChange = false
     this.mindMap.nodeInnerPrefixList.forEach(item => {
       if (item.updateNodeData) {
@@ -93,7 +93,7 @@ class Base {
         }
       }
     })
-    // 库后置内容是否改变了
+    // Whether library suffix content changed
     let isNodeInnerPostfixChange = false
     this.mindMap.nodeInnerPostfixList.forEach(item => {
       if (item.updateNodeData) {
@@ -106,10 +106,10 @@ class Base {
     return isNodeInnerPrefixChange || isNodeInnerPostfixChange
   }
 
-  //  创建节点实例
+  //  Create node instance
   createNode(data, parent, isRoot, layerIndex, index, ancestors) {
-    // 创建节点
-    // 库前置内容数据
+    // Create node
+    // Library prefix content data
     const nodeInnerPrefixData = {}
     this.mindMap.nodeInnerPrefixList.forEach(item => {
       if (item.createNodeData) {
@@ -123,7 +123,7 @@ class Base {
         nodeInnerPrefixData[key] = value
       }
     })
-    // 库后置内容数据
+    // Library suffix content data
     const nodeInnerPostfixData = {}
     this.mindMap.nodeInnerPostfixList.forEach(item => {
       if (item.createNodeData) {
@@ -139,10 +139,10 @@ class Base {
     })
     const uid = data.data.uid
     let newNode = null
-    // 数据上保存了节点引用，那么直接复用节点
+    // If the data holds a node reference, reuse that node
     if (data && data._node && !this.renderer.reRender) {
       newNode = data._node
-      // 节点层级改变了
+      // Node level changed
       const isLayerTypeChange = this.checkIsLayerTypeChange(
         newNode.layerIndex,
         layerIndex
@@ -156,20 +156,20 @@ class Base {
       }
       this.cacheNode(data._node.uid, newNode)
       this.checkIsLayoutChangeRerenderExpandBtnPlaceholderRect(newNode)
-      // 库前置或后置内容是否改变了
+      // Whether library prefix or suffix content changed
       const isNodeInnerFixChange = this.checkNodeFixChange(
         newNode,
         nodeInnerPrefixData,
         nodeInnerPostfixData
       )
-      // 主题或主题配置改变了
+      // Theme or theme config changed
       const isResizeSource = this.checkIsNeedResizeSources()
-      // 节点数据改变了
+      // Node data changed
       const isNodeDataChange = this.checkIsNodeDataChange(
         data._node.nodeDataSnapshot,
         data.data
       )
-      // 重新计算节点大小和布局
+      // Recompute node size and layout
       if (
         isResizeSource ||
         isNodeDataChange ||
@@ -186,14 +186,14 @@ class Base {
       (this.lru.has(uid) || this.renderer.lastNodeCache[uid]) &&
       !this.renderer.reRender
     ) {
-      // 节点数据上没有节点实例
-      // 但是通过uid在节点缓存池中找到了缓存的节点
-      // 或者在上一次渲染缓存对象中找到了节点
-      // 也可以直接复用
+      // No node instance on the node data
+      // But a cached node was found in the node cache pool by uid
+      // Or the node was found in the previous render's cache
+      // It can also be reused directly
       newNode = this.lru.get(uid) || this.renderer.lastNodeCache[uid]
-      // 保存该节点上一次的数据
+      // Save this node's previous data
       const lastData = JSON.stringify(newNode.getData())
-      // 节点层级改变了
+      // Node level changed
       const isLayerTypeChange = this.checkIsLayerTypeChange(
         newNode.layerIndex,
         layerIndex
@@ -209,17 +209,17 @@ class Base {
       this.cacheNode(uid, newNode)
       this.checkIsLayoutChangeRerenderExpandBtnPlaceholderRect(newNode)
       data._node = newNode
-      // 主题或主题配置改变了需要重新计算节点大小和布局
+      // Theme or theme config changes require recomputing node size and layout
       const isResizeSource = this.checkIsNeedResizeSources()
-      // 点数据改变了
+      // Node data changed
       const isNodeDataChange = this.checkIsNodeDataChange(lastData, data.data)
-      // 库前置或后置内容是否改变了
+      // Whether library prefix or suffix content changed
       const isNodeInnerFixChange = this.checkNodeFixChange(
         newNode,
         nodeInnerPrefixData,
         nodeInnerPostfixData
       )
-      // 重新计算节点大小和布局
+      // Recompute node size and layout
       if (
         isResizeSource ||
         isNodeDataChange ||
@@ -233,7 +233,7 @@ class Base {
       }
       this.checkGetGeneralizationChange(newNode, isResizeSource)
     } else {
-      // 创建新节点
+      // Create new node
       const newUid = uid || createUid()
       newNode = new MindMapNode({
         data,
@@ -246,33 +246,33 @@ class Base {
         parent: !isRoot ? parent._node : null,
         ...nodeInnerPrefixData
       })
-      // uid保存到数据上，为了节点复用
+      // Save the uid on the data so the node can be reused
       data.data.uid = newUid
       this.cacheNode(newUid, newNode)
-      // 数据关联实际节点
+      // Link the data to the actual node
       data._node = newNode
     }
-    // 如果该节点数据是已激活状态，那么添加到激活节点列表里
+    // If this node data is active, add it to the active node list
     if (data.data.isActive) {
       this.renderer.addNodeToActiveList(newNode)
     }
-    // 如果当前节点在激活节点列表里，那么添加上激活的状态
+    // If the node is in the active node list, add the active state
     if (this.mindMap.renderer.findActiveNodeIndex(newNode) !== -1) {
       newNode.setData({
         isActive: true
       })
     }
-    // 根节点
+    // Root node
     if (isRoot) {
       this.root = newNode
     } else {
-      // 互相收集
+      // Link both ways
       parent._node.addChildren(newNode)
     }
     return newNode
   }
 
-  // 检查概要节点是否需要更新
+  // Check whether summary nodes need updating
   checkGetGeneralizationChange(node, isResizeSource) {
     const generalizationList = node.getData('generalization')
     if (
@@ -298,7 +298,7 @@ class Base {
     }
   }
 
-  // 格式化节点位置
+  // Format node position
   formatPosition(value, size, nodeSize) {
     if (typeof value === 'number') {
       return value
@@ -311,7 +311,7 @@ class Base {
     }
   }
 
-  // 规范initRootNodePosition配置
+  // Normalize the initRootNodePosition config
   formatInitRootNodePosition(pos) {
     const { CENTER } = CONSTANTS.INIT_ROOT_NODE_POSITION
     if (!pos || !Array.isArray(pos) || pos.length < 2) {
@@ -320,7 +320,7 @@ class Base {
     return pos
   }
 
-  //  定位节点到画布中间
+  //  Position the node at the canvas center
   setNodeCenter(node, position) {
     let { initRootNodePosition } = this.mindMap.opt
     initRootNodePosition = this.formatInitRootNodePosition(
@@ -338,9 +338,9 @@ class Base {
     )
   }
 
-  // 当initRootNodePosition配置不为默认的['center','center']时，计算当前配置和默认配置情况下，根节点位置的差值
+  // When initRootNodePosition isn't the default ['center','center'], compute the root position offset between the current and default configs
   getRootCenterOffset(width, height) {
-    // 因为根节点的大小不会影响这个差值，所以计算一次就足够了
+    // The root node size doesn't affect this offset, so computing it once is enough
     if (this.rootNodeCenterOffset) return this.rootNodeCenterOffset
     let { initRootNodePosition } = this.mindMap.opt
     const { CENTER } = CONSTANTS.INIT_ROOT_NODE_POSITION
@@ -349,13 +349,13 @@ class Base {
       initRootNodePosition[0] === CENTER &&
       initRootNodePosition[1] === CENTER
     ) {
-      // 如果initRootNodePosition是默认的，那么不需要计算
+      // No need to compute if initRootNodePosition is the default
       this.rootNodeCenterOffset = {
         x: 0,
         y: 0
       }
     } else {
-      // 否则需要计算当前配置和默认配置的差值
+      // Otherwise compute the offset between the current and default configs
       const tmpNode = {
         width: width,
         height: height
@@ -374,31 +374,31 @@ class Base {
     return this.rootNodeCenterOffset
   }
 
-  //  更新子节点属性
+  //  Update a child node property
   updateChildren(children, prop, offset) {
     children.forEach(item => {
       item[prop] += offset
       if (item.children && item.children.length && !item.hasCustomPosition()) {
-        // 适配自定义位置
+        // Adapt to custom positions
         this.updateChildren(item.children, prop, offset)
       }
     })
   }
 
-  //  更新子节点多个属性
+  //  Update multiple child node properties
   updateChildrenPro(children, props) {
     children.forEach(item => {
       Object.keys(props).forEach(prop => {
         item[prop] += props[prop]
       })
       if (item.children && item.children.length && !item.hasCustomPosition()) {
-        // 适配自定义位置
+        // Adapt to custom positions
         this.updateChildrenPro(item.children, props)
       }
     })
   }
 
-  //  递归计算节点的宽度
+  //  Recursively compute node width
   getNodeAreaWidth(node, withGeneralization = false) {
     let widthArr = []
     let totalGeneralizationNodeWidth = 0
@@ -420,7 +420,7 @@ class Base {
     return Math.max(...widthArr) + totalGeneralizationNodeWidth
   }
 
-  //  二次贝塞尔曲线
+  //  Quadratic Bezier curve
   quadraticCurvePath(x1, y1, x2, y2, v = false) {
     let cx, cy
     if (v) {
@@ -433,7 +433,7 @@ class Base {
     return `M ${x1},${y1} Q ${cx},${cy} ${x2},${y2}`
   }
 
-  //  三次贝塞尔曲线
+  //  Cubic Bezier curve
   cubicBezierPath(x1, y1, x2, y2, v = false) {
     let cx1, cy1, cx2, cy2
     if (v) {
@@ -450,20 +450,20 @@ class Base {
     return `M ${x1},${y1} C ${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`
   }
 
-  // 根据a,b两个点的位置，计算去除圆角大小后的新的b点
+  // Given points a and b, compute the new point b after removing the corner radius
   computeNewPoint(a, b, radius = 0) {
-    // x坐标相同
+    // Same x coordinate
     if (a[0] === b[0]) {
-      // b在a下方
+      // b is below a
       if (b[1] > a[1]) {
         return [b[0], b[1] - radius]
       } else {
-        // b在a上方
+        // b is above a
         return [b[0], b[1] + radius]
       }
     } else if (a[1] === b[1]) {
-      // y坐标相同
-      // b在a右边
+      // Same y coordinate
+      // b is right of a
       if (b[0] > a[0]) {
         return [b[0] - radius, b[1]]
       } else {
@@ -472,8 +472,8 @@ class Base {
     }
   }
 
-  // 创建一段折线路径
-  // 最后一个拐角支持圆角
+  // Create a polyline path segment
+  // The last corner supports rounding
   createFoldLine(list) {
     const { lineRadius } = this.mindMap.themeConfig
     const len = list.length
@@ -483,7 +483,7 @@ class Base {
       const start = list[len - 3]
       const center = list[len - 2]
       const end = list[len - 1]
-      // 如果三点在一条直线，那么不用处理
+      // Nothing to do if the three points are collinear
       const isOneLine =
         (start[0].toFixed(0) === center[0].toFixed(0) &&
           center[0].toFixed(0) === end[0].toFixed(0)) ||
@@ -511,7 +511,7 @@ class Base {
     return path
   }
 
-  //   获取节点的marginX
+  //   Get the node's marginX
   getMarginX(layerIndex) {
     const { themeConfig, opt } = this.mindMap
     const { second, node } = themeConfig
@@ -521,7 +521,7 @@ class Base {
       : node.marginX + hoverRectPadding
   }
 
-  //  获取节点的marginY
+  //  Get the node's marginY
   getMarginY(layerIndex) {
     const { themeConfig, opt } = this.mindMap
     const { second, node } = themeConfig
@@ -531,7 +531,7 @@ class Base {
       : node.marginY + hoverRectPadding
   }
 
-  //  获取节点包括概要在内的宽度
+  //  Get the node's width including summaries
   getNodeWidthWithGeneralization(node) {
     return Math.max(
       node.width,
@@ -539,7 +539,7 @@ class Base {
     )
   }
 
-  //  获取节点包括概要在内的高度
+  //  Get the node's height including summaries
   getNodeHeightWithGeneralization(node) {
     return Math.max(
       node.height,
@@ -547,10 +547,10 @@ class Base {
     )
   }
 
-  //  获取节点的边界值
+  //  Get the node's bounds
   /**
-   * dir：生长方向，h（水平）、v（垂直）
-   * isLeft：是否向左生长
+   * dir: growth direction, h (horizontal) or v (vertical)
+   * isLeft: whether it grows to the left
    */
   getNodeBoundaries(node, dir) {
     let { generalizationLineMargin, generalizationNodeMargin } =
@@ -563,12 +563,12 @@ class Base {
       if (root.children && root.children.length > 0) {
         root.children.forEach(child => {
           let { left, right, top, bottom } = walk(child)
-          // 概要内容的宽度
+          // Width of the summary content
           let generalizationWidth =
             child.checkHasGeneralization() && child.getData('expand')
               ? child._generalizationNodeWidth + generalizationNodeMargin
               : 0
-          // 概要内容的高度
+          // Height of the summary content
           let generalizationHeight =
             child.checkHasGeneralization() && child.getData('expand')
               ? child._generalizationNodeHeight + generalizationNodeMargin
@@ -611,7 +611,7 @@ class Base {
     }
   }
 
-  // 获取指定索引区间的子节点的边界范围
+  // Get the bounds of the child nodes in the given index range
   getChildrenBoundaries(node, dir, startIndex = 0, endIndex) {
     let { generalizationLineMargin, generalizationNodeMargin } =
       this.mindMap.themeConfig
@@ -637,10 +637,10 @@ class Base {
     }
   }
 
-  // 获取节点概要的渲染边界
+  // Get the render bounds of a node summary
   getNodeGeneralizationRenderBoundaries(item, dir) {
     let res = null
-    // 区间
+    // Range
     if (item.range) {
       res = this.getChildrenBoundaries(
         item.node,
@@ -649,24 +649,24 @@ class Base {
         item.range[1]
       )
     } else {
-      // 整体概要
+      // Whole-node summary
       res = this.getNodeBoundaries(item.node, dir)
     }
     return res
   }
 
-  // 获取节点实际存在几个子节点
+  // Get how many child nodes actually exist
   getNodeActChildrenLength(node) {
     return node.nodeData.children && node.nodeData.children.length
   }
 
-  // 设置连线样式
+  // Set line style
   setLineStyle(style, line, path, childNode) {
     line.plot(this.transformPath(path))
     style && style(line, childNode, true)
   }
 
-  // 转换路径，可以转换成特殊风格的线条样式
+  // Transform the path, e.g. into a special line style
   transformPath(path) {
     const { customTransformNodeLinePath } = this.mindMap.opt
     if (customTransformNodeLinePath) {

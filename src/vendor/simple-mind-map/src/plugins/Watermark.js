@@ -2,17 +2,17 @@ import { Text, G } from '@svgdotjs/svg.js'
 import { degToRad, camelCaseToHyphen } from '../utils'
 import merge from 'deepmerge'
 
-// 水印插件
+// Watermark plugin
 class Watermark {
   constructor(opt = {}) {
     this.mindMap = opt.mindMap
-    this.lineSpacing = 0 // 水印行间距
-    this.textSpacing = 0 // 行内水印间距
-    this.angle = 0 // 旋转角度
-    this.text = '' // 水印文字
-    this.textStyle = {} // 水印文字样式
-    this.watermarkDraw = null // 容器
-    this.isInExport = false // 是否是在导出过程中
+    this.lineSpacing = 0 // Watermark line spacing
+    this.textSpacing = 0 // Watermark spacing within a line
+    this.angle = 0 // Rotation angle
+    this.text = '' // Watermark text
+    this.textStyle = {} // Watermark text style
+    this.watermarkDraw = null // Container
+    this.isInExport = false // Whether an export is in progress
     this.maxLong = this.getMaxLong()
     this.updateWatermark(this.mindMap.opt.watermarkConfig || {})
     this.bindEvent()
@@ -38,7 +38,7 @@ class Watermark {
     this.draw()
   }
 
-  // 创建水印容器
+  // Create watermark container
   createContainer() {
     if (this.watermarkDraw) return
     this.watermarkDraw = new G()
@@ -47,7 +47,7 @@ class Watermark {
     this.updateLayer()
   }
 
-  // 更新水印容器层级
+  // Update watermark container z-index
   updateLayer() {
     if (!this.watermarkDraw) return
     const { belowNode } = this.mindMap.opt.watermarkConfig
@@ -58,7 +58,7 @@ class Watermark {
     }
   }
 
-  // 删除水印容器
+  // Remove watermark container
   removeContainer() {
     if (!this.watermarkDraw) {
       return
@@ -67,12 +67,12 @@ class Watermark {
     this.watermarkDraw = null
   }
 
-  // 获取是否存在水印
+  // Get whether a watermark exists
   hasWatermark() {
     return !!this.text.trim()
   }
 
-  // 处理水印配置
+  // Process watermark config
   handleConfig({ text, lineSpacing, textSpacing, angle, textStyle }) {
     this.text = text === undefined ? '' : String(text).trim()
     this.lineSpacing =
@@ -84,19 +84,19 @@ class Watermark {
     this.textStyle = Object.assign(this.textStyle, textStyle || {})
   }
 
-  // 清除水印
+  // Clear watermark
   clear() {
     if (this.watermarkDraw) this.watermarkDraw.clear()
   }
 
-  // 绘制水印
-  // 非精确绘制，会绘制一些超出可视区域的水印
+  // Draw watermark
+  // Imprecise drawing; some watermarks outside the visible area are drawn too
   draw() {
     this.clear()
-    // 如果是仅导出需要水印，那么非导出中不渲染
+    // If the watermark is export-only, don't render outside of export
     const { onlyExport } = this.mindMap.opt.watermarkConfig
     if (onlyExport && !this.isInExport) return
-    // 如果没有水印数据，那么水印容器也删除掉
+    // If there's no watermark data, remove the watermark container too
     if (!this.hasWatermark()) {
       this.removeContainer()
       return
@@ -117,7 +117,7 @@ class Watermark {
     }
   }
 
-  // 绘制文字
+  // Draw text
   drawText(x, y) {
     let long = Math.min(
       this.maxLong,
@@ -153,7 +153,7 @@ class Watermark {
     this.watermarkDraw.add(g)
   }
 
-  // 给文字设置样式
+  // Style the text
   setTextStyle(text) {
     Object.keys(this.textStyle).forEach(item => {
       let value = this.textStyle[item]
@@ -165,7 +165,7 @@ class Watermark {
     })
   }
 
-  // 更新水印
+  // Update watermark
   updateWatermark(config) {
     this.mindMap.opt.watermarkConfig = merge(
       this.mindMap.opt.watermarkConfig,
@@ -176,13 +176,13 @@ class Watermark {
     this.draw()
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
     this.removeContainer()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
     this.removeContainer()

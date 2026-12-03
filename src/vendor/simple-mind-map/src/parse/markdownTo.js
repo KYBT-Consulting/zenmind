@@ -14,7 +14,7 @@ const getNodeText = node => {
   return textStr
 }
 
-// 处理list的情况
+// Handle lists
 const handleList = node => {
   let list = []
   let walk = (arr, newArr) => {
@@ -22,7 +22,7 @@ const handleList = node => {
       let cur = arr[i]
       let node = {}
       node.data = {
-        // 节点内容
+        // Node content
         text: getNodeText(cur)
       }
       node.children = []
@@ -41,7 +41,7 @@ const handleList = node => {
   return list
 }
 
-// 将markdown转换成节点树
+// Convert markdown to a node tree
 export const transformMarkdownTo = md => {
   const tree = fromMarkdown(md)
   let root = {
@@ -55,47 +55,47 @@ export const transformMarkdownTo = md => {
     let cur = tree.children[i]
     if (cur.type === 'heading') {
       if (!cur.children[0]) continue
-      // 创建新节点
+      // Create new node
       let node = {}
       node.data = {
-        // 节点内容
+        // Node content
         text: getNodeText(cur)
       }
       node.children = []
-      // 如果当前的层级大于上一个节点的层级，那么是其子节点
+      // If the current level is greater than the previous node's, it is a child
       if (cur.depth > currentDepth) {
-        // 添加到上一个节点的子节点列表里
+        // Add to the previous node's children
         currentChildren.push(node)
-        // 更新当前栈和数据
+        // Update the current stack and data
         childrenQueue.push(node.children)
         currentChildren = node.children
         depthQueue.push(cur.depth)
         currentDepth = cur.depth
       } else if (cur.depth === currentDepth) {
-        // 如果当前层级等于上一个节点的层级，说明它们是同级节点
-        // 将上一个节点出栈
+        // If the current level equals the previous node's, they are siblings
+        // Pop the previous node
         childrenQueue.pop()
         currentChildren = childrenQueue[childrenQueue.length - 1]
         depthQueue.pop()
         currentDepth = depthQueue[depthQueue.length - 1]
-        // 追加到上上个节点的子节点列表里
+        // Append to the children of the node before that
         currentChildren.push(node)
-        // 更新当前栈和数据
+        // Update the current stack and data
         childrenQueue.push(node.children)
         currentChildren = node.children
         depthQueue.push(cur.depth)
         currentDepth = cur.depth
       } else {
-        // 如果当前层级小于上一个节点的层级，那么一直出栈，直到遇到比当前层级小的节点
+        // If the current level is less than the previous node's, pop until a node with a smaller level is found
         while (depthQueue.length) {
           childrenQueue.pop()
           currentChildren = childrenQueue[childrenQueue.length - 1]
           depthQueue.pop()
           currentDepth = depthQueue[depthQueue.length - 1]
           if (currentDepth < cur.depth) {
-            // 追加到该节点的子节点列表里
+            // Append to that node's children
             currentChildren.push(node)
-            // 更新当前栈和数据
+            // Update the current stack and data
             childrenQueue.push(node.children)
             currentChildren = node.children
             depthQueue.push(cur.depth)

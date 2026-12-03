@@ -2,15 +2,15 @@ import Base from './Base'
 import { walk, asyncRun, getNodeIndexInNodeList } from '../utils'
 import { CONSTANTS } from '../constants/constant'
 
-//  逻辑结构图
+//  Logical structure layout
 class LogicalStructure extends Base {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}, layout) {
     super(opt)
     this.isUseLeft = layout === CONSTANTS.LAYOUT.LOGICAL_STRUCTURE_LEFT
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -29,7 +29,7 @@ class LogicalStructure extends Base {
     asyncRun(task)
   }
 
-  //  遍历数据计算节点的left、width、height
+  //  Traverse the data to compute node left, width and height
   computedBaseValue() {
     let sortIndex = 0
     walk(
@@ -39,12 +39,12 @@ class LogicalStructure extends Base {
         let newNode = this.createNode(cur, parent, isRoot, layerIndex, index, ancestors)
         newNode.sortIndex = sortIndex
         sortIndex++
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 定位到父节点右侧
+          // Non-root node
+          // Position to the right of the parent node
           if (this.isUseLeft) {
             newNode.left =
               parent._node.left - newNode.width - this.getMarginX(layerIndex)
@@ -60,7 +60,7 @@ class LogicalStructure extends Base {
         }
       },
       (cur, parent, isRoot, layerIndex) => {
-        // 返回时计算节点的areaHeight，也就是子节点所占的高度之和，包括外边距
+        // On return, compute the node's areaHeight, i.e. the total height of its children including margins
         let len = cur.data.expand === false ? 0 : cur._node.children.length
         cur._node.childrenAreaHeight = len
           ? cur._node.children.reduce((h, item) => {
@@ -68,7 +68,7 @@ class LogicalStructure extends Base {
             }, 0) +
             (len + 1) * this.getMarginY(layerIndex + 1)
           : 0
-        // 如果存在概要，则和概要的高度取最大值
+        // If a summary exists, take the max with the summary's height
         let generalizationNodeHeight = cur._node.checkHasGeneralization()
           ? cur._node._generalizationNodeHeight +
             this.getMarginY(layerIndex + 1)
@@ -83,7 +83,7 @@ class LogicalStructure extends Base {
     )
   }
 
-  //  遍历节点树计算节点的top
+  //  Traverse the node tree to compute node top
   computedTopValue() {
     walk(
       this.root,
@@ -91,7 +91,7 @@ class LogicalStructure extends Base {
       (node, parent, isRoot, layerIndex) => {
         if (node.getData('expand') && node.children && node.children.length) {
           let marginY = this.getMarginY(layerIndex + 1)
-          // 第一个子节点的top值 = 该节点中心的top值 - 子节点的高度之和的一半
+          // First child's top = this node's center top - half the total height of the children
           let top = node.top + node.height / 2 - node.childrenAreaHeight / 2
           let totalTop = top + marginY
           node.children.forEach(cur => {
@@ -105,7 +105,7 @@ class LogicalStructure extends Base {
     )
   }
 
-  //  调整节点top
+  //  Adjust node top
   adjustTopValue() {
     walk(
       this.root,
@@ -114,7 +114,7 @@ class LogicalStructure extends Base {
         if (!node.getData('expand')) {
           return
         }
-        // 判断子节点所占的高度之和是否大于该节点自身，大于则需要调整位置
+        // If the children's total height exceeds the node's own, adjust positions
         let difference =
           node.childrenAreaHeight2 -
           this.getMarginY(layerIndex + 1) * 2 -
@@ -128,36 +128,36 @@ class LogicalStructure extends Base {
     )
   }
 
-  //  更新兄弟节点的top
+  //  Update siblings' top
   updateBrothers(node, addHeight) {
     if (node.parent) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.uid === node.uid || item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
-        // 上面的节点往上移
+        // Move the nodes above upward
         if (_index < index) {
           _offset = -addHeight
         } else if (_index > index) {
-          // 下面的节点往下移
+          // Move the nodes below downward
           _offset = addHeight
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothers(node.parent, addHeight)
     }
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style, lineStyle) {
     if (lineStyle === 'curve') {
       this.renderLineCurve(node, lines, style)
@@ -168,7 +168,7 @@ class LogicalStructure extends Base {
     }
   }
 
-  //  直线风格连线
+  //  Straight-style lines
   renderLineStraight(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -194,7 +194,7 @@ class LogicalStructure extends Base {
       let y1 = top + height / 2
       let x2 = this.isUseLeft ? item.left + item.width : item.left
       let y2 = item.top + item.height / 2
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStyleOffset = nodeUseLineStyle
         ? item.width * (this.isUseLeft ? -1 : 1)
         : 0
@@ -210,7 +210,7 @@ class LogicalStructure extends Base {
     })
   }
 
-  //  直连风格
+  //  Direct style
   renderLineDirect(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -233,7 +233,7 @@ class LogicalStructure extends Base {
       let y2 = item.top + item.height / 2
       y1 = nodeUseLineStyle && !node.isRoot ? y1 + height / 2 : y1
       y2 = nodeUseLineStyle ? y2 + item.height / 2 : y2
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = nodeUseLineStyle
         ? ` L ${this.isUseLeft ? item.left : item.left + item.width},${y2}`
         : ''
@@ -242,7 +242,7 @@ class LogicalStructure extends Base {
     })
   }
 
-  //  曲线风格连线
+  //  Curved-style lines
   renderLineCurve(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -279,7 +279,7 @@ class LogicalStructure extends Base {
       let path = ''
       y1 = nodeUseLineStyle && !node.isRoot ? y1 + height / 2 : y1
       y2 = nodeUseLineStyle ? y2 + item.height / 2 : y2
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath
       if (this.isUseLeft) {
         nodeUseLineStylePath = nodeUseLineStyle ? ` L ${item.left},${y2}` : ''
@@ -297,18 +297,18 @@ class LogicalStructure extends Base {
     })
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize, layerIndex } = node
     if (layerIndex === 0) {
       expandBtnSize = 0
     }
     let { translateX, translateY } = btn.transform()
-    // 节点使用横线风格，需要调整展开收起按钮位置
+    // Nodes using the underline style need the expand/collapse button repositioned
     let nodeUseLineStyleOffset = this.mindMap.themeConfig.nodeUseLineStyle
       ? height / 2
       : 0
-    // 位置没有变化则返回
+    // Return if the position didn't change
     let _x = this.isUseLeft ? 0 - expandBtnSize : width
     let _y = height / 2 + nodeUseLineStyleOffset
     if (_x === translateX && _y === translateY) {
@@ -317,7 +317,7 @@ class LogicalStructure extends Base {
     btn.translate(_x - translateX, _y - translateY)
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let {
@@ -350,7 +350,7 @@ class LogicalStructure extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height) {
     if (this.isUseLeft) {
       rect.size(expandBtnSize, height).x(-expandBtnSize).y(0)

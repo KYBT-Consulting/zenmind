@@ -1,47 +1,47 @@
 import { CONSTANTS } from './constant'
 
-// 默认选项配置
+// Default options
 export const defaultOpt = {
-  // 【基本】
-  // 容器元素，必传，必须为DOM元素
+  // [Basic]
+  // Container element; required, must be a DOM element
   el: null,
-  // 思维导图回显数据
+  // Mind map data to display
   data: null,
-  // 要恢复的视图数据，一般通过mindMap.view.getTransformData()方法获取
+  // View data to restore, usually obtained via mindMap.view.getTransformData()
   viewData: null,
-  // 是否只读
+  // Whether read-only
   readonly: false,
-  // 布局
+  // Layout
   layout: CONSTANTS.LAYOUT.LOGICAL_STRUCTURE,
-  // 如果结构为鱼骨图，那么可以通过该选项控制倾斜角度
+  // For the fishbone layout, this option controls the slant angle
   fishboneDeg: 45,
-  // 主题
-  theme: 'default', // 内置主题：default（默认主题）
-  // 主题配置，会和所选择的主题进行合并
+  // Theme
+  theme: 'default', // Built-in themes: default
+  // Theme config, merged with the selected theme
   themeConfig: {},
-  // 放大缩小的增量比例
+  // Zoom increment ratio
   scaleRatio: 0.2,
-  // 平移的步长比例，只在鼠标滚轮和触控板触发的平移中应用
+  // Pan step ratio; only applies to panning triggered by the mouse wheel and touchpad
   translateRatio: 1,
-  // 最小缩小值，百分数，最小为0，该选项只会影响view.narrow方法（影响的行为为Ctrl+-快捷键、鼠标滚轮及触控板），不会影响其他方法，比如view.setScale，所以需要你自行限制大小
+  // Minimum zoom, as a percentage, at least 0. Only affects view.narrow (Ctrl+- shortcut, mouse wheel and touchpad), not other methods such as view.setScale, so limit those yourself
   minZoomRatio: 20,
-  // 最大放大值，百分数，传-1代表不限制，否则传0以上数字，，该选项只会影响view.enlarge方法
+  // Maximum zoom, as a percentage; -1 means unlimited, otherwise a number above 0. Only affects view.enlarge
   maxZoomRatio: 400,
-  // 自定义判断wheel事件是否来自电脑的触控板
-  // 默认是通过判断e.deltaY的值是否小于10，显然这种方法是不准确的，当鼠标滚动的很慢，或者触摸移动的很快时判断就失效了，如果你有更好的方法，欢迎提交issue
-  // 如果你希望自己来判断，那么传递一个函数，接收一个参数e（事件对象），需要返回true或false，代表是否是来自触控板
+  // Custom check for whether a wheel event comes from a touchpad
+  // By default it checks whether e.deltaY is below 10, which is clearly inaccurate: it fails when the mouse scrolls very slowly or the touchpad moves very fast. If you have a better approach, please open an issue
+  // To decide yourself, pass a function that receives e (the event object) and returns true or false for whether it came from a touchpad
   customCheckIsTouchPad: null,
-  // 鼠标缩放是否以鼠标当前位置为中心点，否则以画布中心点
+  // Whether mouse zoom centers on the mouse position; otherwise on the canvas center
   mouseScaleCenterUseMousePosition: true,
-  // 最多显示几个标签
+  // Maximum number of tags to display
   maxTag: 5,
-  // 展开收缩按钮尺寸
+  // Expand/collapse button size
   expandBtnSize: 20,
-  // 节点里图片和文字的间距
+  // Spacing between image and text in a node
   imgTextMargin: 5,
-  // 节点里各种文字信息的间距，如图标和文字的间距
+  // Spacing between text items in a node, e.g. between icon and text
   textContentMargin: 2,
-  // 自定义节点备注内容显示
+  // Custom display of node note content
   customNoteContentShow: null,
   /*
           {
@@ -49,99 +49,99 @@ export const defaultOpt = {
               hide(){}
           }
       */
-  // 达到该宽度文本自动换行
+  // Text wraps automatically at this width
   textAutoWrapWidth: 500,
-  // 自定义鼠标滚轮事件处理
-  // 可以传一个函数，回调参数为事件对象
+  // Custom mouse wheel handler
+  // Pass a function; the callback receives the event object
   customHandleMousewheel: null,
-  // 鼠标滚动的行为，如果customHandleMousewheel传了自定义函数，这个属性不生效
-  mousewheelAction: CONSTANTS.MOUSE_WHEEL_ACTION.MOVE, // zoom（放大缩小）、move（上下移动）
-  // 当mousewheelAction设为move时，可以通过该属性控制鼠标滚动一下视图移动的步长，单位px
+  // Mouse wheel behavior; ignored if customHandleMousewheel is a custom function
+  mousewheelAction: CONSTANTS.MOUSE_WHEEL_ACTION.MOVE, // zoom (zoom in/out), move (move up/down)
+  // When mousewheelAction is move, this sets how far the view moves per wheel step, in px
   mousewheelMoveStep: 100,
-  // 当mousewheelAction设为zoom时，或者按住Ctrl键时，默认向前滚动是缩小，向后滚动是放大，如果该属性设为true，那么会反过来
+  // When mousewheelAction is zoom, or Ctrl is held, scrolling forward zooms out and backward zooms in by default; set this to true to reverse that
   mousewheelZoomActionReverse: true,
-  // 默认插入的二级节点的文字
-  defaultInsertSecondLevelNodeText: '二级节点',
-  // 默认插入的二级以下节点的文字
-  defaultInsertBelowSecondLevelNodeText: '分支主题',
-  // 展开收起按钮的颜色
+  // Default text for inserted second-level nodes
+  defaultInsertSecondLevelNodeText: 'Main Topic',
+  // Default text for inserted nodes below the second level
+  defaultInsertBelowSecondLevelNodeText: 'Subtopic',
+  // Expand/collapse button color
   expandBtnStyle: {
     color: '#808080',
     fill: '#fff',
     fontSize: 13,
     strokeColor: '#333333'
   },
-  // 自定义展开收起按钮的图标
+  // Custom expand/collapse button icons
   expandBtnIcon: {
-    open: '', // svg字符串
+    open: '', // SVG string
     close: ''
   },
-  // 处理收起节点数量
+  // Format the collapsed node count
   expandBtnNumHandler: null,
-  // 是否显示带数量的收起按钮
+  // Whether to show the collapse button with a count
   isShowExpandNum: true,
-  // 是否只有当鼠标在画布内才响应快捷键事件
+  // Whether shortcuts respond only while the mouse is inside the canvas
   enableShortcutOnlyWhenMouseInSvg: true,
-  // 自定义判断是否响应快捷键事件，优先级比enableShortcutOnlyWhenMouseInSvg选项高
-  // 可以传递一个函数，接收事件对象e为参数，需要返回true或false，返回true代表允许响应快捷键事件，反之不允许，库默认当事件目标为body，或为文本编辑框元素（普通文本编辑框、富文本编辑框、关联线文本编辑框）时响应快捷键，其他不响应
+  // Custom check for whether to respond to shortcut events; takes priority over enableShortcutOnlyWhenMouseInSvg
+  // Pass a function that receives the event object e and returns true or false; true allows the shortcut. By default the library responds when the event target is body or a text edit box (plain text, rich text or associative line text edit box), and ignores others
   customCheckEnableShortcut: null,
-  // 初始根节点的位置
+  // Initial root node position
   initRootNodePosition: null,
-  // 节点文本编辑框的z-index
+  // z-index of the node text edit box
   nodeTextEditZIndex: 3000,
-  // 节点备注浮层的z-index
+  // z-index of the node note popover
   nodeNoteTooltipZIndex: 3000,
-  // 是否在点击了画布外的区域时结束节点文本的编辑状态
+  // Whether clicking outside the canvas ends node text editing
   isEndNodeTextEditOnClickOuter: true,
-  // 最大历史记录数
+  // Maximum number of history entries
   maxHistoryCount: 500,
-  // 是否一直显示节点的展开收起按钮，默认为鼠标移上去和激活时才显示
+  // Whether to always show node expand/collapse buttons; by default they show only on hover and when active
   alwaysShowExpandBtn: false,
-  // 不显示展开收起按钮，优先级比alwaysShowExpandBtn配置高
+  // Hide expand/collapse buttons; takes priority over alwaysShowExpandBtn
   notShowExpandBtn: false,
-  // 扩展节点可插入的图标
+  // Extend the icons that can be inserted into nodes
   iconList: [
     // {
-    //   name: '',// 分组名称
-    //   type: '',// 分组的值
-    //   list: [// 分组下的图标列表
+    //   name: '',// Group name
+    //   type: '',// Group value
+    //   list: [// Icons in the group
     //     {
-    //       name: '',// 图标名称
-    //       icon:''// 图标，可以传svg或图片
+    //       name: '',// Icon name
+    //       icon:''// Icon; an SVG or an image
     //     }
     //   ]
     // }
   ],
-  // 节点最大缓存数量
+  // Maximum number of cached nodes
   maxNodeCacheCount: 1000,
-  // 思维导图适应画布大小时的内边距
+  // Padding when fitting the mind map to the canvas
   fitPadding: 50,
-  // 是否开启按住ctrl键多选节点功能
+  // Whether to enable Ctrl-click multi-select of nodes
   enableCtrlKeyNodeSelection: true,
-  // 设置为左键多选节点，右键拖动画布
+  // Left button multi-selects nodes, right button drags the canvas
   useLeftKeySelectionRightKeyDrag: false,
-  // 节点即将进入编辑前的回调方法，如果该方法返回true以外的值，那么将取消编辑，函数可以返回一个值，或一个Promise，回调参数为节点实例
+  // Callback before a node enters edit mode; returning anything other than true cancels editing. May return a value or a Promise; receives the node instance
   beforeTextEdit: null,
-  // 是否开启自定义节点内容
+  // Whether to enable custom node content
   isUseCustomNodeContent: false,
-  // 自定义返回节点内容的方法
+  // Custom method that returns node content
   customCreateNodeContent: null,
-  // 指定内部一些元素（节点文本编辑元素、节点备注显示元素、关联线文本编辑元素、节点图片调整按钮元素）添加到的位置，默认添加到document.body下
+  // Where some internal elements (node text edit element, node note element, associative line text edit element, node image resize buttons) are appended; defaults to document.body
   customInnerElsAppendTo: null,
-  // 是否在存在一个激活节点时，当按下中文、英文、数字按键时自动进入文本编辑模式
-  // 开启该特性后，需要给你的输入框绑定keydown事件，并禁止冒泡
+  // Whether pressing a letter, digit or CJK key while a node is active automatically enters text edit mode
+  // With this enabled, bind a keydown handler to your own inputs and stop propagation
   enableAutoEnterTextEditWhenKeydown: false,
-  // 当enableAutoEnterTextEditWhenKeydown选项开启时生效，当通过按键进入文本编辑时是否自动清空原有文本
+  // Applies when enableAutoEnterTextEditWhenKeydown is on: whether entering text edit via a keypress clears the existing text
   autoEmptyTextWhenKeydownEnterEdit: false,
-  // 自定义对剪贴板文本的处理。当按ctrl+v粘贴时会读取用户剪贴板中的文本和图片，默认只会判断文本是否是普通文本和simple-mind-map格式的节点数据，如果你想处理其他思维导图的数据，比如processon、zhixi等，那么可以传递一个函数，接受当前剪贴板中的文本为参数，返回处理后的数据，可以返回两种类型：
+  // Custom handling of clipboard text. On Ctrl+V, text and images are read from the user's clipboard; by default only plain text and simple-mind-map node data are recognized. To handle data from other mind map apps, pass a function that receives the clipboard text and returns processed data, of one of two types:
   /*
-    1.返回一个纯文本，那么会直接以该文本创建一个子节点
+    1. Return plain text, which creates a child node with that text
 
-    2.返回一个节点对象，格式如下：
+    2. Return a node object in this format:
       {
-        // 代表是simple-mind-map格式的数据
+        // Marks the data as simple-mind-map format
         simpleMindMap: true,
-        // 节点数据，同simple-mind-map节点数据格式
+        // Node data, in simple-mind-map node data format
         data: {
           data: {
             text: ''
@@ -150,221 +150,221 @@ export const defaultOpt = {
         }
       }
   */
-  // 如果你的处理逻辑存在异步逻辑，也可以返回一个promise
+  // If your handling is asynchronous, you can also return a promise
   customHandleClipboardText: null,
-  // 禁止鼠标滚轮缩放，你仍旧可以使用api进行缩放
+  // Disable mouse wheel zoom; zooming via the API still works
   disableMouseWheelZoom: false,
-  // 错误处理函数
+  // Error handler
   errorHandler: (code, error) => {
     console.error(code, error)
   },
-  // 是否在鼠标双击时回到根节点，也就是让根节点居中显示
+  // Whether double-clicking returns to the root node, i.e. centers the root node
   enableDblclickBackToRootNode: false,
-  // 节点鼠标hover和激活时显示的矩形边框的颜色
+  // Color of the rectangle shown on node hover and when active
   hoverRectColor: 'rgb(94, 200, 248)',
-  // 节点鼠标hover和激活时显示的矩形边框距节点内容的距离
+  // Distance between the hover/active rectangle and the node content
   hoverRectPadding: 2,
-  // 双击节点进入节点文本编辑时是否默认选中文本，默认只在创建新节点时会选中
+  // Whether double-clicking a node to edit its text selects the text; by default text is selected only for newly created nodes
   selectTextOnEnterEditText: false,
-  // 删除节点后激活相邻节点
+  // Activate an adjacent node after deleting a node
   deleteNodeActive: true,
-  // 是否首次加载fit view
+  // Whether to fit the view on first load
   fit: false,
-  // 自定义标签的颜色
+  // Custom tag colors
   // {pass: 'green, unpass: 'red'}
   tagsColorMap: {},
-  // 节点协作样式配置
+  // Node collaboration style config
   cooperateStyle: {
-    avatarSize: 22, // 头像大小
-    fontSize: 12 // 如果是文字头像，那么文字的大小
+    avatarSize: 22, // Avatar size
+    fontSize: 12 // Font size for text avatars
   },
-  // 协同编辑时，同一个节点不能同时被多人选中
+  // During collaborative editing, a node cannot be selected by several people at once
   onlyOneEnableActiveNodeOnCooperate: false,
-  // 插入概要的默认文本
-  defaultGeneralizationText: '概要',
-  // 粘贴文本的方式创建新节点时，控制是否按换行自动分割节点，即如果存在换行，那么会根据换行创建多个节点，否则只会创建一个节点
-  // 可以传递一个函数，返回promise，resolve代表根据换行分割，reject代表忽略换行
+  // Default text for inserted summaries
+  defaultGeneralizationText: 'Summary',
+  // When creating nodes by pasting text, whether to split on line breaks: if there are line breaks, one node is created per line, otherwise a single node
+  // May be a function returning a promise; resolve splits on line breaks, reject ignores them
   handleIsSplitByWrapOnPasteCreateNewNode: null,
-  // 多少时间内只允许添加一次历史记录，避免添加没有必要的中间状态，单位：ms
+  // Minimum interval between history entries, to avoid recording needless intermediate states; unit: ms
   addHistoryTime: 100,
-  // 是否禁止拖动画布
+  // Whether to disable dragging the canvas
   isDisableDrag: false,
-  // 创建新节点时的行为
+  // Behavior when creating new nodes
   /*
-    DEFAULT  ：默认会激活新创建的节点，并且进入编辑模式。如果同时创建了多个新节点，那么只会激活而不会进入编辑模式
-    NOT_ACTIVE  : 不激活新创建的节点
-    ACTIVE_ONLY  : 只激活新创建的节点，不进入编辑模式
+    DEFAULT  : Activate the new node and enter edit mode. If several nodes are created at once, they are only activated, not edited
+    NOT_ACTIVE  : Do not activate the new node
+    ACTIVE_ONLY  : Only activate the new node, do not enter edit mode
   */
   createNewNodeBehavior: CONSTANTS.CREATE_NEW_NODE_BEHAVIOR.DEFAULT,
-  // 当节点图片加载失败时显示的默认图片
+  // Default image shown when a node image fails to load
   defaultNodeImage: '',
-  // 是否将思维导图限制在画布内
-  // 比如向右拖动时，思维导图图形的最左侧到达画布中心时将无法继续向右拖动，其他同理
+  // Whether to keep the mind map within the canvas
+  // E.g. when dragging right, once the leftmost edge of the mind map reaches the canvas center it cannot be dragged further right; likewise for other directions
   isLimitMindMapInCanvas: false,
-  // 在节点上粘贴剪贴板中的图片的处理方法，默认是转换为data:url数据插入到节点中，你可以通过该方法来将图片数据上传到服务器，实现保存图片的url
-  // 可以传递一个异步方法，接收Blob类型的图片数据，需要返回如下结构：
+  // Handler for pasting clipboard images onto a node; by default converts to a data: URL inserted into the node. Use this to upload the image to a server and store its URL instead
+  // Pass an async function that receives the image as a Blob and returns this structure:
   /*
     {
-      url,    // 图片url
+      url,    // Image URL
       size: {
-        width,  // 图片的宽度
-        height  //图片的高度
+        width,  // Image width
+        height  // Image height
       }
     }
   */
   handleNodePasteImg: null,
-  // 自定义创建节点形状的方法，可以传一个函数，均接收一个参数
-  // 矩形、圆角矩形、椭圆、圆等形状会调用该方法
-  // 接收svg path字符串，返回svg节点
+  // Custom methods for creating node shapes; pass functions that each take one argument
+  // Called for rectangle, rounded rectangle, ellipse, circle and similar shapes
+  // Receives an SVG path string and returns an SVG node
   customCreateNodePath: null,
-  // 菱形、平行四边形、八角矩形、外三角矩形、内三角矩形等形状会调用该方法
-  // 接收points数组点位，返回svg节点
+  // Called for diamond, parallelogram, octagonal rectangle, outer-triangle rectangle, inner-triangle rectangle and similar shapes
+  // Receives an array of points and returns an SVG node
   customCreateNodePolygon: null,
-  // 自定义转换节点连线路径的方法
-  // 接收svg path字符串，返回转换后的svg path字符串
+  // Custom method for transforming node connecting line paths
+  // Receives an SVG path string and returns the transformed SVG path string
   customTransformNodeLinePath: null,
-  // 快捷键操作即将执行前的生命周期函数，返回true可以阻止操作执行
-  // 函数接收两个参数：key（快捷键）、activeNodeList（当前激活的节点列表）
+  // Lifecycle hook before a shortcut runs; return true to prevent it
+  // Receives two arguments: key (the shortcut) and activeNodeList (currently active nodes)
   beforeShortcutRun: null,
-  // 移动节点到画布中心、回到根节点等操作时是否将缩放层级复位为100%
-  // 该选项实际影响的是render.moveNodeToCenter方法，moveNodeToCenter方法本身也存在第二个参数resetScale来设置是否复位，如果resetScale参数没有传递，那么使用resetScaleOnMoveNodeToCenter配置，否则使用resetScale配置
+  // Whether to reset zoom to 100% when moving a node to the canvas center, returning to the root node, etc.
+  // This affects render.moveNodeToCenter, which also has a second resetScale parameter; if resetScale is not passed, resetScaleOnMoveNodeToCenter is used, otherwise resetScale
   resetScaleOnMoveNodeToCenter: false,
-  // 添加附加的节点前置内容，前置内容指和文本同一行的区域中的前置内容，不包括节点图片部分。如果存在编号、任务勾选框内容，这里添加的前置内容会在这两者之后
+  // Add extra node prefix content, i.e. content before the text on the same line, excluding the node image. If numbering or task checkboxes exist, this content comes after them
   createNodePrefixContent: null,
-  // 添加附加的节点后置内容，后置内容指和文本同一行的区域中的后置内容，不包括节点图片部分
+  // Add extra node suffix content, i.e. content after the text on the same line, excluding the node image
   createNodePostfixContent: null,
-  // 禁止粘贴用户剪贴板中的数据，禁止将复制的数据写入用户的剪贴板中
+  // Disable pasting data from the user's clipboard and writing copied data to the user's clipboard
   disabledClipboard: false,
-  // 自定义超链接的跳转
-  // 如果不传，默认会以新窗口的方式打开超链接，可以传递一个函数，函数接收两个参数：link（超链接的url）、node（所属节点实例），只要传递了函数，就会阻止默认的跳转
+  // Custom hyperlink navigation
+  // If not set, hyperlinks open in a new window. Pass a function that receives link (the URL) and node (the owning node instance); passing a function prevents the default navigation
   customHyperlinkJump: null,
-  // 是否开启性能模式，默认情况下所有节点都会直接渲染，无论是否处于画布可视区域，这样当节点数量比较多时（1000+）会比较卡，如果你的数据量比较大，那么可以通过该配置开启性能模式，即只渲染画布可视区域内的节点，超出的节点不渲染，这样会大幅提高渲染速度，当然同时也会带来一些其他问题，比如：1.当拖动或是缩放画布时会实时计算并渲染未节点的节点，所以会带来一定卡顿；2.导出图片、svg、pdf时需要先渲染全部节点，所以会比较慢；3.其他目前未发现的问题
+  // Whether to enable performance mode. By default all nodes are rendered whether or not they are in the visible canvas area, which gets slow with many nodes (1000+). For large data, enable this to render only nodes in the visible area, which greatly speeds up rendering but brings other issues: 1. unrendered nodes are computed and rendered live while dragging or zooming the canvas, causing some lag; 2. exporting images, SVG or PDF must render all nodes first, so it is slower; 3. other as yet unknown issues
   openPerformance: false,
-  // 性能优化模式配置
+  // Performance mode config
   performanceConfig: {
-    time: 250, // 当视图改变后多久刷新一次节点，单位：ms，
-    padding: 100, // 超出画布四周指定范围内依旧渲染节点
-    removeNodeWhenOutCanvas: true // 节点移除画布可视区域后从画布删除
+    time: 250, // How often to refresh nodes after the view changes, unit: ms,
+    padding: 100, // Nodes within this distance outside the canvas edges are still rendered
+    removeNodeWhenOutCanvas: true // Remove nodes from the canvas once they leave the visible area
   },
-  // 如果节点文本为空，那么为了避免空白节点高度塌陷，会用该字段指定的文本测量一个高度
-  emptyTextMeasureHeightText: 'abc123我和你',
-  // 是否在进行节点文本编辑时实时更新节点大小和节点位置，开启后当节点数量比较多时可能会造成卡顿
+  // If node text is empty, this text is used to measure a height so empty nodes don't collapse
+  emptyTextMeasureHeightText: 'Agjy123',
+  // Whether to update node size and position live while editing node text; may cause lag with many nodes
   openRealtimeRenderOnNodeTextEdit: false,
-  // 默认会给容器元素el绑定mousedown事件，可通过该选项设置是否阻止其默认事件
-  // 如果设置为true，会带来一定问题，比如你聚焦在思维导图外的其他输入框，点击画布就不会触发其失焦
+  // A mousedown handler is bound to the container element el by default; this option sets whether to prevent its default action
+  // Setting this to true causes some problems, e.g. if another input outside the mind map is focused, clicking the canvas won't blur it
   mousedownEventPreventDefault: false,
-  // 在激活上粘贴用户剪贴板中的数据时，如果同时存在文本和图片，那么只粘贴文本，忽略图片
+  // When pasting clipboard data onto the active node, if both text and images are present, paste only the text and ignore the images
   onlyPasteTextWhenHasImgAndText: true,
-  // 是否允许拖拽调整节点的宽度，实际上压缩的是节点里面文本内容的宽度，当节点文本内容宽度压缩到最小时无法继续压缩。如果节点存在图片，那么最小值以图片宽度和文本内容最小宽度的最大值为准（目前该特性仅在两种情况下可用：1.开启了富文本模式，即注册了RichText插件；2.自定义节点内容）
+  // Whether node width can be adjusted by dragging. This actually compresses the width of the node's text content, down to its minimum. If the node has an image, the minimum is the larger of the image width and the minimum text width (currently only available in two cases: 1. rich text mode is on, i.e. the RichText plugin is registered; 2. custom node content)
   enableDragModifyNodeWidth: true,
-  // 当允许拖拽调整节点的宽度时，可以通过该选项设置节点文本内容允许压缩的最小宽度
+  // When node width can be adjusted by dragging, the minimum width the node text may be compressed to
   minNodeTextModifyWidth: 20,
-  // 同minNodeTextModifyWidth，最大值，传-1代表不限制
+  // Same as minNodeTextModifyWidth, for the maximum; -1 means unlimited
   maxNodeTextModifyWidth: -1,
-  // 自定义处理节点的连线方法，可以传递一个函数，函数接收三个参数：node（节点实例）、line（节点的某条连线，@svgjs库的path对象）, { width, color, dasharray }，dasharray（该条连线的虚线样式，为none代表实线），你可以修改line对象来达到修改节点连线样式的效果，比如增加流动效果
+  // Custom node line handler. Pass a function that receives three arguments: node (node instance), line (one of the node's lines, a path object from @svgjs), { width, color, dasharray } where dasharray is the line's dash style (none means solid). Modify the line object to change its style, e.g. to add a flowing effect
   customHandleLine: null,
-  // 实例化完后是否立刻进行一次历史数据入栈操作
-  // 即调用mindMap.command.addHistory方法
+  // Whether to push history data immediately after instantiation
+  // i.e. call mindMap.command.addHistory
   addHistoryOnInit: true,
-  // 自定义节点备注图标
+  // Custom node note icon
   noteIcon: {
-    icon: '', // svg字符串，如果不是确定要使用svg自带的样式，否则请去除其中的fill等样式属性
+    icon: '', // SVG string; unless you are sure you want the SVG's own styles, remove fill and other style attributes
     style: {
-      // size: 20,// 图标大小，不手动设置则会使用主题的iconSize配置
-      // color: '',// 图标颜色，不手动设置则会使用节点文本的颜色
+      // size: 20,// Icon size; defaults to the theme's iconSize setting
+      // color: '',// Icon color; defaults to the node text color
     }
   },
-  // 自定义节点超链接图标
+  // Custom node hyperlink icon
   hyperlinkIcon: {
-    icon: '', // svg字符串，如果不是确定要使用svg自带的样式，否则请去除其中的fill等样式属性
+    icon: '', // SVG string; unless you are sure you want the SVG's own styles, remove fill and other style attributes
     style: {
-      // size: 20,// 图标大小，不手动设置则会使用主题的iconSize配置
-      // color: '',// 图标颜色，不手动设置则会使用节点文本的颜色
+      // size: 20,// Icon size; defaults to the theme's iconSize setting
+      // color: '',// Icon color; defaults to the node text color
     }
   },
-  // 自定义节点附件图标
+  // Custom node attachment icon
   attachmentIcon: {
-    icon: '', // svg字符串，如果不是确定要使用svg自带的样式，否则请去除其中的fill等样式属性
+    icon: '', // SVG string; unless you are sure you want the SVG's own styles, remove fill and other style attributes
     style: {
-      // size: 20,// 图标大小，不手动设置则会使用主题的iconSize配置
-      // color: '',// 图标颜色，不手动设置则会使用节点文本的颜色
+      // size: 20,// Icon size; defaults to the theme's iconSize setting
+      // color: '',// Icon color; defaults to the node text color
     }
   },
-  // 是否显示快捷创建子节点按钮
+  // Whether to show the quick create child node button
   isShowCreateChildBtnIcon: true,
-  // 自定义快捷创建子节点按钮图标
+  // Custom quick create child node button icon
   quickCreateChildBtnIcon: {
-    icon: '', // svg字符串，如果不是确定要使用svg自带的样式，否则请去除其中的fill等样式属性
+    icon: '', // SVG string; unless you are sure you want the SVG's own styles, remove fill and other style attributes
     style: {
-      // 图标大小使用的是expandBtnSize选项
-      // color: '',// 图标颜色，不手动设置则会使用expandBtnStyle选项的color字段
+      // Icon size uses the expandBtnSize option
+      // color: '',// Icon color; defaults to the color field of the expandBtnStyle option
     }
   },
-  // 自定义快捷创建子节点按钮的点击操作，
+  // Custom click action for the quick create child node button,
   customQuickCreateChildBtnClick: null,
-  // 添加自定义的节点内容
-  // 可传递一个对象，格式如下：
+  // Add custom node content
+  // Pass an object in this format:
   /*
     {
-      // 返回要添加的DOM元素详细
+      // Return details of the DOM element to add
       create: (node) => { 
         return {
-          el, // DOM节点
-          width: 20, // 宽高
+          el, // DOM node
+          width: 20, // Width and height
           height: 20
         }
       },
-      // 处理生成的@svgdotjs/svg.js库的ForeignObject节点实例，可以设置其在节点内的位置
+      // Handle the generated @svgdotjs/svg.js ForeignObject node instance, e.g. to set its position within the node
       handle: ({ content, element, node }) => {
         
       }
     }
   */
   addCustomContentToNode: null,
-  // 节点连线样式是否允许继承祖先的连线样式
+  // Whether node line styles can inherit ancestors' line styles
   enableInheritAncestorLineStyle: true,
 
-  // 【Select插件】
-  // 多选节点时鼠标移动到边缘时的画布移动偏移量
+  // [Select plugin]
+  // Canvas move offset when the mouse reaches the edge during multi-select
   selectTranslateStep: 3,
-  // 多选节点时鼠标移动距边缘多少距离时开始偏移
+  // Distance from the edge at which the canvas starts moving during multi-select
   selectTranslateLimit: 20,
 
-  // 【Drag插件】
-  // 是否开启节点自由拖拽
+  // [Drag plugin]
+  // Whether to enable free dragging of nodes
   enableFreeDrag: false,
-  // 拖拽节点时鼠标移动到画布边缘是否开启画布自动移动
+  // Whether the canvas moves automatically when dragging a node to the canvas edge
   autoMoveWhenMouseInEdgeOnDrag: true,
-  // 拖拽多个节点时随鼠标移动的示意矩形的样式配置
+  // Style of the indicator rectangle that follows the mouse when dragging multiple nodes
   dragMultiNodeRectConfig: {
     width: 40,
     height: 20,
-    fill: 'rgb(94, 200, 248)' // 填充颜色
+    fill: 'rgb(94, 200, 248)' // Fill color
   },
-  // 节点拖拽时新位置的示意矩形的填充颜色
+  // Fill color of the rectangle indicating the new position while dragging a node
   dragPlaceholderRectFill: 'rgb(94, 200, 248)',
-  // 节点拖拽时新位置的示意连线的样式配置
+  // Style of the line indicating the new position while dragging a node
   dragPlaceholderLineConfig: {
     color: 'rgb(94, 200, 248)',
     width: 2
   },
-  // 节点拖拽时的透明度配置
+  // Opacity settings while dragging nodes
   dragOpacityConfig: {
-    cloneNodeOpacity: 0.5, // 跟随鼠标移动的克隆节点或矩形的透明度
-    beingDragNodeOpacity: 0.3 // 被拖拽节点的透明度
+    cloneNodeOpacity: 0.5, // Opacity of the cloned node or rectangle that follows the mouse
+    beingDragNodeOpacity: 0.3 // Opacity of the dragged node
   },
-  // 拖拽单个节点时会克隆被拖拽节点，如果想修改该克隆节点，那么可以通过该选项提供一个处理函数，函数接收克隆节点对象
-  // 需要注意的是节点对象指的是@svgdotjs/svg.js库的元素对象，所以你需要阅读该库的文档来操作该对象
+  // When dragging a single node, the node is cloned; to modify the clone, provide a handler here that receives the cloned node object
+  // Note that the node object is an @svgdotjs/svg.js element object, so see that library's docs to work with it
   handleDragCloneNode: null,
-  // 即将拖拽完成前调用该函数，函数接收一个对象作为参数：{overlapNodeUid,prevNodeUid,nextNodeUid}，代表拖拽信息，如果要阻止本次拖拽，那么可以返回true，此时node_dragend事件不会再触发。函数可以是异步函数，返回Promise实例
+  // Called just before a drag completes, with an object describing the drag: {overlapNodeUid,prevNodeUid,nextNodeUid}. Return true to cancel the drag, in which case node_dragend is not emitted. May be async and return a Promise
   beforeDragEnd: null,
-  // 即将开始调整节点前调用该函数，函数接收当前即将被拖拽的节点实例列表作为参数，如果要阻止本次拖拽，那么可以返回true
+  // Called just before dragging starts, with the list of node instances about to be dragged; return true to cancel the drag
   beforeDragStart: null,
 
-  // 【Watermark插件】
-  // 水印配置
+  // [Watermark plugin]
+  // Watermark config
   watermarkConfig: {
-    onlyExport: false, // 是否仅在导出时添加水印
+    onlyExport: false, // Whether to add the watermark only on export
     text: '',
     lineSpacing: 100,
     textSpacing: 100,
@@ -377,12 +377,12 @@ export const defaultOpt = {
     belowNode: false
   },
 
-  // 【Export插件】
-  // 导出png、svg、pdf时的图形内边距，注意是单侧内边距
+  // [Export plugin]
+  // Padding around the graphic when exporting PNG, SVG or PDF (per side)
   exportPaddingX: 10,
   exportPaddingY: 10,
-  // 设置导出图片和svg时，针对富文本节点内容，也就是嵌入到svg中的html节点的默认样式覆盖
-  // 如果不覆盖，会发生偏移问题
+  // Default style overrides for rich text node content (HTML embedded in the SVG) when exporting images and SVG
+  // Without these overrides the content gets offset
   resetCss: `
     * {
       margin: 0;
@@ -390,76 +390,76 @@ export const defaultOpt = {
       box-sizing: border-box;
     }
   `,
-  // 导出图片时canvas的缩放倍数，该配置会和window.devicePixelRatio值取最大值
+  // Canvas scale factor when exporting images; the larger of this and window.devicePixelRatio is used
   minExportImgCanvasScale: 2,
-  // 导出png、svg、pdf时在头部和尾部添加自定义内容
-  // 可传递一个函数，这个函数可以返回null代表不添加内容，也可以返回如下数据：
+  // Add custom content at the top and bottom when exporting PNG, SVG or PDF
+  // Pass a function that returns null to add nothing, or returns data like this:
   /*
     {
-      el,// 要追加的自定义DOM节点，样式可内联
-      cssText,// 可选，如果样式不想内联，可以传递该值，一个css字符串
-      height: 50// 返回的DOM节点的高度，必须传递
+      el,// Custom DOM node to append; styles may be inline
+      cssText,// Optional CSS string, if you'd rather not inline styles
+      height: 50// Height of the returned DOM node; required
     }
   */
   addContentToHeader: null,
   addContentToFooter: null,
-  // 导出png、svg、pdf时会获取画布上的svg数据进行克隆，然后通过该克隆的元素进行导出，如果你想对该克隆元素做一些处理，比如新增、替换、修改其中的一些元素，那么可以通过该参数传递一个处理函数，接收svg元素对象，处理后，需要返回原svg元素对象。
-  // 需要注意的是svg对象指的是@svgdotjs/svg.js库的元素对象，所以你需要阅读该库的文档来操作该对象
+  // Exporting PNG, SVG or PDF clones the canvas SVG data and exports from the clone. To process the clone (add, replace or modify elements), pass a handler here that receives the SVG element object and returns that same object after processing.
+  // Note that the SVG object is an @svgdotjs/svg.js element object, so see that library's docs to work with it
   handleBeingExportSvg: null,
-  // 导出图片或pdf都是通过canvas将svg绘制出来，再导出，所以如果思维导图特别大，宽高可能会超出canvas支持的上限，所以会进行缩放，这个上限可以通过该参数设置，代表canvas宽和高的最大宽度
+  // Images and PDFs are exported by drawing the SVG onto a canvas, so a very large mind map may exceed the canvas size limit and is then scaled down. This sets that limit: the maximum canvas width and height
   maxCanvasSize: 16384,
 
-  // 【AssociativeLine插件】
-  // 关联线默认文字
-  defaultAssociativeLineText: '关联',
-  // 关联线是否始终显示在节点上层
-  // false：即创建关联线和激活关联线时处于最顶层，其他情况下处于节点下方
+  // [AssociativeLine plugin]
+  // Default associative line text
+  defaultAssociativeLineText: 'Relationship',
+  // Whether associative lines always render above nodes
+  // false: on top while creating or active, otherwise below nodes
   associativeLineIsAlwaysAboveNode: true,
-  // 默认情况下，新创建的关联线两个端点的位置是根据两个节点中心点的相对位置来计算的，如果你想固定位置，可以通过这个属性来配置
-  // from和to都不传，则都自动计算，如果只传一个，另一个则会自动计算
+  // By default the endpoints of a new associative line are computed from the relative positions of the two node centers; set this to fix their positions
+  // If neither from nor to is given, both are computed; if only one is given, the other is computed
   associativeLineInitPointsPosition: {
-    // from和to可选值：left、top、bottom、right
-    from: '', // 关联线起始节点上端点的位置
-    to: '' // 关联线目标节点上端点的位置
+    // Values for from and to: left, top, bottom, right
+    from: '', // Endpoint position on the associative line's start node
+    to: '' // Endpoint position on the associative line's target node
   },
-  // 是否允许调整关联线两个端点的位置
+  // Whether the two endpoints of an associative line can be adjusted
   enableAdjustAssociativeLinePoints: true,
-  // 关联线连接即将完成时执行，如果要阻止本次连接可以返回true，函数接收一个参数：node（目标节点实例）
+  // Called just before an associative line connection completes; return true to cancel. Receives one argument: node (the target node instance)
   beforeAssociativeLineConnection: null,
 
-  // 【TouchEvent插件】
-  // 禁止双指缩放，你仍旧可以使用api进行缩放
-  // 需要注册TouchEvent插件后生效
+  // [TouchEvent plugin]
+  // Disable pinch zoom; zooming via the API still works
+  // Takes effect only when the TouchEvent plugin is registered
   disableTouchZoom: false,
-  // 允许最大和最小的缩放值，百分数
-  // 传-1代表不限制
+  // Maximum and minimum allowed zoom, as percentages
+  // -1 means unlimited
   minTouchZoomScale: 20,
   maxTouchZoomScale: -1,
 
-  // 【Scrollbar插件】
-  // 当注册了滚动条插件（Scrollbar）时，是否将思维导图限制在画布内，isLimitMindMapInCanvas不再起作用
+  // [Scrollbar plugin]
+  // With the Scrollbar plugin registered, whether to keep the mind map within the canvas; isLimitMindMapInCanvas no longer applies
   isLimitMindMapInCanvasWhenHasScrollbar: true,
 
-  // 【Search插件】
-  // 是否仅搜索当前渲染的节点，被收起的节点不会被搜索到
+  // [Search plugin]
+  // Whether to search only currently rendered nodes; collapsed nodes are not searched
   isOnlySearchCurrentRenderNodes: false,
 
-  // 【Cooperate插件】
-  // 协同编辑时，节点操作即将更新到其他客户端前的生命周期函数
-  // 函数接收一个对象作为参数：
+  // [Cooperate plugin]
+  // Lifecycle hook during collaborative editing, before a node operation is sent to other clients
+  // Receives an object as its argument:
   /*
     {
-      type: createOrUpdate（创建节点或更新节点）、delete（删除节点）
-      data: 1.当type=createOrUpdate时，代表被创建或被更新的节点数据，即将同步到其他客户端，所以你可以修改该数据；2.当type=delete时，代表被删除的节点数据
+      type: createOrUpdate (node created or updated), delete (node deleted)
+      data: 1. when type=createOrUpdate, the created or updated node data about to be synced to other clients, so you can modify it; 2. when type=delete, the deleted node data
     }
   */
   beforeCooperateUpdate: null,
 
-  // 【RainbowLines插件】
-  // 彩虹线条配置，需要先注册RainbowLines插件
+  // [RainbowLines plugin]
+  // Rainbow line config; requires the RainbowLines plugin to be registered
   rainbowLinesConfig: {
-    open: false, // 是否开启彩虹线条
-    colorsList: [] // 自定义彩虹线条的颜色列表，如果不设置，会使用默认颜色列表
+    open: false, // Whether to enable rainbow lines
+    colorsList: [] // Custom rainbow line colors; the default color list is used if not set
     /*
     [
       'rgb(255, 213, 73)',
@@ -473,51 +473,51 @@ export const defaultOpt = {
     */
   },
 
-  // 【Demonstrate插件】
-  // 演示插件配置
+  // [Demonstrate plugin]
+  // Demonstrate plugin config
   demonstrateConfig: null,
 
-  // 【Formula插件】
-  // 是否开启在富文本编辑框中直接编辑数学公式
+  // [Formula plugin]
+  // Whether math formulas can be edited directly in the rich text editor
   enableEditFormulaInRichTextEdit: true,
-  // katex库的字体文件的请求路径。仅当katex的output配置为html时才会请求字体文件。可以通过mindMap.formula.getKatexConfig()方法来获取当前的配置
-  // 字体文件可以从node_modules中找到：katex/dist/fonts/。可以上传到你的服务器或cdn
-  // 最终的字体请求路径为`${katexFontPath}fonts/KaTeX_AMS-Regular.woff2`，可以自行拼接进行测试是否可以访问
+  // Request path for the katex font files. Fonts are only requested when katex's output config is html. Use mindMap.formula.getKatexConfig() to get the current config
+  // The font files are in node_modules: katex/dist/fonts/. Upload them to your server or CDN
+  // The final font request path is `${katexFontPath}fonts/KaTeX_AMS-Regular.woff2`; build it yourself to test that it is reachable
   katexFontPath: 'https://unpkg.com/katex@0.16.11/dist/',
-  // 自定义katex库的输出模式。默认当Chrome内核100以下会使用html方式，否则使用mathml方式，如果你有自己的规则，那么可以传递一个函数，函数返回值为：mathml或html
+  // Custom katex output mode. By default html is used on Chromium below 100, otherwise mathml. For your own rule, pass a function that returns mathml or html
   getKatexOutputType: null,
 
-  // 【RichText插件】
-  // 转换富文本内容，当进入富文本编辑时，可以通过该参数传递一个函数，函数接收文本内容，需要返回你处理后的文本内容
+  // [RichText plugin]
+  // Transform rich text content: pass a function that receives the text on entering rich text editing and returns your processed text
   transformRichTextOnEnterEdit: null,
-  // 可以传递一个函数，即将结束富文本编辑前会执行该函数，函数接收richText实例，所以你可以在此时机更新quill文档数据
+  // Pass a function to run just before rich text editing ends; it receives the richText instance, so you can update the quill document data at this point
   beforeHideRichTextEdit: null,
 
-  // 【OuterFrame】插件
+  // [OuterFrame] plugin
   outerFramePaddingX: 10,
   outerFramePaddingY: 10,
-  defaultOuterFrameText: '外框',
+  defaultOuterFrameText: 'Boundary',
 
-  // 【Painter】插件
-  // 是否只格式刷节点手动设置的样式，不考虑节点通过主题的应用的样式
+  // [Painter] plugin
+  // Whether the format painter copies only styles set manually on the node, ignoring styles applied by the theme
   onlyPainterNodeCustomStyles: false,
 
-  // 【NodeImgAdjust】插件
-  // 拦截节点图片的删除，点击节点图片上的删除按钮删除图片前会调用该函数，如果函数返回true则取消删除
+  // [NodeImgAdjust] plugin
+  // Intercept node image deletion: called before the delete button on a node image removes it; return true to cancel
   beforeDeleteNodeImg: null,
-  // 删除和调整两个按钮的大小
+  // Size of the delete and resize buttons
   imgResizeBtnSize: 25,
-  // 最小允许缩放的尺寸，请传入>=0的数字
+  // Minimum allowed resize dimension; pass a number >= 0
   minImgResizeWidth: 50,
   minImgResizeHeight: 50,
-  // 最大允许缩放的尺寸依据主题的配置，即主题的imgMaxWidth和imgMaxHeight配置，如果设置为false，那么使用maxImgResizeWidth和maxImgResizeHeight选项
+  // Base the maximum resize dimensions on the theme's imgMaxWidth and imgMaxHeight; if false, use the maxImgResizeWidth and maxImgResizeHeight options
   maxImgResizeWidthInheritTheme: false,
-  // 最大允许缩放的尺寸，maxImgResizeWidthInheritTheme选项设置为false时生效，不限制最大值可传递Infinity
+  // Maximum allowed resize dimensions, used when maxImgResizeWidthInheritTheme is false; pass Infinity for no limit
   maxImgResizeWidth: Infinity,
   maxImgResizeHeight: Infinity,
-  // 自定义删除按钮和尺寸调整按钮的内容
-  // 默认为内置图标，你可以传递一个svg字符串，或者其他的html字符串
-  // 整体大小请使用上面的minImgResizeWidth和minImgResizeHeight选项设置
+  // Custom content for the delete and resize buttons
+  // Defaults to built-in icons; pass an SVG string or other HTML string
+  // Set the overall size with the minImgResizeWidth and minImgResizeHeight options above
   customDeleteBtnInnerHTML: '',
   customResizeBtnInnerHTML: ''
 }

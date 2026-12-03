@@ -1,15 +1,15 @@
 import Base from './Base'
 import { walk, asyncRun, getNodeIndexInNodeList } from '../utils'
 
-//  组织结构图
-// 和逻辑结构图基本一样，只是方向变成向下生长，所以先计算节点的top，后计算节点的left、最后调整节点的left即可
+//  Org chart layout
+// Basically the same as the logical structure layout but growing downward, so compute top first, then left, then adjust left
 class OrganizationStructure extends Base {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     super(opt)
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -28,7 +28,7 @@ class OrganizationStructure extends Base {
     asyncRun(task)
   }
 
-  //  遍历数据计算节点的left、width、height
+  //  Traverse the data to compute node left, width and height
   computedBaseValue() {
     walk(
       this.renderer.renderTree,
@@ -42,12 +42,12 @@ class OrganizationStructure extends Base {
           index,
           ancestors
         )
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 定位到父节点下方
+          // Non-root node
+          // Position below the parent node
           newNode.top =
             parent._node.top + parent._node.height + this.getMarginX(layerIndex)
         }
@@ -56,7 +56,7 @@ class OrganizationStructure extends Base {
         }
       },
       (cur, parent, isRoot, layerIndex) => {
-        // 返回时计算节点的areaWidth，也就是子节点所占的宽度之和，包括外边距
+        // On return, compute the node's areaWidth, i.e. the total width of its children including margins
         let len = cur.data.expand === false ? 0 : cur._node.children.length
         cur._node.childrenAreaWidth = len
           ? cur._node.children.reduce((h, item) => {
@@ -65,7 +65,7 @@ class OrganizationStructure extends Base {
             (len + 1) * this.getMarginY(layerIndex + 1)
           : 0
 
-        // 如果存在概要，则和概要的高度取最大值
+        // If a summary exists, take the max with the summary's height
         let generalizationNodeWidth = cur._node.checkHasGeneralization()
           ? cur._node._generalizationNodeWidth + this.getMarginY(layerIndex + 1)
           : 0
@@ -79,7 +79,7 @@ class OrganizationStructure extends Base {
     )
   }
 
-  //  遍历节点树计算节点的left
+  //  Traverse the node tree to compute node left
   computedLeftValue() {
     walk(
       this.root,
@@ -87,7 +87,7 @@ class OrganizationStructure extends Base {
       (node, parent, isRoot, layerIndex) => {
         if (node.getData('expand') && node.children && node.children.length) {
           let marginX = this.getMarginY(layerIndex + 1)
-          // 第一个子节点的left值 = 该节点中心的left值 - 子节点的宽度之和的一半
+          // First child's left = this node's center left - half the total width of the children
           let left = node.left + node.width / 2 - node.childrenAreaWidth / 2
           let totalLeft = left + marginX
           node.children.forEach(cur => {
@@ -101,7 +101,7 @@ class OrganizationStructure extends Base {
     )
   }
 
-  //  调整节点left
+  //  Adjust node left
   adjustLeftValue() {
     walk(
       this.root,
@@ -110,7 +110,7 @@ class OrganizationStructure extends Base {
         if (!node.getData('expand')) {
           return
         }
-        // 判断子节点所占的宽度之和是否大于该节点自身，大于则需要调整位置
+        // If the children's total width exceeds the node's own, adjust positions
         let difference =
           node.childrenAreaWidth2 -
           this.getMarginY(layerIndex + 1) * 2 -
@@ -124,36 +124,36 @@ class OrganizationStructure extends Base {
     )
   }
 
-  //  更新兄弟节点的left
+  //  Update siblings' left
   updateBrothers(node, addWidth) {
     if (node.parent) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
-        // 上面的节点往上移
+        // Move the nodes above upward
         if (_index < index) {
           _offset = -addWidth
         } else if (_index > index) {
-          // 下面的节点往下移
+          // Move the nodes below downward
           _offset = addWidth
         }
         item.left += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'left', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothers(node.parent, addWidth)
     }
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style, lineStyle) {
     if (lineStyle === 'curve') {
       this.renderLineCurve(node, lines, style)
@@ -164,7 +164,7 @@ class OrganizationStructure extends Base {
     }
   }
 
-  //  曲线风格连线
+  //  Curved-style lines
   renderLineCurve(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -191,7 +191,7 @@ class OrganizationStructure extends Base {
       let x2 = item.left + item.width / 2
       let y2 = item.top
       let path = ''
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = nodeUseLineStyle
         ? ` L ${item.left},${y2} L ${item.left + item.width},${y2}`
         : ''
@@ -205,7 +205,7 @@ class OrganizationStructure extends Base {
     })
   }
 
-  //  直连风格
+  //  Direct style
   renderLineDirect(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -217,7 +217,7 @@ class OrganizationStructure extends Base {
     node.children.forEach((item, index) => {
       let x2 = item.left + item.width / 2
       let y2 = item.top
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = nodeUseLineStyle
         ? ` L ${item.left},${y2} L ${item.left + item.width},${y2}`
         : ''
@@ -226,7 +226,7 @@ class OrganizationStructure extends Base {
     })
   }
 
-  //  直线风格连线
+  //  Straight-style lines
   renderLineStraight(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -252,7 +252,7 @@ class OrganizationStructure extends Base {
       if (x2 > maxx) {
         maxx = x2
       }
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = this.mindMap.themeConfig.nodeUseLineStyle
         ? ` L ${item.left},${y2} L ${item.left + item.width},${y2}`
         : ''
@@ -261,7 +261,7 @@ class OrganizationStructure extends Base {
     })
     minx = Math.min(x1, minx)
     maxx = Math.max(x1, maxx)
-    // 父节点的竖线
+    // Parent node's vertical line
     let line1 = this.lineDraw.path()
     node.style.line(line1)
     expandBtnSize = len > 0 && !isRoot ? expandBtnSize : 0
@@ -270,7 +270,7 @@ class OrganizationStructure extends Base {
     )
     node._lines.push(line1)
     style && style(line1, node)
-    // 水平线
+    // Horizontal line
     if (len > 0) {
       let lin2 = this.lineDraw.path()
       node.style.line(lin2)
@@ -280,7 +280,7 @@ class OrganizationStructure extends Base {
     }
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize } = node
     let { translateX, translateY } = btn.transform()
@@ -290,7 +290,7 @@ class OrganizationStructure extends Base {
     )
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let {
@@ -314,7 +314,7 @@ class OrganizationStructure extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height, node) {
     rect.size(width, expandBtnSize).x(0).y(height)
   }

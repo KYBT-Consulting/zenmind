@@ -2,20 +2,20 @@ import { CONSTANTS } from '../../../constants/constant'
 import { G, Rect } from '@svgdotjs/svg.js'
 import { createForeignObjectNode } from '../../../utils/index'
 
-// 根据图片放置位置返回图片和文本的间距值
+// Return the image-to-text spacing based on image placement
 function getImgTextMarin(dir, imgWidth, textWidth, imgHeight, textHeight) {
-  // 图片和文字节点的间距
+  // Spacing between image and text nodes
   const { imgTextMargin } = this.mindMap.opt
   if (dir === 'v') {
-    // 垂直
+    // Vertical
     return imgHeight > 0 && textHeight > 0 ? imgTextMargin : 0
   } else {
-    // 水平
+    // Horizontal
     return imgWidth > 0 && textWidth > 0 ? imgTextMargin : 0
   }
 }
 
-// 获取标签内容的大小
+// Get tag content size
 function getTagContentSize(space) {
   let maxTagHeight = 0
   let width = this._tagData.reduce((sum, cur) => {
@@ -29,9 +29,9 @@ function getTagContentSize(space) {
   }
 }
 
-//  计算节点尺寸信息
+//  Compute node size info
 function getNodeRect() {
-  // 自定义节点内容
+  // Custom node content
   if (this.isUseCustomNodeContent()) {
     const rect = this.measureCustomNodeContentSize(this._customNodeContent)
     return {
@@ -44,7 +44,7 @@ function getNodeRect() {
   const tagPlacement = this.getStyle('tagPlacement') || TAG_PLACEMENT.RIGHT
   const tagIsBottom = tagPlacement === TAG_PLACEMENT.BOTTOM
   const imgPlacement = this.getStyle('imgPlacement') || IMG_PLACEMENT.TOP
-  // 宽高
+  // Width and height
   let imgContentWidth = 0
   let imgContentHeight = 0
   let textContentWidth = 0
@@ -52,12 +52,12 @@ function getNodeRect() {
   let tagContentWidth = 0
   let tagContentHeight = 0
   let spaceCount = 0
-  // 存在图片
+  // Has an image
   if (this._imgData) {
     imgContentWidth = this._imgData.width
     imgContentHeight = this._imgData.height
   }
-  // 库前置内容
+  // Library prefix content
   this.mindMap.nodeInnerPrefixList.forEach(item => {
     const itemData = this[`_${item.name}Data`]
     if (itemData) {
@@ -66,13 +66,13 @@ function getNodeRect() {
       spaceCount++
     }
   })
-  // 自定义前置内容
+  // Custom prefix content
   if (this._prefixData) {
     textContentWidth += this._prefixData.width
     textContentHeight = Math.max(textContentHeight, this._prefixData.height)
     spaceCount++
   }
-  // 图标
+  // Icons
   if (this._iconData.length > 0) {
     textContentWidth +=
       this._iconData.reduce((sum, cur) => {
@@ -82,52 +82,52 @@ function getNodeRect() {
       (this._iconData.length - 1) * textContentMargin
     spaceCount++
   }
-  // 文字
+  // Text
   if (this._textData) {
     textContentWidth += this._textData.width
     textContentHeight = Math.max(textContentHeight, this._textData.height)
     spaceCount++
   }
-  // 超链接
+  // Hyperlink
   if (this._hyperlinkData) {
     textContentWidth += this._hyperlinkData.width
     textContentHeight = Math.max(textContentHeight, this._hyperlinkData.height)
     spaceCount++
   }
-  // 标签
+  // Tags
   if (this._tagData.length > 0) {
     const { width: totalTagWidth, height: maxTagHeight } =
       this.getTagContentSize(textContentMargin)
     if (tagIsBottom) {
-      // 文字下方
+      // Below the text
       tagContentWidth = totalTagWidth
       tagContentHeight = maxTagHeight
     } else {
-      // 否则在右侧
+      // Otherwise to the right
       textContentWidth += totalTagWidth
       textContentHeight = Math.max(textContentHeight, maxTagHeight)
       spaceCount++
     }
   }
-  // 备注
+  // Note
   if (this._noteData) {
     textContentWidth += this._noteData.width
     textContentHeight = Math.max(textContentHeight, this._noteData.height)
     spaceCount++
   }
-  // 附件
+  // Attachment
   if (this._attachmentData) {
     textContentWidth += this._attachmentData.width
     textContentHeight = Math.max(textContentHeight, this._attachmentData.height)
     spaceCount++
   }
-  // 自定义后置内容
+  // Custom suffix content
   if (this._postfixData) {
     textContentWidth += this._postfixData.width
     textContentHeight = Math.max(textContentHeight, this._postfixData.height)
     spaceCount++
   }
-  // 库后置内容
+  // Library suffix content
   this.mindMap.nodeInnerPostfixList.forEach(item => {
     const itemData = this[`_${item.name}Data`]
     if (itemData) {
@@ -137,7 +137,7 @@ function getNodeRect() {
     }
   })
   textContentWidth += (spaceCount - 1) * textContentMargin
-  // 文字内容部分的尺寸
+  // Size of the text content part
   if (tagIsBottom && textContentWidth > 0 && tagContentHeight > 0) {
     this._rectInfo.textContentWidthWithoutTag = textContentWidth
     textContentWidth = Math.max(textContentWidth, tagContentWidth)
@@ -146,18 +146,18 @@ function getNodeRect() {
   this._rectInfo.textContentWidth = textContentWidth
   this._rectInfo.textContentHeight = textContentHeight
 
-  // 纯内容宽高
+  // Pure content size
   let _width = 0
   let _height = 0
   if ([IMG_PLACEMENT.TOP, IMG_PLACEMENT.BOTTOM].includes(imgPlacement)) {
-    // 图片在上下
+    // Image above/below
     _width = Math.max(imgContentWidth, textContentWidth)
     _height =
       imgContentHeight +
       textContentHeight +
       this.getImgTextMarin('v', 0, 0, imgContentHeight, textContentHeight)
   } else {
-    // 图片在左右
+    // Image left/right
     _width =
       imgContentWidth +
       textContentWidth +
@@ -165,12 +165,12 @@ function getNodeRect() {
     _height = Math.max(imgContentHeight, textContentHeight)
   }
   const { paddingX, paddingY } = this.getPaddingVale()
-  // 计算节点形状需要的附加内边距
+  // Compute extra padding needed by the node shape
   const { paddingX: shapePaddingX, paddingY: shapePaddingY } =
     this.shapeInstance.getShapePadding(_width, _height, paddingX, paddingY)
   this.shapePadding.paddingX = shapePaddingX
   this.shapePadding.paddingY = shapePaddingY
-  // 边框宽度，因为边框是以中线向两端发散，所以边框会超出节点
+  // Border width; the border extends both ways from its center line, so it overflows the node
   const borderWidth = this.getBorderWidth()
   return {
     width: _width + paddingX * 2 + shapePaddingX * 2 + borderWidth,
@@ -178,10 +178,10 @@ function getNodeRect() {
   }
 }
 
-//  定位节点内容
+//  Position node content
 function layout() {
   if (!this.group) return
-  // 清除之前的内容
+  // Clear previous content
   this.group.clear()
   const {
     hoverRectPadding,
@@ -189,8 +189,8 @@ function layout() {
     textContentMargin,
     addCustomContentToNode
   } = this.mindMap.opt
-  // 避免编辑过程中展开收起按钮闪烁的问题
-  // 暂时去掉，带来的问题太多
+  // Avoid the expand/collapse button flickering while editing
+  // Removed for now; it caused too many problems
   // if (
   //   openRealtimeRenderOnNodeTextEdit &&
   //   this._expandBtn &&
@@ -203,21 +203,21 @@ function layout() {
   const halfBorderWidth = this.getBorderWidth() / 2
   paddingX += this.shapePadding.paddingX + halfBorderWidth
   paddingY += this.shapePadding.paddingY + halfBorderWidth
-  // 节点形状
+  // Node shape
   this.shapeNode = this.shapeInstance.createShape()
   this.shapeNode.addClass('smm-node-shape')
   this.shapeNode.translate(halfBorderWidth, halfBorderWidth)
   this.style.shape(this.shapeNode)
   this.group.add(this.shapeNode)
-  // 渲染一个隐藏的矩形区域，用来触发展开收起按钮的显示
+  // Render a hidden rectangle used to trigger showing the expand/collapse button
   this.renderExpandBtnPlaceholderRect()
-  // 创建协同头像节点
+  // Create collaboration avatar node
   if (this.createUserListNode) this.createUserListNode()
-  // 概要节点添加一个带所属节点id的类名
+  // Add a class name with the owning node id to the summary node
   if (this.isGeneralization && this.generalizationBelongNode) {
     this.group.addClass('generalization_' + this.generalizationBelongNode.uid)
   }
-  // 激活hover和激活边框
+  // Hover and active borders
   const addHoverNode = () => {
     this.hoverNode = new Rect()
       .size(width + hoverRectPadding * 2, height + hoverRectPadding * 2)
@@ -227,7 +227,7 @@ function layout() {
     this.style.hoverNode(this.hoverNode, width, height)
     this.group.add(this.hoverNode)
   }
-  // 如果存在自定义节点内容，那么使用自定义节点内容
+  // Use custom node content if present
   if (this.isUseCustomNodeContent()) {
     const foreignObject = createForeignObjectNode({
       el: this._customNodeContent,
@@ -245,7 +245,7 @@ function layout() {
   let { textContentWidth, textContentHeight, textContentWidthWithoutTag } =
     this._rectInfo
   const textContentHeightWithTag = textContentHeight
-  // 如果存在显示在文本下方的标签，那么非标签内容的整体高度需要减去标签高度
+  // If tags are shown below the text, subtract the tag height from the height of the non-tag content
   let totalTagWidth = 0
   let maxTagHeight = 0
   const hasTagContent = this._tagData && this._tagData.length > 0
@@ -257,7 +257,7 @@ function layout() {
       textContentHeight -= maxTagHeight + textContentMargin
     }
   }
-  // 图片节点
+  // Image node
   let imgWidth = 0
   let imgHeight = 0
   if (this._imgData) {
@@ -281,7 +281,7 @@ function layout() {
         break
     }
   }
-  // 内容节点
+  // Content node
   let textContentNested = new G()
   let textContentOffsetX = 0
   if (hasTagContent && tagIsBottom) {
@@ -290,7 +290,7 @@ function layout() {
         ? (textContentWidth - textContentWidthWithoutTag) / 2
         : 0
   }
-  // 库前置内容
+  // Library prefix content
   this.mindMap.nodeInnerPrefixList.forEach(item => {
     const itemData = this[`_${item.name}Data`]
     if (itemData) {
@@ -301,7 +301,7 @@ function layout() {
       textContentOffsetX += itemData.width + textContentMargin
     }
   })
-  // 自定义前置内容
+  // Custom prefix content
   if (this._prefixData) {
     const foreignObject = createForeignObjectNode({
       el: this._prefixData.el,
@@ -328,16 +328,16 @@ function layout() {
     textContentNested.add(iconNested)
     textContentOffsetX += iconLeft
   }
-  // 文字
+  // Text
   if (this._textData) {
     const oldX = this._textData.node.attr('data-offsetx') || 0
     this._textData.node.attr('data-offsetx', textContentOffsetX)
-    // 修复safari浏览器节点存在图标时文字位置不正确的问题
+    // Fix incorrect text position in Safari when the node has icons
     ;(this._textData.nodeContent || this._textData.node)
-      .x(-oldX) // 修复非富文本模式下同时存在图标和换行的文本时，被收起和展开时图标与文字距离会逐渐拉大的问题
+      .x(-oldX) // Fix the icon-to-text gap growing on each collapse/expand in non-rich-text mode when icons and multi-line text coexist
       .x(textContentOffsetX)
       .y((textContentHeight - this._textData.height) / 2)
-    // 如果开启了文本编辑实时渲染，需要判断当前渲染的节点是否是正在编辑的节点，是的话将透明度设置为0不显示
+    // With live text edit rendering on, check whether this node is being edited; if so set its opacity to 0 to hide it
     if (openRealtimeRenderOnNodeTextEdit) {
       this._textData.node.opacity(
         this.mindMap.renderer.textEdit.getCurrentEditNode() === this ? 0 : 1
@@ -346,7 +346,7 @@ function layout() {
     textContentNested.add(this._textData.node)
     textContentOffsetX += this._textData.width + textContentMargin
   }
-  // 超链接
+  // Hyperlink
   if (this._hyperlinkData) {
     this._hyperlinkData.node
       .x(textContentOffsetX)
@@ -354,11 +354,11 @@ function layout() {
     textContentNested.add(this._hyperlinkData.node)
     textContentOffsetX += this._hyperlinkData.width + textContentMargin
   }
-  // 标签
+  // Tags
   let tagNested = new G()
   if (hasTagContent) {
     if (tagIsBottom) {
-      // 标签显示在文字下方
+      // Tags shown below the text
       let tagLeft = 0
       this._tagData.forEach(item => {
         item.node.x(tagLeft).y((maxTagHeight - item.height) / 2)
@@ -370,7 +370,7 @@ function layout() {
         .y(textContentHeightWithTag - maxTagHeight)
       textContentNested.add(tagNested)
     } else {
-      // 标签显示在文字右侧
+      // Tags shown to the right of the text
       let tagLeft = 0
       this._tagData.forEach(item => {
         item.node
@@ -383,7 +383,7 @@ function layout() {
       textContentOffsetX += tagLeft
     }
   }
-  // 备注
+  // Note
   if (this._noteData) {
     this._noteData.node
       .x(textContentOffsetX)
@@ -391,7 +391,7 @@ function layout() {
     textContentNested.add(this._noteData.node)
     textContentOffsetX += this._noteData.width + textContentMargin
   }
-  // 附件
+  // Attachment
   if (this._attachmentData) {
     this._attachmentData.node
       .x(textContentOffsetX)
@@ -399,7 +399,7 @@ function layout() {
     textContentNested.add(this._attachmentData.node)
     textContentOffsetX += this._attachmentData.width + textContentMargin
   }
-  // 自定义后置内容
+  // Custom suffix content
   if (this._postfixData) {
     const foreignObject = createForeignObjectNode({
       el: this._postfixData.el,
@@ -412,7 +412,7 @@ function layout() {
     textContentNested.add(foreignObject)
     textContentOffsetX += this._postfixData.width + textContentMargin
   }
-  // 库后置内容
+  // Library suffix content
   this.mindMap.nodeInnerPostfixList.forEach(item => {
     const itemData = this[`_${item.name}Data`]
     if (itemData) {
@@ -424,7 +424,7 @@ function layout() {
     }
   })
   this.group.add(textContentNested)
-  // 文字内容整体
+  // Whole text content
   const { width: bboxWidth, height: bboxHeight } = textContentNested.bbox()
   let translateX = 0
   let translateY = 0
@@ -432,9 +432,9 @@ function layout() {
     case IMG_PLACEMENT.TOP:
       translateX = width / 2 - bboxWidth / 2
       translateY =
-        paddingY + // 内边距
-        imgHeight + // 图片高度
-        this.getImgTextMarin('v', 0, 0, imgHeight, textContentHeightWithTag) // 和图片的间距
+        paddingY + // Padding
+        imgHeight + // Image height
+        this.getImgTextMarin('v', 0, 0, imgHeight, textContentHeightWithTag) // Spacing from the image
       break
     case IMG_PLACEMENT.BOTTOM:
       translateX = width / 2 - bboxWidth / 2

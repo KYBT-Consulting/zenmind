@@ -1,79 +1,79 @@
-//  默认主题
+//  Default theme
 export default {
-  // 节点内边距
+  // Node padding
   paddingX: 15,
   paddingY: 5,
-  // 图片显示的最大宽度
+  // Maximum image display width
   imgMaxWidth: 200,
-  // 图片显示的最大高度
+  // Maximum image display height
   imgMaxHeight: 100,
-  // icon的大小
+  // Icon size
   iconSize: 20,
-  // 连线的粗细
+  // Line width
   lineWidth: 1,
-  // 连线的颜色
+  // Line color
   lineColor: '#549688',
-  // 连线样式
+  // Line dash style
   lineDasharray: 'none',
-  // 连线是否开启流动效果，仅在虚线时有效（需要注册LineFlow插件）
+  // Whether lines have a flowing effect; dashed lines only (requires the LineFlow plugin)
   lineFlow: false,
-  // 流动效果一个周期的时间，单位：s
+  // Duration of one flow cycle, unit: s
   lineFlowDuration: 1,
-  // 流动方向是否是从父节点到子节点
+  // Whether flow goes from parent to child
   lineFlowForward: true,
-  // 连线风格
-  lineStyle: 'straight', // 曲线（curve）【仅支持logicalStructure、mindMap、verticalTimeline三种结构】、直线（straight）、直连（direct）【仅支持logicalStructure、mindMap、organizationStructure、verticalTimeline四种结构】
-  // 曲线连接时，根节点和其他节点的连接线样式保持统一，默认根节点为 ( 型，其他节点为 { 型，设为true后，都为 { 型。仅支持logicalStructure、mindMap两种结构
+  // Line style
+  lineStyle: 'straight', // curve [logicalStructure, mindMap and verticalTimeline only], straight, direct [logicalStructure, mindMap, organizationStructure and verticalTimeline only]
+  // For curved lines, keep root and other node line styles consistent. By default the root uses a ( shape and other nodes a { shape; when true, all use {. logicalStructure and mindMap only
   rootLineKeepSameInCurve: true,
-  // 曲线连接时，根节点和其他节点的连线起始位置保持统一，默认根节点的连线起始位置在节点中心，其他节点在节点右侧（或左侧），如果该配置设为true，那么根节点的连线起始位置也会在节点右侧（或左侧）
+  // For curved lines, keep the line start position consistent between root and other nodes. By default root lines start at the node center and others at the node's right (or left) side; when true, root lines also start at the right (or left) side
   rootLineStartPositionKeepSameInCurve: false,
-  // 直线连接(straight)时，连线的圆角大小，设置为0代表没有圆角，仅支持logicalStructure、mindMap、verticalTimeline三种结构
+  // Corner radius for straight lines; 0 means no rounding. logicalStructure, mindMap and verticalTimeline only
   lineRadius: 5,
-  // 连线是否显示标记，目前只支持箭头
+  // Whether lines show a marker; only arrows are supported currently
   showLineMarker: false,
-  // 概要连线的粗细
+  // Summary line width
   generalizationLineWidth: 1,
-  // 概要连线的颜色
+  // Summary line color
   generalizationLineColor: '#549688',
-  // 概要曲线距节点的距离
+  // Distance of the summary curve from the node
   generalizationLineMargin: 0,
-  // 概要节点距节点的距离
+  // Distance of the summary node from the node
   generalizationNodeMargin: 20,
-  // 关联线默认状态的粗细
+  // Associative line width (default state)
   associativeLineWidth: 2,
-  // 关联线默认状态的颜色
+  // Associative line color (default state)
   associativeLineColor: 'rgb(51, 51, 51)',
-  // 关联线激活状态的粗细
+  // Associative line width (active state)
   associativeLineActiveWidth: 8,
-  // 关联线激活状态的颜色
+  // Associative line color (active state)
   associativeLineActiveColor: 'rgba(2, 167, 240, 1)',
-  // 关联线样式
+  // Associative line dash style
   associativeLineDasharray: '6,4',
-  // 关联线文字颜色
+  // Associative line text color
   associativeLineTextColor: 'rgb(51, 51, 51)',
-  // 关联线文字大小
+  // Associative line text size
   associativeLineTextFontSize: 14,
-  // 关联线文字行高
+  // Associative line text line height
   associativeLineTextLineHeight: 1.2,
-  // 关联线文字字体
-  associativeLineTextFontFamily: '微软雅黑, Microsoft YaHei',
-  // 背景颜色
+  // Associative line text font family
+  associativeLineTextFontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
+  // Background color
   backgroundColor: '#fafafa',
-  // 背景图片
+  // Background image
   backgroundImage: 'none',
-  // 背景重复
+  // Background repeat
   backgroundRepeat: 'no-repeat',
-  // 设置背景图像的起始位置
+  // Starting position of the background image
   backgroundPosition: 'center center',
-  // 设置背景图片大小
+  // Background image size
   backgroundSize: 'cover',
-  // 节点使用只有底边横线的样式，仅支持logicalStructure、mindMap、catalogOrganization、organizationStructure四种结构
+  // Nodes use an underline-only style; logicalStructure, mindMap, catalogOrganization and organizationStructure only
   nodeUseLineStyle: false,
-  // 根节点样式
+  // Root node style
   root: {
     shape: 'rectangle',
     fillColor: '#549688',
-    fontFamily: '微软雅黑, Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
@@ -88,19 +88,19 @@ export default {
     endColor: '#fff',
     startDir: [0, 0],
     endDir: [1, 0],
-    // 连线标记的位置，start（头部）、end（尾部），该配置在showLineMarker配置为true时生效
+    // Line marker position: start or end; applies when showLineMarker is true
     lineMarkerDir: 'end',
-    // 节点鼠标hover和激活时显示的矩形边框的颜色，主题里不设置，默认会取hoverRectColor实例化选项的值
+    // Color of the rectangle shown on node hover and when active; if not set in the theme, the hoverRectColor instance option is used
     hoverRectColor: '',
-    // 点鼠标hover和激活时显示的矩形边框的圆角大小
+    // Corner radius of the rectangle shown on node hover and when active
     hoverRectRadius: 5,
-    // 文本对齐
-    textAlign: 'left',// right、center、justify、left
-    // 图片放置位置，相对于整个文本内容
-    imgPlacement: 'top', // left、right、bottom、top
-    // 标签放置位置
-    tagPlacement: 'right' // right（文字右侧）、bottom（文本内容下方）
-    // 下列样式也支持给节点设置，用于覆盖最外层的设置
+    // Text alignment
+    textAlign: 'left',// right, center, justify, left
+    // Image placement, relative to the whole text content
+    imgPlacement: 'top', // left, right, bottom, top
+    // Tag placement
+    tagPlacement: 'right' // right (right of the text), bottom (below the text content)
+    // The following styles can also be set on nodes to override the top-level settings
     // paddingX,
     // paddingY,
     // lineWidth,
@@ -109,15 +109,15 @@ export default {
     // lineFlow,
     // lineFlowDuration,
     // lineFlowForward
-    // 关联线的所有样式
+    // All associative line styles
   },
-  // 二级节点样式
+  // Second-level node style
   second: {
     shape: 'rectangle',
     marginX: 100,
     marginY: 40,
     fillColor: '#fff',
-    fontFamily: '微软雅黑, Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#565656',
     fontSize: 16,
     fontWeight: 'normal',
@@ -139,13 +139,13 @@ export default {
     imgPlacement: 'top',
     tagPlacement: 'right'
   },
-  // 三级及以下节点样式
+  // Third-level and deeper node style
   node: {
     shape: 'rectangle',
     marginX: 50,
     marginY: 0,
     fillColor: 'transparent',
-    fontFamily: '微软雅黑, Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#6a6d6c',
     fontSize: 14,
     fontWeight: 'normal',
@@ -167,13 +167,13 @@ export default {
     imgPlacement: 'top',
     tagPlacement: 'right'
   },
-  // 概要节点样式
+  // Summary node style
   generalization: {
     shape: 'rectangle',
     marginX: 100,
     marginY: 40,
     fillColor: '#fff',
-    fontFamily: '微软雅黑, Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#565656',
     fontSize: 16,
     fontWeight: 'normal',
@@ -196,7 +196,7 @@ export default {
   }
 }
 
-// 检测主题配置是否是节点大小无关的
+// Check whether theme config is unrelated to node size
 const nodeSizeIndependenceList = [
   'lineWidth',
   'lineColor',
@@ -242,7 +242,7 @@ export const checkIsNodeSizeIndependenceConfig = config => {
   return true
 }
 
-// 连线的样式
+// Line style
 export const lineStyleProps = [
   'lineColor',
   'lineDasharray',

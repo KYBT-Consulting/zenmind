@@ -52,7 +52,7 @@ export default {
     },
     computedLeftTopValue({ layerIndex, node, ctx }) {
       if (layerIndex >= 1 && node.children) {
-        // 遍历三级及以下节点的子节点
+        // Traverse the children of third-level and deeper nodes
         let marginY = ctx.getMarginY(layerIndex + 1)
         let startLeft = node.left + node.width * ctx.childIndent
         let totalTop =
@@ -71,10 +71,10 @@ export default {
       }
     },
     adjustLeftTopValueBefore({ node, parent, ctx, layerIndex }) {
-      // 调整top
+      // Adjust top
       let len = node.children.length
       let marginY = ctx.getMarginY(layerIndex + 1)
-      // 调整三级及以下节点的top
+      // Adjust top of third-level and deeper nodes
       if (parent && !parent.isRoot && len > 0) {
         let totalHeight = node.children.reduce((h, item) => {
           return (
@@ -88,26 +88,26 @@ export default {
       }
     },
     adjustLeftTopValueAfter({ parent, node, ctx }) {
-      // 将二级节点的子节点移到上方
+      // Move second-level nodes' children upward
       if (parent && parent.isRoot) {
-        // 遍历二级节点的子节点
+        // Traverse the children of second-level nodes
         let marginY = ctx.getMarginY(node.layerIndex + 1)
         let totalHeight = node.expandBtnSize + marginY
         node.children.forEach(item => {
-          // 调整top
+          // Adjust top
           let nodeTotalHeight = ctx.getNodeAreaHeight(item)
           let _top = item.top
           let _left = item.left
           item.top =
             node.top - (item.top - node.top) - nodeTotalHeight + node.height
-          // 调整left
+          // Adjust left
           item.left =
             node.left +
             node.width * ctx.indent +
             (nodeTotalHeight + totalHeight) /
               Math.tan(degToRad(ctx.mindMap.opt.fishboneDeg))
           totalHeight += nodeTotalHeight
-          // 同步更新后代节点
+          // Update descendants too
           ctx.updateChildrenPro(item.children, {
             top: item.top - _top,
             left: item.left - _left
@@ -156,7 +156,7 @@ export default {
     computedLeftTopValue({ layerIndex, node, ctx }) {
       let marginY = ctx.getMarginY(layerIndex + 1)
       if (layerIndex === 1 && node.children) {
-        // 遍历二级节点的子节点
+        // Traverse the children of second-level nodes
         let startLeft = node.left + node.width * ctx.childIndent
         let totalTop =
           node.top +
@@ -176,7 +176,7 @@ export default {
         })
       }
       if (layerIndex > 1 && node.children) {
-        // 遍历三级及以下节点的子节点
+        // Traverse the children of third-level and deeper nodes
         let startLeft = node.left + node.width * ctx.childIndent
         let totalTop =
           node.top -
@@ -193,7 +193,7 @@ export default {
       }
     },
     adjustLeftTopValueBefore({ node, ctx, layerIndex }) {
-      // 调整top
+      // Adjust top
       let marginY = ctx.getMarginY(layerIndex + 1)
       let len = node.children.length
       if (layerIndex > 2 && len > 0) {
@@ -209,14 +209,14 @@ export default {
       }
     },
     adjustLeftTopValueAfter({ parent, node, ctx }) {
-      // 将二级节点的子节点移到上方
+      // Move second-level nodes' children upward
       if (parent && parent.isRoot) {
-        // 遍历二级节点的子节点
+        // Traverse the children of second-level nodes
         let marginY = ctx.getMarginY(node.layerIndex + 1)
         let totalHeight = 0
         let totalHeight2 = node.expandBtnSize
         node.children.forEach(item => {
-          // 调整top
+          // Adjust top
           let hasChildren = ctx.getNodeActChildrenLength(item) > 0
           let nodeTotalHeight = ctx.getNodeAreaHeight(item)
           let offset = hasChildren
@@ -228,7 +228,7 @@ export default {
           let _top = totalHeight + offset
           let _left = item.left
           item.top += _top
-          // 调整left
+          // Adjust left
           item.left =
             node.left +
             node.width * ctx.indent +
@@ -236,7 +236,7 @@ export default {
               Math.tan(degToRad(ctx.mindMap.opt.fishboneDeg))
           totalHeight += offset
           totalHeight2 += nodeTotalHeight
-          // 同步更新后代节点
+          // Update descendants too
           ctx.updateChildrenPro(item.children, {
             top: _top,
             left: item.left - _left

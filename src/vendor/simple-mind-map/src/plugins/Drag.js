@@ -9,9 +9,9 @@ import Base from '../layouts/Base'
 import { CONSTANTS } from '../constants/constant'
 import AutoMove from '../utils/AutoMove'
 
-// 节点拖动插件
+// Node drag plugin
 class Drag extends Base {
-  //  构造函数
+  //  Constructor
   constructor({ mindMap }) {
     super(mindMap.renderer)
     this.mindMap = mindMap
@@ -20,48 +20,48 @@ class Drag extends Base {
     this.bindEvent()
   }
 
-  //  复位
+  //  Reset
   reset() {
-    // 是否正在拖拽中
+    // Whether it is being dragged
     this.isDragging = false
-    // 鼠标按下的节点
+    // Node where the mouse was pressed
     this.mousedownNode = null
-    // 被拖拽中的节点列表
+    // Nodes being dragged
     this.beingDragNodeList = []
-    // 当前画布节点列表
+    // Current canvas nodes
     this.nodeList = []
-    // 当前重叠节点
+    // Current overlapping node
     this.overlapNode = null
-    // 当前上一个同级节点
+    // Current previous sibling
     this.prevNode = null
-    // 当前下一个同级节点
+    // Current next sibling
     this.nextNode = null
-    // 画布的变换数据
+    // Canvas transform data
     this.drawTransform = null
-    // 克隆节点
+    // Clone node
     this.clone = null
-    // 同级位置占位符
+    // Sibling position placeholder
     this.placeholder = null
     this.placeholderWidth = 50
     this.placeholderHeight = 10
     this.placeHolderLine = null
     this.placeHolderExtraLines = []
-    // 鼠标按下位置和节点左上角的偏移量
+    // Offset between the mousedown point and the node's top-left corner
     this.offsetX = 0
     this.offsetY = 0
-    // 当前鼠标是否按下
+    // Whether the mouse is currently down
     this.isMousedown = false
-    // 拖拽的鼠标位置变量
+    // Mouse position during drag
     this.mouseDownX = 0
     this.mouseDownY = 0
     this.mouseMoveX = 0
     this.mouseMoveY = 0
-    // 鼠标移动的距离距鼠标按下的位置距离多少以上才认为是拖动事件
+    // Minimum distance the mouse must move from the mousedown point to count as a drag
     this.checkDragOffset = 10
     this.minOffset = 10
   }
 
-  //  绑定事件
+  //  Bind events
   bindEvent() {
     this.onNodeMousedown = this.onNodeMousedown.bind(this)
     this.onMousemove = this.onMousemove.bind(this)
@@ -74,7 +74,7 @@ class Drag extends Base {
     this.mindMap.on('mouseup', this.onMouseup)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('node_mousedown', this.onNodeMousedown)
     this.mindMap.off('mousemove', this.onMousemove)
@@ -82,9 +82,9 @@ class Drag extends Base {
     this.mindMap.off('mouseup', this.onMouseup)
   }
 
-  // 节点鼠标按下事件
+  // Node mousedown event
   onNodeMousedown(node, e) {
-    // 只读模式、不是鼠标左键按下、按下的是概要节点或根节点直接返回
+    // Return in read-only mode, for non-left buttons, or when pressing a summary or root node
     if (
       this.mindMap.opt.readonly ||
       e.which !== 1 ||
@@ -94,15 +94,15 @@ class Drag extends Base {
       return
     }
     this.isMousedown = true
-    // 记录鼠标按下时的节点
+    // Record the node at mousedown
     this.mousedownNode = node
-    // 记录鼠标按下的坐标
+    // Record the mousedown coordinates
     const { x, y } = this.mindMap.toPos(e.clientX, e.clientY)
     this.mouseDownX = x
     this.mouseDownY = y
   }
 
-  // 鼠标移动事件
+  // Mousemove event
   onMousemove(e) {
     if (this.mindMap.opt.readonly || !this.isMousedown) {
       return
@@ -111,7 +111,7 @@ class Drag extends Base {
     const { x, y } = this.mindMap.toPos(e.clientX, e.clientY)
     this.mouseMoveX = x
     this.mouseMoveY = y
-    // 还没开始移动时鼠标位移过小不认为是拖拽
+    // Before moving starts, too small a movement isn't a drag
     if (
       !this.isDragging &&
       Math.abs(x - this.mouseDownX) <= this.checkDragOffset &&
@@ -124,19 +124,19 @@ class Drag extends Base {
     this.onMove(x, y, e)
   }
 
-  //  鼠标松开事件
+  //  Mouseup event
   async onMouseup(e) {
     if (!this.isMousedown) {
       return
     }
     const { autoMoveWhenMouseInEdgeOnDrag, enableFreeDrag, beforeDragEnd } =
       this.mindMap.opt
-    // 停止自动移动
+    // Stop auto-moving
     if (autoMoveWhenMouseInEdgeOnDrag && this.mindMap.select) {
       this.autoMove.clearAutoMoveTimer()
     }
     this.isMousedown = false
-    // 恢复被拖拽节点的临时设置
+    // Restore temporary settings on dragged nodes
     this.beingDragNodeList.forEach(node => {
       node.setOpacity(1)
       node.showChildren()
@@ -158,7 +158,7 @@ class Drag extends Base {
         return
       }
     }
-    // 存在重叠子节点，则移动作为其子节点
+    // If there is an overlapping node, move in as its child
     if (this.overlapNode) {
       this.removeNodeActive(this.overlapNode)
       this.mindMap.execCommand(
@@ -167,7 +167,7 @@ class Drag extends Base {
         this.overlapNode
       )
     } else if (this.prevNode) {
-      // 存在前一个相邻节点，作为其下一个兄弟节点
+      // If there is a previous adjacent node, become its next sibling
       this.removeNodeActive(this.prevNode)
       this.mindMap.execCommand(
         'INSERT_AFTER',
@@ -175,7 +175,7 @@ class Drag extends Base {
         this.prevNode
       )
     } else if (this.nextNode) {
-      // 存在下一个相邻节点，作为其前一个兄弟节点
+      // If there is a next adjacent node, become its previous sibling
       this.removeNodeActive(this.nextNode)
       this.mindMap.execCommand(
         'INSERT_BEFORE',
@@ -187,7 +187,7 @@ class Drag extends Base {
       (enableFreeDrag || (this.mousedownNode && this.mousedownNode.getData('isFloating'))) &&
       this.beingDragNodeList.length >= 1
     ) {
-      // 如果开启了自由拖拽或拖拽的是浮动节点，那么设置自定义位置
+      // If free dragging is on or a floating node is dragged, set a custom position
       let { x, y } = this.mindMap.toPos(
         e.clientX - this.offsetX,
         e.clientY - this.offsetY
@@ -223,19 +223,19 @@ class Drag extends Base {
     this.reset()
   }
 
-  // 移除节点的激活状态
+  // Remove node active state
   removeNodeActive(node) {
     if (node.getData('isActive')) {
       this.mindMap.execCommand('SET_NODE_ACTIVE', node, false)
     }
   }
 
-  //  拖动中
+  //  Dragging
   onMove(x, y, e) {
     if (!this.isMousedown || !this.isDragging) {
       return
     }
-    // 更新克隆节点的位置
+    // Update the clone node position
     let { scaleX, scaleY, translateX, translateY } = this.drawTransform
     let cloneNodeLeft = x - this.offsetX
     let cloneNodeTop = y - this.offsetY
@@ -243,61 +243,61 @@ class Drag extends Base {
     y = (cloneNodeTop - translateY) / scaleY
     let t = this.clone.transform()
     this.clone.translate(x - t.translateX, y - t.translateY)
-    // 检测新位置
+    // Detect the new position
     this.checkOverlapNode()
-    // 边缘自动移动画布
+    // Auto-move the canvas at the edges
     this.drawTransform = this.mindMap.draw.transform()
     this.autoMove.clearAutoMoveTimer()
     this.autoMove.onMove(e.clientX, e.clientY)
   }
 
-  // 开始拖拽时初始化一些数据
+  // Initialize data when dragging starts
   async handleStartMove() {
     if (!this.isDragging) {
-      // 鼠标按下的节点
+      // Node where the mouse was pressed
       let node = this.mousedownNode
-      // 计算鼠标按下的位置距离节点左上角的距离
+      // Compute the distance from the mousedown point to the node's top-left corner
       this.drawTransform = this.mindMap.draw.transform()
       let { scaleX, scaleY, translateX, translateY } = this.drawTransform
       this.offsetX = this.mouseDownX - (node.left * scaleX + translateX)
       this.offsetY = this.mouseDownY - (node.top * scaleY + translateY)
-      // 如果鼠标按下的节点是激活节点，那么保存当前所有激活的节点
+      // If the pressed node is active, save all currently active nodes
       if (node.getData('isActive')) {
-        // 找出这些激活节点中的最顶层节点
-        // 并按索引从小到大排序
+        // Find the top-most nodes among them
+        // And sort by index ascending
         this.beingDragNodeList = sortNodeList(
           getTopAncestorsFomNodeList(
-            // 过滤掉根节点和概要节点
+            // Filter out root and summary nodes
             this.mindMap.renderer.activeNodeList.filter(item => {
               return !item.isRoot && !item.isGeneralization
             })
           )
         )
       } else {
-        // 否则只拖拽按下的节点
+        // Otherwise drag only the pressed node
         this.beingDragNodeList = [node]
       }
-      // 拦截拖拽
+      // Intercept the drag
       const { beforeDragStart } = this.mindMap.opt
       if (typeof beforeDragStart === 'function') {
         const stop = await beforeDragStart([...this.beingDragNodeList])
         if (stop) return
       }
-      // 将节点树转为节点数组
+      // Convert the node tree to an array
       this.nodeTreeToList()
-      // 创建克隆节点
+      // Create clone node
       this.createCloneNode()
-      // 清除当前所有激活的节点
+      // Clear all active nodes
       this.mindMap.execCommand('CLEAR_ACTIVE_NODE')
       this.isDragging = true
     }
   }
 
-  // 节点由树转换成数组，从子节点到根节点
+  // Convert nodes from tree to array, children before root
   nodeTreeToList() {
     const list = []
     bfsWalk(this.mindMap.renderer.root, node => {
-      // 过滤掉当前被拖拽的节点
+      // Filter out the nodes being dragged
       if (this.checkIsInBeingDragNodeList(node)) {
         return
       }
@@ -311,7 +311,7 @@ class Drag extends Base {
     }, [])
   }
 
-  //  创建克隆节点
+  //  Create clone node
   createCloneNode() {
     if (!this.clone) {
       const {
@@ -328,7 +328,7 @@ class Drag extends Base {
       } = dragMultiNodeRectConfig
       const node = this.beingDragNodeList[0]
       const lineColor = node.style.merge('lineColor', true)
-      // 如果当前被拖拽的节点数量大于1，那么创建一个矩形示意
+      // If more than one node is dragged, create an indicator rectangle
       if (this.beingDragNodeList.length > 1) {
         this.clone = this.mindMap.otherDraw
           .rect()
@@ -340,9 +340,9 @@ class Drag extends Base {
         this.offsetX = rectWidth / 2
         this.offsetY = rectHeight / 2
       } else {
-        // 否则克隆当前的节点
+        // Otherwise clone the current node
         this.clone = node.group.clone()
-        // 删除展开收起按钮元素
+        // Remove the expand/collapse button element
         const expandEl = this.clone.findOne('.smm-expand-btn')
         if (expandEl) {
           expandEl.remove()
@@ -354,7 +354,7 @@ class Drag extends Base {
       }
       this.clone.opacity(dragOpacityConfig.cloneNodeOpacity)
       this.clone.css('z-index', 99999)
-      // 同级位置提示元素
+      // Sibling position indicator element
       this.placeholder = this.mindMap.otherDraw
         .rect()
         .fill({
@@ -368,19 +368,19 @@ class Drag extends Base {
           width: dragPlaceholderLineConfig.width
         })
         .fill({ color: 'none' })
-      // 当前被拖拽的节点的临时设置
+      // Temporary settings on dragged nodes
       this.beingDragNodeList.forEach(node => {
-        // 降低透明度
+        // Lower opacity
         node.setOpacity(dragOpacityConfig.beingDragNodeOpacity)
-        // 隐藏连线及下级节点
+        // Hide lines and descendant nodes
         node.hideChildren()
-        // 设置拖拽状态
+        // Set drag state
         node.startDrag()
       })
     }
   }
 
-  //  移除克隆节点
+  //  Remove clone node
   removeCloneNode() {
     if (!this.clone) {
       return
@@ -391,7 +391,7 @@ class Drag extends Base {
     this.removeExtraLines()
   }
 
-  // 移除额外创建的连线
+  // Remove extra lines created
   removeExtraLines() {
     this.placeHolderExtraLines.forEach(item => {
       item.remove()
@@ -399,7 +399,7 @@ class Drag extends Base {
     this.placeHolderExtraLines = []
   }
 
-  //  检测重叠节点
+  //  Detect overlapping node
   checkOverlapNode() {
     if (!this.drawTransform || !this.placeholder) {
       return
@@ -468,13 +468,13 @@ class Drag extends Base {
           this.handleLogicalStructure(node)
       }
     })
-    // 重叠节点，也就是添加为子节点
+    // Overlapping node, i.e. add as a child
     if (this.overlapNode) {
       this.handleOverlapNode()
     }
   }
 
-  // 处理作为子节点的情况
+  // Handle becoming a child
   handleOverlapNode() {
     const {
       LOGICAL_STRUCTURE,
@@ -504,7 +504,7 @@ class Drag extends Base {
     let y = ''
     let rotate = false
     let notRenderPlaceholder = false
-    // 目标节点存在子节点，那么基于最后一个子节点定位
+    // If the target has children, position relative to the last child
     if (children.length > 0) {
       const lastChild = children[children.length - 1]
       const lastNodeRect = this.getNodeRect(lastChild)
@@ -625,7 +625,7 @@ class Drag extends Base {
         default:
       }
     } else {
-      // 目标节点不存在子节点，那么基于目标节点定位
+      // If the target has no children, position relative to the target
       const nodeRect = this.getNodeRect(this.overlapNode)
       dir = this.getNewChildNodeDir(this.overlapNode)
       switch (this.mindMap.opt.layout) {
@@ -726,7 +726,7 @@ class Drag extends Base {
     }
   }
 
-  // 获取节点的生长方向
+  // Get the node's growth direction
   getNewChildNodeDir(node) {
     const {
       LOGICAL_STRUCTURE,
@@ -761,8 +761,8 @@ class Drag extends Base {
     }
   }
 
-  // 垂直方向比较
-  // isReverse：是否反向
+  // Vertical comparison
+  // isReverse: whether reversed
   handleVerticalCheck(node, checkList, isReverse = false) {
     const { layout } = this.mindMap.opt
     const { LAYOUT, LAYOUT_GROW_DIR } = CONSTANTS
@@ -788,7 +788,7 @@ class Drag extends Base {
     let { prevBrotherOffset, nextBrotherOffset } =
       this.getNodeDistanceToSiblingNode(checkList, node, nodeRect, 'v')
     if (nodeRect.left <= mouseMoveX && nodeRect.right >= mouseMoveX) {
-      // 检测兄弟节点位置
+      // Detect sibling positions
       if (
         !this.overlapNode &&
         !this.prevNode &&
@@ -796,15 +796,15 @@ class Drag extends Base {
         !node.isRoot
       ) {
         let checkIsPrevNode =
-          nextBrotherOffset > 0 // 距离下一个兄弟节点的距离大于0
+          nextBrotherOffset > 0 // The distance to the next sibling is greater than 0
             ? mouseMoveY > nodeRect.bottom &&
-              mouseMoveY <= nodeRect.bottom + nextBrotherOffset // 那么在当前节点外底部判断
+              mouseMoveY <= nodeRect.bottom + nextBrotherOffset // So check outside the bottom of the current node
             : mouseMoveY >= nodeRect.bottom - oneFourthHeight &&
-              mouseMoveY <= nodeRect.bottom // 否则在当前节点内底部1/4区间判断
+              mouseMoveY <= nodeRect.bottom // Otherwise check the bottom quarter inside the current node
         let checkIsNextNode =
-          prevBrotherOffset > 0 // 距离上一个兄弟节点的距离大于0
+          prevBrotherOffset > 0 // The distance to the previous sibling is greater than 0
             ? mouseMoveY < nodeRect.top &&
-              mouseMoveY >= nodeRect.top - prevBrotherOffset // 那么在当前节点外底部判断
+              mouseMoveY >= nodeRect.top - prevBrotherOffset // So check outside the bottom of the current node
             : mouseMoveY >= nodeRect.top &&
               mouseMoveY <= nodeRect.top + oneFourthHeight
 
@@ -840,7 +840,7 @@ class Drag extends Base {
           }
           let y =
             nodeRect.originBottom +
-            nextBrotherOffset / scaleY - //nextBrotherOffset已经是实际间距的一半了
+            nextBrotherOffset / scaleY - //nextBrotherOffset is already half the actual spacing
             this.placeholderHeight / 2
           switch (layout) {
             case FISHBONE:
@@ -898,7 +898,7 @@ class Drag extends Base {
           })
         }
       }
-      // 检测是否重叠
+      // Detect overlap
       this.checkIsOverlap({
         node,
         dir: 'v',
@@ -911,7 +911,7 @@ class Drag extends Base {
     }
   }
 
-  // 水平方向比较
+  // Horizontal comparison
   handleHorizontalCheck(node, checkList) {
     const { layout } = this.mindMap.opt
     const { LAYOUT } = CONSTANTS
@@ -930,7 +930,7 @@ class Drag extends Base {
     let { prevBrotherOffset, nextBrotherOffset } =
       this.getNodeDistanceToSiblingNode(checkList, node, nodeRect, 'h')
     if (nodeRect.top <= mouseMoveY && nodeRect.bottom >= mouseMoveY) {
-      // 检测兄弟节点位置
+      // Detect sibling positions
       if (
         !this.overlapNode &&
         !this.prevNode &&
@@ -938,15 +938,15 @@ class Drag extends Base {
         !node.isRoot
       ) {
         let checkIsPrevNode =
-          nextBrotherOffset > 0 // 距离下一个兄弟节点的距离大于0
+          nextBrotherOffset > 0 // The distance to the next sibling is greater than 0
             ? mouseMoveX < nodeRect.right + nextBrotherOffset &&
-              mouseMoveX >= nodeRect.right // 那么在当前节点外底部判断
+              mouseMoveX >= nodeRect.right // So check outside the bottom of the current node
             : mouseMoveX <= nodeRect.right &&
-              mouseMoveX >= nodeRect.right - oneFourthWidth // 否则在当前节点内底部1/4区间判断
+              mouseMoveX >= nodeRect.right - oneFourthWidth // Otherwise check the bottom quarter inside the current node
         let checkIsNextNode =
-          prevBrotherOffset > 0 // 距离上一个兄弟节点的距离大于0
+          prevBrotherOffset > 0 // The distance to the previous sibling is greater than 0
             ? mouseMoveX > nodeRect.left - prevBrotherOffset &&
-              mouseMoveX <= nodeRect.left // 那么在当前节点外底部判断
+              mouseMoveX <= nodeRect.left // So check outside the bottom of the current node
             : mouseMoveX <= nodeRect.left + oneFourthWidth &&
               mouseMoveX >= nodeRect.left
         const { scaleX } = this.drawTransform
@@ -984,7 +984,7 @@ class Drag extends Base {
           this.setPlaceholderRect({
             x:
               nodeRect.originRight +
-              nextBrotherOffset / scaleX - //nextBrotherOffset已经是实际间距的一半了
+              nextBrotherOffset / scaleX - //nextBrotherOffset is already half the actual spacing
               this.placeholderHeight / 2,
             y,
             rotate: true,
@@ -1008,7 +1008,7 @@ class Drag extends Base {
           })
         }
       }
-      // 检测是否重叠
+      // Detect overlap
       this.checkIsOverlap({
         node,
         dir: 'h',
@@ -1021,7 +1021,7 @@ class Drag extends Base {
     }
   }
 
-  // 获取节点距前一个和后一个节点的距离
+  // Get the node's distance to the previous and next nodes
   getNodeDistanceToSiblingNode(checkList, node, nodeRect, dir) {
     const { TOP, LEFT, BOTTOM, RIGHT } = CONSTANTS.LAYOUT_GROW_DIR
     let { scaleX, scaleY } = this.drawTransform
@@ -1040,19 +1040,19 @@ class Drag extends Base {
         nextBrother = checkList[index + 1]
       }
     }
-    // 和前一个兄弟节点的距离
+    // Distance to the previous sibling
     let prevBrotherOffset = 0
     if (prevBrother) {
       let prevNodeRect = this.getNodeRect(prevBrother)
       prevBrotherOffset = nodeRect[dir1] - prevNodeRect[dir2]
-      // 间距小于10就当它不存在
+      // Treat spacing under 10 as nonexistent
       prevBrotherOffset =
         prevBrotherOffset >= minOffset ? prevBrotherOffset / 2 : 0
     } else {
-      // 没有前一个兄弟节点，那么假设和前一个节点的距离为20
+      // With no previous sibling, assume a distance of 20
       prevBrotherOffset = minOffset
     }
-    // 和后一个兄弟节点的距离
+    // Distance to the next sibling
     let nextBrotherOffset = 0
     if (nextBrother) {
       let nextNodeRect = this.getNodeRect(nextBrother)
@@ -1070,7 +1070,7 @@ class Drag extends Base {
     }
   }
 
-  // 设置提示元素的大小和位置
+  // Set the indicator element's size and position
   setPlaceholderRect({ x, y, dir, rotate, notRenderLine }) {
     let w = this.placeholderWidth
     let h = this.placeholderHeight
@@ -1124,7 +1124,7 @@ class Drag extends Base {
     })
   }
 
-  // 检测是否重叠
+  // Detect overlap
   checkIsOverlap({
     node,
     dir,
@@ -1147,13 +1147,13 @@ class Drag extends Base {
     }
   }
 
-  // 处理逻辑结构图
+  // Handle logical structure
   handleLogicalStructure(node) {
     const checkList = this.commonGetNodeCheckList(node)
     this.handleVerticalCheck(node, checkList)
   }
 
-  // 处理思维导图
+  // Handle mind map
   handleMindMap(node) {
     const checkList = node.parent
       ? node.parent.children.filter(item => {
@@ -1167,13 +1167,13 @@ class Drag extends Base {
     this.handleVerticalCheck(node, checkList)
   }
 
-  // 处理组织结构图
+  // Handle org chart
   handleOrganizationStructure(node) {
     const checkList = this.commonGetNodeCheckList(node)
     this.handleHorizontalCheck(node, checkList)
   }
 
-  // 处理目录组织图
+  // Handle catalog organization
   handleCatalogOrganization(node) {
     const checkList = this.commonGetNodeCheckList(node)
     if (node.layerIndex === 1) {
@@ -1183,7 +1183,7 @@ class Drag extends Base {
     }
   }
 
-  // 处理时间轴
+  // Handle timeline
   handleTimeLine(node) {
     let checkList = this.commonGetNodeCheckList(node)
     if (node.layerIndex === 1) {
@@ -1193,13 +1193,13 @@ class Drag extends Base {
     }
   }
 
-  // 处理时间轴2
+  // Handle timeline 2
   handleTimeLine2(node) {
     let checkList = this.commonGetNodeCheckList(node)
     if (node.layerIndex === 1) {
       this.handleHorizontalCheck(node, checkList)
     } else {
-      // 处于上方的三级节点需要特殊处理，因为节点排列方向反向了
+      // Third-level nodes above need special handling because their order is reversed
       if (node.dir === CONSTANTS.LAYOUT_GROW_DIR.TOP && node.layerIndex === 2) {
         this.handleVerticalCheck(node, checkList, true)
       } else {
@@ -1208,7 +1208,7 @@ class Drag extends Base {
     }
   }
 
-  // 处理鱼骨图
+  // Handle fishbone
   handleFishbone(node) {
     let checkList = node.parent
       ? node.parent.children.filter(item => {
@@ -1218,7 +1218,7 @@ class Drag extends Base {
     if (node.layerIndex === 1) {
       this.handleHorizontalCheck(node, checkList)
     } else {
-      // 处于上方的三级节点需要特殊处理，因为节点排列方向反向了
+      // Third-level nodes above need special handling because their order is reversed
       const is2LayerTop =
         node.dir === CONSTANTS.LAYOUT_GROW_DIR.TOP && node.layerIndex === 2
       const is2MoreLayerBottom =
@@ -1231,7 +1231,7 @@ class Drag extends Base {
     }
   }
 
-  // 获取节点的兄弟节点列表通用方法
+  // Common method to get a node's siblings
   commonGetNodeCheckList(node) {
     return node.parent
       ? [...node.parent.children].filter(item => {
@@ -1240,7 +1240,7 @@ class Drag extends Base {
       : []
   }
 
-  // 计算节点的位置尺寸信息
+  // Compute the node's position and size
   getNodeRect(node) {
     let { scaleX, scaleY, translateX, translateY } = this.drawTransform
     let { left, top, width, height } = node
@@ -1268,19 +1268,19 @@ class Drag extends Base {
     }
   }
 
-  // 检查某个节点是否在被拖拽节点内
+  // Check whether a node is inside the dragged nodes
   checkIsInBeingDragNodeList(node) {
     return !!this.beingDragNodeList.find(item => {
       return item.uid === node.uid || item.isAncestor(node)
     })
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

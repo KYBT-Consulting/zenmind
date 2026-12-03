@@ -10,43 +10,43 @@ import {
 } from './outerFrame/outerFrameUtils'
 import outerFrameTextMethods from './outerFrame/outerFrameText'
 
-// 默认外框样式
+// Default outer frame style
 const defaultStyle = {
-  // 外框圆角大小
+  // Outer frame corner radius
   radius: 5,
-  // 外框边框宽度
+  // Outer frame border width
   strokeWidth: 2,
-  // 外框边框颜色
+  // Outer frame border color
   strokeColor: '#0984e3',
-  // 外框边框虚线样式
+  // Outer frame border dash style
   strokeDasharray: '5,5',
-  // 外框填充颜色
+  // Outer frame fill color
   fill: 'rgba(9,132,227,0.05)',
-  // 外框文字字号
+  // Outer frame text font size
   fontSize: 14,
-  // 外框文字字体
-  fontFamily: '微软雅黑, Microsoft YaHei',
-  // 加粗
+  // Outer frame text font family
+  fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
+  // Bold
   fontWeight: 'normal', // bold
-  // 斜体
+  // Italic
   fontStyle: 'normal', // italic
-  // 外框文字颜色
+  // Outer frame text color
   color: '#fff',
-  // 外框文字行高
+  // Outer frame text line height
   lineHeight: 1.2,
-  // 外框文字背景
+  // Outer frame text background
   textFill: '#0984e3',
-  // 外框文字圆角
+  // Outer frame text corner radius
   textFillRadius: 5,
-  // 外框文字矩内边距，左上右下
+  // Outer frame text padding: left, top, right, bottom
   textFillPadding: [5, 5, 5, 5],
-  // 外框文字水平显示位置，相对于外框
-  textAlign: 'left' // left、center、right
+  // Horizontal position of the outer frame text, relative to the frame
+  textAlign: 'left' // left, center, right
 }
 
 const OUTER_FRAME_TEXT_EDIT_WRAP = 'outer-frame-text-edit-warp'
 
-// 外框插件
+// Outer frame plugin
 class OuterFrame {
   constructor(opt = {}) {
     this.mindMap = opt.mindMap
@@ -56,7 +56,7 @@ class OuterFrame {
     this.textNodeList = []
     this.outerFrameElList = []
     this.activeOuterFrame = null
-    // 文字相关方法
+    // Text methods
     this.textEditNode = null
     this.showTextEdit = false
     Object.keys(outerFrameTextMethods).forEach(item => {
@@ -66,26 +66,26 @@ class OuterFrame {
     this.bindEvent()
   }
 
-  // 创建容器
+  // Create container
   createDrawContainer() {
     this.draw = this.mindMap.draw.group()
     this.draw.addClass('smm-outer-frame-container')
-    this.draw.back() // 最底层
-    this.draw.forward() // 连线层上面
+    this.draw.back() // Bottom-most
+    this.draw.forward() // Above the line layer
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
     this.renderOuterFrames = this.renderOuterFrames.bind(this)
     this.mindMap.on('node_tree_render_end', this.renderOuterFrames)
     this.mindMap.on('data_change', this.renderOuterFrames)
-    // 监听画布和节点点击事件，用于清除当前激活的连接线
+    // Listen for canvas and node clicks to clear the active line
     this.clearActiveOuterFrame = this.clearActiveOuterFrame.bind(this)
     this.mindMap.on('draw_click', this.clearActiveOuterFrame)
     this.mindMap.on('node_click', this.clearActiveOuterFrame)
-    // 缩放事件
+    // Zoom event
     this.mindMap.on('scale', this.onScale)
-    // 实例销毁事件
+    // Instance destroy event
     this.onBeforeDestroy = this.onBeforeDestroy.bind(this)
     this.mindMap.on('beforeDestroy', this.onBeforeDestroy)
 
@@ -99,7 +99,7 @@ class OuterFrame {
     )
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('node_tree_render_end', this.renderOuterFrames)
     this.mindMap.off('data_change', this.renderOuterFrames)
@@ -114,13 +114,13 @@ class OuterFrame {
     )
   }
 
-  // 实例销毁时清除关联线文字编辑框
+  // Remove the associative line text edit box when the instance is destroyed
   onBeforeDestroy() {
     this.hideEditTextBox()
     this.removeTextEditEl()
   }
 
-  // 给节点添加外框数据
+  // Add outer frame data to nodes
   /*
   config: {
     text: '',
@@ -147,7 +147,7 @@ class OuterFrame {
       const groupId = createUid()
       childNodeList.forEach(child => {
         let outerFrame = child.getData('outerFrame')
-        // 检查该外框是否已存在
+        // Check whether this outer frame already exists
         if (outerFrame) {
           outerFrame = {
             ...outerFrame,
@@ -167,7 +167,7 @@ class OuterFrame {
     })
   }
 
-  // 获取当前激活的外框
+  // Get the active outer frame
   getActiveOuterFrame() {
     return this.activeOuterFrame
       ? {
@@ -176,7 +176,7 @@ class OuterFrame {
       : null
   }
 
-  // 删除当前激活的外框
+  // Delete the active outer frame
   removeActiveOuterFrame() {
     if (!this.activeOuterFrame) return
     const { node, range } = this.activeOuterFrame
@@ -188,14 +188,14 @@ class OuterFrame {
     this.mindMap.emit('outer_frame_delete')
   }
 
-  // 删除当前激活外框的文字
+  // Delete the active outer frame's text
   removeActiveOuterFrameText() {
     this.updateActiveOuterFrame({
       text: ''
     })
   }
 
-  // 更新当前激活的外框
+  // Update the active outer frame
   updateActiveOuterFrame(config = {}) {
     if (!this.activeOuterFrame) return
     this.isNotRenderOuterFrames = true
@@ -218,7 +218,7 @@ class OuterFrame {
     this.updateOuterFrameStyle()
   }
 
-  // 更新当前激活外框的样式
+  // Update the active outer frame's style
   updateOuterFrameStyle() {
     const { el, node, range, textNode } = this.activeOuterFrame
     const firstNode = this.getNodeRangeFirstNode(node, range)
@@ -231,19 +231,19 @@ class OuterFrame {
     this.renderText(text, el, textNode, node, range)
   }
 
-  // 获取某个节点指定范围的带外框的子节点列表
+  // Get a node's children with outer frames in the given range
   getRangeNodeList(node, range) {
     return node.children.slice(range[0], range[1] + 1).filter(child => {
       return child.getData('outerFrame')
     })
   }
 
-  // 获取某个节点指定范围的带外框的第一个子节点
+  // Get a node's first child with an outer frame in the given range
   getNodeRangeFirstNode(node, range) {
     return node.children[range[0]]
   }
 
-  // 渲染外框
+  // Render outer frames
   renderOuterFrames() {
     if (this.isNotRenderOuterFrames) {
       this.isNotRenderOuterFrames = false
@@ -287,9 +287,9 @@ class OuterFrame {
                 t.scaleY,
               (width + outerFramePaddingX * 2) / t.scaleX,
               (height + outerFramePaddingY * 2) / t.scaleY,
-              this.getStyle(nodeList[0]) // 使用第一个节点的外框样式
+              this.getStyle(nodeList[0]) // Use the first node's outer frame style
             )
-            // 渲染文字，如果有的话
+            // Render text, if any
             const textNode = this.createText(el, cur, range)
             this.textNodeList.push(textNode)
             this.renderText(this.getText(nodeList[0]), el, textNode, cur, range)
@@ -306,7 +306,7 @@ class OuterFrame {
     )
   }
 
-  // 激活外框
+  // Activate outer frame
   setActiveOuterFrame(el, node, range, textNode) {
     this.mindMap.execCommand('CLEAR_ACTIVE_NODE')
     this.clearActiveOuterFrame()
@@ -319,7 +319,7 @@ class OuterFrame {
     el.stroke({
       dasharray: 'none'
     })
-    // 如果没有输入过文字，那么显示默认文字
+    // If no text has been entered, show the default text
     if (!this.getText(this.getNodeRangeFirstNode(node, range))) {
       this.renderText(
         this.mindMap.opt.defaultOuterFrameText,
@@ -332,16 +332,16 @@ class OuterFrame {
     this.mindMap.emit('outer_frame_active', el, node, range)
   }
 
-  // 清除当前激活的外框
+  // Clear the active outer frame
   clearActiveOuterFrame() {
     if (!this.activeOuterFrame) return
     const { el, textNode, node, range } = this.activeOuterFrame
     el.stroke({
       dasharray: el.cacheStyle.dasharray || defaultStyle.strokeDasharray
     })
-    // 隐藏文本编辑框
+    // Hide the text edit box
     this.hideEditTextBox()
-    // 如果没有输入过文字，那么隐藏
+    // If no text has been entered, hide it
     if (!this.getText(this.getNodeRangeFirstNode(node, range))) {
       textNode.clear()
     }
@@ -349,12 +349,12 @@ class OuterFrame {
     this.mindMap.emit('outer_frame_deactivate')
   }
 
-  // 获取指定外框的样式
+  // Get the given outer frame's style
   getStyle(node) {
     return { ...defaultStyle, ...(node.getData('outerFrame') || {}) }
   }
 
-  // 创建外框元素
+  // Create outer frame element
   createOuterFrameEl(x, y, width, height, styleConfig = {}) {
     const el = this.draw.rect().size(width, height).x(x).y(y)
     this.styleOuterFrame(el, styleConfig)
@@ -365,7 +365,7 @@ class OuterFrame {
     return el
   }
 
-  // 设置外框样式
+  // Set outer frame style
   styleOuterFrame(el, styleConfig) {
     el.radius(styleConfig.radius)
       .stroke({
@@ -378,14 +378,14 @@ class OuterFrame {
       })
   }
 
-  // 清除文本元素
+  // Clear text elements
   clearTextNodes() {
     this.textNodeList.forEach(item => {
       item.remove()
     })
   }
 
-  // 清除外框元素
+  // Clear outer frame elements
   clearOuterFrameElList() {
     this.outerFrameElList.forEach(item => {
       item.remove()
@@ -394,13 +394,13 @@ class OuterFrame {
     this.activeOuterFrame = null
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.mindMap.deleteEditNodeClass(OUTER_FRAME_TEXT_EDIT_WRAP)
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.mindMap.deleteEditNodeClass(OUTER_FRAME_TEXT_EDIT_WRAP)
     this.unBindEvent()

@@ -1,12 +1,12 @@
 import { Rect } from '@svgdotjs/svg.js'
 
-// 渲染展开收起按钮的隐藏占位元素
+// Render the hidden placeholder element for the expand/collapse button
 function renderExpandBtnPlaceholderRect() {
-  // 根节点或没有子节点不需要渲染
+  // Not needed for the root node or nodes without children
   if (this.getChildrenLength() <= 0 || this.isRoot) {
     return
   }
-  // 默认显示展开按钮的情况下或不显示展开收起按钮的情况下不需要渲染
+  // Not needed when the expand button is always shown or expand/collapse buttons are hidden
   const { alwaysShowExpandBtn, notShowExpandBtn, expandBtnSize } =
     this.mindMap.opt
   if (!alwaysShowExpandBtn && !notShowExpandBtn) {
@@ -28,7 +28,7 @@ function renderExpandBtnPlaceholderRect() {
   }
 }
 
-// 删除展开收起按钮的隐藏占位元素
+// Remove the hidden placeholder element for the expand/collapse button
 function clearExpandBtnPlaceholderRect() {
   if (!this._unVisibleRectRegionNode) {
     return
@@ -37,20 +37,20 @@ function clearExpandBtnPlaceholderRect() {
   this._unVisibleRectRegionNode = null
 }
 
-// 更新展开收起按钮的隐藏占位元素
+// Update the hidden placeholder element for the expand/collapse button
 function updateExpandBtnPlaceholderRect() {
-  // 布局改变需要重新渲染
+  // Layout changes require re-rendering
   if (this.needRerenderExpandBtnPlaceholderRect) {
     this.needRerenderExpandBtnPlaceholderRect = false
     this.renderExpandBtnPlaceholderRect()
   }
-  // 没有子节点到有子节点需要渲染
+  // Going from no children to having children requires rendering
   if (this.getChildrenLength() > 0) {
     if (!this._unVisibleRectRegionNode) {
       this.renderExpandBtnPlaceholderRect()
     }
   } else {
-    // 有子节点到没子节点，需要删除
+    // Going from having children to none requires removal
     if (this._unVisibleRectRegionNode) {
       this.clearExpandBtnPlaceholderRect()
     }

@@ -4,9 +4,9 @@ import {
   getVisibleColorFromTheme
 } from '../utils/index'
 
-// 小地图插件
+// Mini map plugin
 class MiniMap {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.mindMap = opt.mindMap
     this.isMousedown = false
@@ -21,17 +21,17 @@ class MiniMap {
     this.currentState = null
   }
 
-  //  计算小地图的渲染数据
+  //  Compute the mini map render data
   /**
-   * boxWidth：小地图容器的宽度
-   * boxHeight：小地图容器的高度
+   * boxWidth: width of the mini map container
+   * boxHeight: height of the mini map container
    */
   calculationMiniMap(boxWidth, boxHeight) {
     let { svg, rect, origWidth, origHeight, scaleX, scaleY } =
       this.mindMap.getSvgData({
         ignoreWatermark: true
       })
-    // 计算数据
+    // Compute data
     const elRect = this.mindMap.elRect
     rect.x -= elRect.left
     rect.x2 -= elRect.left
@@ -41,22 +41,22 @@ class MiniMap {
     let actWidth = 0
     let actHeight = 0
     if (boxRatio > rect.ratio) {
-      // 高度以box为准，缩放宽度
+      // Fit to the box height, scale the width
       actHeight = boxHeight
       actWidth = rect.ratio * actHeight
     } else {
-      // 宽度以box为准，缩放高度
+      // Fit to the box width, scale the height
       actWidth = boxWidth
       actHeight = actWidth / rect.ratio
     }
-    // svg图形的缩放及位置
+    // Scale and position of the SVG graphic
     let miniMapBoxScale = actWidth / rect.width
     let miniMapBoxLeft = (boxWidth - actWidth) / 2
     let miniMapBoxTop = (boxHeight - actHeight) / 2
-    // 当前思维导图图形实际的宽高，即在缩放后的宽高
+    // Actual size of the mind map graphic, i.e. after zoom
     let _rectWidth = rect.width * scaleX
     let _rectHeight = rect.height * scaleY
-    // 视口框大小及位置
+    // Viewport box size and position
     let _rectWidthOffsetHalf = (_rectWidth - rect.width) / 2
     let _rectHeightOffsetHalf = (_rectHeight - rect.height) / 2
     let _rectX = rect.x - _rectWidthOffsetHalf
@@ -106,15 +106,15 @@ class MiniMap {
         const res = await this.mindMap.doExport.fixSvgStrAndToBlob(svgStr)
         callback(res)
       },
-      svgHTML: svgStr, // 小地图html
-      viewBoxStyle, // 视图框的位置信息
-      miniMapBoxScale, // 视图框的缩放值
-      miniMapBoxLeft, // 视图框的left值
-      miniMapBoxTop // 视图框的top值
+      svgHTML: svgStr, // Mini map HTML
+      viewBoxStyle, // Viewport box position info
+      miniMapBoxScale, // Viewport box scale
+      miniMapBoxLeft, // Viewport box left
+      miniMapBoxTop // Viewport box top
     }
   }
 
-  // 移除节点的内容
+  // Remove node content
   removeNodeContent(svg) {
     if (svg.hasClass('smm-node')) {
       let shape = svg.findOne('.smm-node-shape')
@@ -134,14 +134,14 @@ class MiniMap {
     }
   }
 
-  //  小地图鼠标按下事件
+  //  Mini map mousedown event
   onMousedown(e) {
     this.isMousedown = true
     this.mousedownPos = {
       x: e.clientX,
       y: e.clientY
     }
-    // 保存视图当前的偏移量
+    // Save the view's current offset
     let transformData = this.mindMap.view.getTransformData()
     this.startViewPos = {
       x: transformData.state.x,
@@ -149,32 +149,32 @@ class MiniMap {
     }
   }
 
-  //  小地图鼠标移动事件
+  //  Mini map mousemove event
   onMousemove(e, sensitivityNum = 5) {
     if (!this.isMousedown || this.isViewBoxMousedown) {
       return
     }
     let ox = e.clientX - this.mousedownPos.x
     let oy = e.clientY - this.mousedownPos.y
-    // 在视图最初偏移量上累加更新量
+    // Add the change to the view's original offset
     this.mindMap.view.translateXTo(ox * sensitivityNum + this.startViewPos.x)
     this.mindMap.view.translateYTo(oy * sensitivityNum + this.startViewPos.y)
   }
 
-  //  小地图鼠标松开事件
+  //  Mini map mouseup event
   onMouseup() {
     this.isMousedown = false
     this.isViewBoxMousedown = false
   }
 
-  // 视口框鼠标按下事件
+  // Viewport box mousedown event
   onViewBoxMousedown(e) {
     this.isViewBoxMousedown = true
     this.mousedownPos = {
       x: e.clientX,
       y: e.clientY
     }
-    // 保存视图当前的偏移量
+    // Save the view's current offset
     let transformData = this.mindMap.view.getTransformData()
     this.startViewPos = {
       x: transformData.state.x,
@@ -182,7 +182,7 @@ class MiniMap {
     }
   }
 
-  // 视口框鼠标移动事件
+  // Viewport box mousemove event
   onViewBoxMousemove(e) {
     if (!this.isViewBoxMousedown || !this.currentState || this.isMousedown)
       return
@@ -212,7 +212,7 @@ class MiniMap {
       top: top + 'px',
       bottom: bottom + 'px'
     })
-    // 在视图最初偏移量上累加更新量
+    // Add the change to the view's original offset
     this.mindMap.view.translateXTo(-ox / miniMapBoxScale + this.startViewPos.x)
     this.mindMap.view.translateYTo(-oy / miniMapBoxScale + this.startViewPos.y)
   }

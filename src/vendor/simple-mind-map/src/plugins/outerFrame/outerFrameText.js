@@ -7,7 +7,7 @@ import {
 
 const OUTER_FRAME_TEXT_EDIT_WRAP = 'outer-frame-text-edit-warp'
 
-// 创建文字节点
+// Create text node
 function createText(el, cur, range) {
   const g = this.draw.group()
   const setActive = () => {
@@ -27,14 +27,14 @@ function createText(el, cur, range) {
   return g
 }
 
-//  显示文本编辑框
+//  Show the text edit box
 function showEditTextBox(g) {
   this.mindMap.emit('before_show_text_edit')
-  // 注册回车快捷键
+  // Register the Enter shortcut
   this.mindMap.keyCommand.addShortcut('Enter', () => {
     this.hideEditTextBox()
   })
-  // 输入框元素没有创建过，则先创建
+  // Create the input element if it hasn't been created yet
   if (!this.textEditNode) {
     this.textEditNode = document.createElement('div')
     this.textEditNode.className = OUTER_FRAME_TEXT_EDIT_WRAP
@@ -75,16 +75,16 @@ function showEditTextBox(g) {
   this.textEditNode.style.display = 'block'
   this.updateTextEditBoxPos(g)
   this.setIsShowTextEdit(true)
-  // 如果是默认文本要全选输入框
+  // If it's the default text, select all in the input
   if (text === '' || text === defaultOuterFrameText) {
     selectAllInput(this.textEditNode)
   } else {
-    // 否则聚焦即可
+    // Otherwise just focus it
     focusInput(this.textEditNode)
   }
 }
 
-// 设置文本编辑框是否处于显示状态
+// Set whether the text edit box is shown
 function setIsShowTextEdit(val) {
   this.showTextEdit = val
   if (val) {
@@ -94,19 +94,19 @@ function setIsShowTextEdit(val) {
   }
 }
 
-// 删除文本编辑框元素
+// Remove the text edit box element
 function removeTextEditEl() {
   if (!this.textEditNode) return
   const targetNode = this.mindMap.opt.customInnerElsAppendTo || document.body
   targetNode.removeChild(this.textEditNode)
 }
 
-// 处理画布缩放
+// Handle canvas zoom
 function onScale() {
   this.hideEditTextBox()
 }
 
-// 更新文本编辑框位置
+// Update the text edit box position
 function updateTextEditBoxPos(g) {
   let rect = g.node.getBoundingClientRect()
   if (this.textEditNode) {
@@ -117,14 +117,14 @@ function updateTextEditBoxPos(g) {
   }
 }
 
-//  隐藏文本编辑框
+//  Hide the text edit box
 function hideEditTextBox() {
   if (!this.showTextEdit) {
     return
   }
   let { el, textNode, node, range } = this.activeOuterFrame
   let str = getStrWithBrFromHtml(this.textEditNode.innerHTML)
-  // 如果是默认文本，那么不保存
+  // Don't save the default text
   let isDefaultText = str === this.mindMap.opt.defaultOuterFrameText
   str = isDefaultText ? '' : str
   this.updateActiveOuterFrame({
@@ -137,22 +137,22 @@ function hideEditTextBox() {
   this.mindMap.emit('hide_text_edit')
 }
 
-// 渲染文字
+// Render text
 function renderText(str, rect, textNode, node, range) {
   if (!str) return
-  // 先清空文字节点原内容
+  // Clear the text node's existing content first
   textNode.clear()
-  // 创建背景矩形
+  // Create background rectangle
   const shape = new Rect()
   textNode.add(shape)
-  // 获取样式配置
+  // Get style config
   const style = this.getStyle(this.getNodeRangeFirstNode(node, range))
   const [pl, pt, pr, pb] = style.textFillPadding
-  // 创建文本节点
+  // Create text node
   let textArr = str.replace(/\n$/g, '').split(/\n/gim)
   const g = new G()
   textArr.forEach((item, index) => {
-    // 避免尾部的空行不占宽度，导致文本编辑框定位异常的问题
+    // Keep trailing empty lines from taking no width, which mispositioned the text edit box
     if (item === '') {
       item = '﻿'
     }
@@ -162,13 +162,13 @@ function renderText(str, rect, textNode, node, range) {
     g.add(text)
   })
   textNode.add(g)
-  // 计算高度
+  // Compute height
   const { width: textWidth, height: textHeight } = textNode.bbox()
   const totalWidth = textWidth + pl + pr
   const totalHeight = textHeight + pt + pb
   shape.size(totalWidth, totalHeight).x(0).dy(0)
   this.styleTextShape(shape, style)
-  // 设置节点位置
+  // Set node position
   let tx = 0
   switch (style.textAlign) {
     case 'left':
@@ -190,7 +190,7 @@ function renderText(str, rect, textNode, node, range) {
   g.y(ty + pt)
 }
 
-// 给文本背景设置样式
+// Style the text background
 function styleTextShape(shape, style) {
   shape
     .fill({
@@ -199,7 +199,7 @@ function styleTextShape(shape, style) {
     .radius(style.textFillRadius)
 }
 
-// 给文本设置样式
+// Style the text
 function styleText(textNode, style) {
   textNode
     .fill({
@@ -213,7 +213,7 @@ function styleText(textNode, style) {
     })
 }
 
-// 获取外框文字
+// Get outer frame text
 function getText(node) {
   const data = node.getData('outerFrame')
   return data && data.text ? data.text : ''

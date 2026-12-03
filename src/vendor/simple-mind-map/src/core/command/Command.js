@@ -8,16 +8,16 @@ import {
 import { ERROR_TYPES } from '../../constants/constant'
 const pkg = { version: '0.14.0' };
 
-//  命令类
+//  Command class
 class Command {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}) {
     this.opt = opt
     this.mindMap = opt.mindMap
     this.commands = {}
-    this.history = [] // 字符串形式存储
+    this.history = [] // Stored as strings
     this.activeHistoryIndex = 0
-    // 注册快捷键
+    // Register shortcuts
     this.registerShortcutKeys()
     this.originAddHistory = this.addHistory.bind(this)
     this.addHistory = throttle(
@@ -25,28 +25,28 @@ class Command {
       this.mindMap.opt.addHistoryTime,
       this
     )
-    // 是否暂停收集历史数据
+    // Whether history collection is paused
     this.isPause = false
   }
 
-  // 暂停收集历史数据
+  // Pause history collection
   pause() {
     this.isPause = true
   }
 
-  // 恢复收集历史数据
+  // Resume history collection
   recovery() {
     this.isPause = false
   }
 
-  //  清空历史数据
+  //  Clear history data
   clearHistory() {
     this.history = []
     this.activeHistoryIndex = 0
     this.mindMap.emit('back_forward', 0, 0)
   }
 
-  //  注册快捷键
+  //  Register shortcuts
   registerShortcutKeys() {
     this.mindMap.keyCommand.addShortcut('Control+z', () => {
       this.mindMap.execCommand('BACK')
@@ -56,7 +56,7 @@ class Command {
     })
   }
 
-  //  执行命令
+  //  Execute command
   exec(name, ...args) {
     if (this.commands[name]) {
       this.commands[name].forEach(fn => {
@@ -74,7 +74,7 @@ class Command {
     }
   }
 
-  //  添加命令
+  //  Add command
   add(name, fn) {
     if (this.commands[name]) {
       this.commands[name].push(fn)
@@ -83,7 +83,7 @@ class Command {
     }
   }
 
-  //  移除命令
+  //  Remove command
   remove(name, fn) {
     if (!this.commands[name]) {
       return
@@ -101,7 +101,7 @@ class Command {
     }
   }
 
-  //  添加回退数据
+  //  Add undo data
   addHistory() {
     if (this.mindMap.opt.readonly || this.isPause) {
       return
@@ -111,15 +111,15 @@ class Command {
       this.history.length > 0 ? this.history[this.activeHistoryIndex] : null
     const data = this.getCopyData()
     const dataStr = JSON.stringify(data)
-    // 此次数据和上次一样则不重复添加
+    // Skip if this data is the same as last time
     if (lastDataStr && lastDataStr === dataStr) {
       return
     }
     this.emitDataUpdatesEvent(lastDataStr, dataStr)
-    // 删除当前历史指针后面的数据
+    // Remove data after the current history pointer
     this.history = this.history.slice(0, this.activeHistoryIndex + 1)
     this.history.push(dataStr)
-    // 历史记录数超过最大数量
+    // History exceeds the maximum count
     if (this.history.length > this.mindMap.opt.maxHistoryCount) {
       this.history.shift()
     }
@@ -132,7 +132,7 @@ class Command {
     )
   }
 
-  //  回退
+  //  Undo
   back(step = 1) {
     if (this.mindMap.opt.readonly) {
       return
@@ -152,7 +152,7 @@ class Command {
     }
   }
 
-  //  前进
+  //  Redo
   forward(step = 1) {
     if (this.mindMap.opt.readonly) {
       return
@@ -173,7 +173,7 @@ class Command {
     }
   }
 
-  //  获取渲染树数据副本
+  //  Get a copy of the render tree data
   getCopyData() {
     if (!this.mindMap.renderer.renderTree) return null
     const res = copyRenderTree({}, this.mindMap.renderer.renderTree, true)
@@ -181,7 +181,7 @@ class Command {
     return res
   }
 
-  // 移除节点数据中的uid
+  // Remove uids from node data
   removeDataUid(data) {
     data = simpleDeepClone(data)
     let walk = root => {
@@ -196,10 +196,10 @@ class Command {
     return data
   }
 
-  // 派发思维导图更新明细事件
+  // Emit the mind map change detail event
   emitDataUpdatesEvent(lastDataStr, dataStr) {
     try {
-      // 如果data_change_detail没有监听者，那么不进行计算，节省性能
+      // If data_change_detail has no listeners, skip the computation to save work
       const eventName = 'data_change_detail'
       const count = this.mindMap.event.listenerCount(eventName)
       if (count > 0 && lastDataStr && dataStr) {
@@ -220,9 +220,9 @@ class Command {
           }
           return root
         }
-        // 找出新增的或修改的
+        // Find added or modified nodes
         Object.keys(dataObj).forEach(uid => {
-          // 新增的或已经存在的，如果数据发生了改变
+          // Added, or existing with changed data
           if (!lastDataObj[uid]) {
             res.push({
               action: 'create',
@@ -236,7 +236,7 @@ class Command {
             })
           }
         })
-        // 找出删除的
+        // Find deleted nodes
         Object.keys(lastDataObj).forEach(uid => {
           if (!dataObj[uid]) {
             res.push({

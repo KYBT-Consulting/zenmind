@@ -1,27 +1,27 @@
 import { Circle, G, Text, Image } from '@svgdotjs/svg.js'
 import { generateColorByContent } from '../../../utils/index'
 
-// 协同相关功能
+// Collaboration features
 
-// 创建容器
+// Create container
 function createUserListNode() {
-  // 如果没有注册协作插件，那么需要创建
+  // Create it if the Cooperate plugin isn't registered
   if (!this.mindMap.cooperate) return
   this._userListGroup = new G()
   this.group.add(this._userListGroup)
 }
 
-// 创建文本头像
+// Create text avatar
 function createTextAvatar(item) {
   const { avatarSize, fontSize } = this.mindMap.opt.cooperateStyle
   const g = new G()
   const str = item.isMore ? item.name : String(item.name)[0]
-  // 圆
+  // Circle
   const circle = new Circle().size(avatarSize, avatarSize)
   circle.fill({
     color: item.color || generateColorByContent(str)
   })
-  // 文本
+  // Text
   const text = new Text()
     .text(str)
     .fill({
@@ -36,23 +36,23 @@ function createTextAvatar(item) {
   return g
 }
 
-// 创建图片头像
+// Create image avatar
 function createImageAvatar(item) {
   const { avatarSize } = this.mindMap.opt.cooperateStyle
   return new Image().load(item.avatar).size(avatarSize, avatarSize)
 }
 
-// 更新渲染
+// Update render
 function updateUserListNode() {
   if (!this._userListGroup) return
   const { avatarSize } = this.mindMap.opt.cooperateStyle
   this._userListGroup.clear()
-  // 根据当前节点长度计算最多能显示几个
+  // Compute how many can be shown based on the node's width
   const length = this.userList.length
   const maxShowCount = Math.floor(this.width / avatarSize)
   const list = []
   if (length > maxShowCount) {
-    // 如果当前用户数量比最多能显示的多，最后需要显示一个提示信息
+    // If there are more users than can be shown, show an indicator at the end
     list.push(...this.userList.slice(0, maxShowCount - 1), {
       isMore: true,
       name: '+' + (length - maxShowCount + 1)
@@ -81,7 +81,7 @@ function updateUserListNode() {
   })
 }
 
-// 添加用户
+// Add user
 function addUser(userInfo) {
   if (
     this.userList.find(item => {
@@ -93,7 +93,7 @@ function addUser(userInfo) {
   this.updateUserListNode()
 }
 
-// 移除用户
+// Remove user
 function removeUser(userInfo) {
   const index = this.userList.findIndex(item => {
     return item.id == userInfo.id
@@ -103,7 +103,7 @@ function removeUser(userInfo) {
   this.updateUserListNode()
 }
 
-// 清空用户
+// Clear users
 function emptyUser() {
   this.userList = []
   this.updateUserListNode()

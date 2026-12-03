@@ -1,6 +1,6 @@
 import { checkIsNodeStyleDataKey } from '../utils/index'
 
-// 格式刷插件
+// Format painter plugin
 class Painter {
   constructor({ mindMap }) {
     this.mindMap = mindMap
@@ -21,7 +21,7 @@ class Painter {
     this.mindMap.off('draw_click', this.onEndPainter)
   }
 
-  // 开始格式刷
+  // Start format painting
   startPainter() {
     if (this.mindMap.opt.readonly) return
     let activeNodeList = this.mindMap.renderer.activeNodeList
@@ -31,7 +31,7 @@ class Painter {
     this.mindMap.emit('painter_start')
   }
 
-  // 结束格式刷
+  // End format painting
   endPainter() {
     this.painterNode = null
     this.isInPainter = false
@@ -43,7 +43,7 @@ class Painter {
     this.mindMap.emit('painter_end')
   }
 
-  // 格式刷某个节点
+  // Format-paint a node
   painterOneNode(node) {
     if (
       !node ||
@@ -54,7 +54,7 @@ class Painter {
     )
       return
     let style = {}
-    // 格式刷节点所有生效的样式
+    // Format-paint all styles in effect on the node
     if (!this.mindMap.opt.onlyPainterNodeCustomStyles) {
       style = {
         ...this.painterNode.effectiveStyles
@@ -66,17 +66,17 @@ class Painter {
         style[key] = painterNodeData[key]
       }
     })
-    // 先去除目标节点的样式
+    // Remove the target node's styles first
     this.mindMap.renderer._handleRemoveCustomStyles(node.getData())
     node.setStyles(style)
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

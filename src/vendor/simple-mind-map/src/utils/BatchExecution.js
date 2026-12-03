@@ -1,15 +1,15 @@
 import { nextTick } from '.'
 
-//  批量执行
+//  Batch execution
 class BatchExecution {
-  //  构造函数
+  //  Constructor
   constructor() {
     this.has = {}
     this.queue = []
     this.nextTick = nextTick(this.flush, this)
   }
 
-  //  添加任务
+  //  Add task
   push(name, fn) {
     if (this.has[name]) {
       this.replaceTask(name, fn)
@@ -23,7 +23,7 @@ class BatchExecution {
     this.nextTick()
   }
 
-  // 替换任务
+  // Replace task
   replaceTask(name, fn) {
     const index = this.queue.findIndex(item => {
       return item.name === name
@@ -36,7 +36,7 @@ class BatchExecution {
     }
   }
 
-  //   执行队列
+  //   Run the queue
   flush() {
     let fns = this.queue.slice(0)
     this.queue = []
