@@ -14,7 +14,7 @@ import {
   parseNodeGeneralizationToXmind
 } from '../utils/xmind'
 
-//  解析.xmind文件
+//  Parse a .xmind file
 const parseXmindFile = (file, handleMultiCanvas) => {
   return new Promise((resolve, reject) => {
     JSZip.loadAsync(file).then(
@@ -47,7 +47,7 @@ const parseXmindFile = (file, handleMultiCanvas) => {
   })
 }
 
-//  转换xmind数据
+//  Convert xmind data
 const transformXmind = async (content, files, handleMultiCanvas) => {
   content = JSON.parse(content)
   let data = null
@@ -62,25 +62,25 @@ const transformXmind = async (content, files, handleMultiCanvas) => {
   const waitLoadImageList = []
   const walk = async (node, newNode) => {
     newNode.data = {
-      // 节点内容
+      // Node content
       text: isUndef(node.title) ? '' : node.title
     }
-    // 节点备注
+    // Node note
     if (node.notes) {
       const notesData = node.notes.realHTML || node.notes.plain
       newNode.data.note = notesData ? notesData.content || '' : ''
     }
-    // 超链接
+    // Hyperlink
     if (node.href && /^https?:\/\//.test(node.href)) {
       newNode.data.hyperlink = node.href
     }
-    // 标签
+    // Tags
     if (node.labels && node.labels.length > 0) {
       newNode.data.tag = node.labels
     }
-    // 图片
+    // Image
     handleNodeImageFromXmind(node, newNode, waitLoadImageList, files)
-    // 概要
+    // Summary
     const selfSummary = []
     const childrenSummary = []
     if (newNode._summary) {
@@ -99,7 +99,7 @@ const transformXmind = async (content, files, handleMultiCanvas) => {
       })
     }
     newNode.data.generalization = selfSummary
-    // 子节点
+    // Child nodes
     newNode.children = []
     if (
       node.children &&
@@ -121,7 +121,7 @@ const transformXmind = async (content, files, handleMultiCanvas) => {
   return newTree
 }
 
-//  转换旧版xmind数据，xmind8
+//  Convert legacy xmind data (xmind8)
 const transformOldXmind = content => {
   const data = JSON.parse(content)
   const elements = data.elements
@@ -131,11 +131,11 @@ const transformOldXmind = content => {
     const nodeElements = node.elements
     let nodeTitle = getItemByName(nodeElements, 'title')
     nodeTitle = nodeTitle && nodeTitle.elements && nodeTitle.elements[0].text
-    // 节点内容
+    // Node content
     newNode.data = {
       text: isUndef(nodeTitle) ? '' : nodeTitle
     }
-    // 节点备注
+    // Node note
     try {
       const notesElement = getItemByName(nodeElements, 'notes')
       if (notesElement) {
@@ -145,7 +145,7 @@ const transformOldXmind = content => {
     } catch (error) {
       console.log(error)
     }
-    // 超链接
+    // Hyperlink
     try {
       if (
         node.attributes &&
@@ -157,7 +157,7 @@ const transformOldXmind = content => {
     } catch (error) {
       console.log(error)
     }
-    // 标签
+    // Tags
     try {
       const labelsElement = getItemByName(nodeElements, 'labels')
       if (labelsElement) {
@@ -169,7 +169,7 @@ const transformOldXmind = content => {
       console.log(error)
     }
     const childrenItem = getItemByName(nodeElements, 'children')
-    // 概要
+    // Summary
     const selfSummary = []
     const childrenSummary = []
     try {
@@ -197,7 +197,7 @@ const transformOldXmind = content => {
       console.log(error)
     }
     newNode.data.generalization = selfSummary
-    // 子节点
+    // Child nodes
     newNode.children = []
     if (
       childrenItem &&
@@ -219,24 +219,24 @@ const transformOldXmind = content => {
   return newTree
 }
 
-// 数据转换为xmind文件
-// 直接转换为最新版本的xmind文件 2023.09.11172
+// Convert data to an xmind file
+// Convert directly to the latest xmind file version 2023.09.11172
 const transformToXmind = async (data, name) => {
   const id = 'simpleMindMap_' + Date.now()
   const imageList = []
-  // 转换核心数据
+  // Convert core data
   let newTree = {}
   let waitLoadImageList = []
   let walk = async (node, newNode, isRoot) => {
     let newData = {
       id: node.data.uid,
       structureClass: 'org.xmind.ui.logic.right',
-      title: getTextFromHtml(node.data.text), // 节点文本
+      title: getTextFromHtml(node.data.text), // Node text
       children: {
         attached: []
       }
     }
-    // 备注
+    // Note
     if (node.data.note !== undefined) {
       newData.notes = {
         realHTML: {
@@ -247,20 +247,20 @@ const transformToXmind = async (data, name) => {
         }
       }
     }
-    // 超链接
+    // Hyperlink
     if (node.data.hyperlink !== undefined) {
       newData.href = node.data.hyperlink
     }
-    // 标签
+    // Tags
     if (node.data.tag !== undefined) {
       newData.labels = (node.data.tag || []).map(item => {
         return typeof item === 'object' && item !== null ? item.text : item
       })
     }
-    // 图片
+    // Image
     handleNodeImageToXmind(node, newNode, waitLoadImageList, imageList)
-    // 样式
-    // 暂时不考虑样式
+    // Styles
+    // Styles are not handled for now
     if (isRoot) {
       newData.class = 'topic'
       newNode.id = id
@@ -276,7 +276,7 @@ const transformToXmind = async (data, name) => {
         newNode[key] = newData[key]
       })
     }
-    // 概要
+    // Summary
     const { summary, summaries } = parseNodeGeneralizationToXmind(node)
     if (isRoot) {
       if (summaries.length > 0) {
@@ -289,7 +289,7 @@ const transformToXmind = async (data, name) => {
         newNode.summaries = summaries
       }
     }
-    // 子节点
+    // Child nodes
     if (node.children && node.children.length > 0) {
       node.children.forEach(child => {
         let newChild = {}
@@ -301,7 +301,7 @@ const transformToXmind = async (data, name) => {
   walk(data, newTree, true)
   await Promise.all(waitLoadImageList)
   const contentData = [newTree]
-  // 创建压缩包
+  // Create zip archive
   const zip = new JSZip()
   zip.file('content.json', JSON.stringify(contentData))
   zip.file(
@@ -316,7 +316,7 @@ const transformToXmind = async (data, name) => {
       'Thumbnails/thumbnail.png': {}
     }
   }
-  // 图片
+  // Image
   if (imageList.length > 0) {
     imageList.forEach(item => {
       manifestData['file-entries']['resources/' + item.name] = {}

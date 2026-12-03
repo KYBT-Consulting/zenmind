@@ -1,8 +1,8 @@
 import { keyMap } from './keyMap'
 
-//  快捷按键、命令处理类
+//  Shortcut key and command handling class
 export default class KeyCommand {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.opt = opt
     this.mindMap = opt.mindMap
@@ -17,31 +17,31 @@ export default class KeyCommand {
     this.bindEvent()
   }
 
-  // 扩展按键映射
+  // Extend the key map
   extendKeyMap(key, code) {
     keyMap[key] = code
   }
 
-  // 从按键映射中删除某个键
+  // Remove a key from the key map
   removeKeyMap(key) {
     if (typeof keyMap[key] !== 'undefined') {
       delete keyMap[key]
     }
   }
 
-  //  暂停快捷键响应
+  //  Pause shortcut handling
   pause() {
     this.isPause = true
   }
 
-  //  恢复快捷键响应
+  //  Resume shortcut handling
   recovery() {
     this.isPause = false
   }
 
-  //  保存当前注册的快捷键数据，然后清空快捷键数据
+  //  Save the currently registered shortcuts, then clear them
   save() {
-    // 当前已经存在缓存数据了，那么直接返回
+    // If cached data already exists, return
     if (Object.keys(this.shortcutMapCache).length > 0) {
       return
     }
@@ -49,9 +49,9 @@ export default class KeyCommand {
     this.shortcutMap = {}
   }
 
-  //  恢复保存的快捷键数据，然后清空缓存数据
+  //  Restore saved shortcuts, then clear the cache
   restore() {
-    // 当前不存在缓存数据，那么直接返回
+    // If there is no cached data, return
     if (Object.keys(this.shortcutMapCache).length <= 0) {
       return
     }
@@ -59,26 +59,26 @@ export default class KeyCommand {
     this.shortcutMapCache = {}
   }
 
-  // 停止对鼠标是否在画布内的检查，前提是开启了enableShortcutOnlyWhenMouseInSvg选项
-  // 库内部节点文本编辑、关联线文本编辑、外框文本编辑前都会暂停检查，否则无法响应回车快捷键用于结束编辑
-  // 如果你新增了额外的文本编辑，也可以在编辑前调用此方法
+  // Stop checking whether the mouse is inside the canvas (requires enableShortcutOnlyWhenMouseInSvg)
+  // The library pauses this check before node text, associative line text and outer frame text editing, otherwise Enter could not end editing
+  // If you add your own text editing, you can call this before editing too
   stopCheckInSvg() {
     const { enableShortcutOnlyWhenMouseInSvg } = this.mindMap.opt
     if (!enableShortcutOnlyWhenMouseInSvg) return
     this.isStopCheckInSvg = true
   }
 
-  // 恢复对鼠标是否在画布内的检查
+  // Resume checking whether the mouse is inside the canvas
   recoveryCheckInSvg() {
     const { enableShortcutOnlyWhenMouseInSvg } = this.mindMap.opt
     if (!enableShortcutOnlyWhenMouseInSvg) return
     this.isStopCheckInSvg = true
   }
 
-  //  绑定事件
+  //  Bind events
   bindEvent() {
     this.onKeydown = this.onKeydown.bind(this)
-    // 只有当鼠标在画布内才响应快捷键
+    // Only respond to shortcuts while the mouse is inside the canvas
     this.mindMap.on('svg_mouseenter', () => {
       this.isInSvg = true
     })
@@ -91,12 +91,12 @@ export default class KeyCommand {
     })
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     window.removeEventListener('keydown', this.onKeydown)
   }
 
-  // 根据事件目标判断是否响应快捷键事件
+  // Decide from the event target whether to respond to shortcuts
   defaultEnableCheck(e) {
     const target = e.target
     if (target === document.body) return true
@@ -109,7 +109,7 @@ export default class KeyCommand {
     return false
   }
 
-  // 按键事件
+  // Key event
   onKeydown(e) {
     const {
       enableShortcutOnlyWhenMouseInSvg,
@@ -131,7 +131,7 @@ export default class KeyCommand {
     }
     Object.keys(this.shortcutMap).forEach(key => {
       if (this.checkKey(e, key)) {
-        // 粘贴事件不组织，因为要监听paste事件
+        // Paste is not blocked because the paste event is listened to
         if (!this.checkKey(e, 'Control+v')) {
           e.stopPropagation()
           e.preventDefault()
@@ -149,7 +149,7 @@ export default class KeyCommand {
     })
   }
 
-  //  检查键值是否符合
+  //  Check whether the key matches
   checkKey(e, key) {
     let o = this.getOriginEventCodeArr(e)
     let k = this.getKeyCodeArr(key)
@@ -169,7 +169,7 @@ export default class KeyCommand {
     return true
   }
 
-  //  获取事件对象里的键值数组
+  //  Get the key array from the event object
   getOriginEventCodeArr(e) {
     let arr = []
     if (e.ctrlKey || e.metaKey) {
@@ -187,12 +187,12 @@ export default class KeyCommand {
     return arr
   }
 
-  // 判断是否按下了组合键
+  // Check whether a modifier combination is pressed
   hasCombinationKey(e) {
     return e.ctrlKey || e.metaKey || e.altKey || e.shiftKey
   }
 
-  //  获取快捷键对应的键值数组
+  //  Get the key array for a shortcut
   getKeyCodeArr(key) {
     let keyArr = key.split(/\s*\+\s*/)
     let arr = []
@@ -202,7 +202,7 @@ export default class KeyCommand {
     return arr
   }
 
-  //  添加快捷键命令
+  //  Add a shortcut command
   /**
    * Enter
    * Tab | Insert
@@ -218,7 +218,7 @@ export default class KeyCommand {
     })
   }
 
-  //  移除快捷键命令
+  //  Remove a shortcut command
   removeShortcut(key, fn) {
     key.split(/\s*\|\s*/).forEach(item => {
       if (this.shortcutMap[item]) {
@@ -237,7 +237,7 @@ export default class KeyCommand {
     })
   }
 
-  //  获取指定快捷键的处理函数
+  //  Get the handler for a shortcut
   getShortcutFn(key) {
     let res = []
     key.split(/\s*\|\s*/).forEach(item => {

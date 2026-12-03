@@ -18,19 +18,19 @@ import {
 
 const SMM_NODE_EDIT_WRAP = 'smm-node-edit-wrap'
 
-//  节点文字编辑类
+//  Node text editing class
 export default class TextEdit {
-  //  构造函数
+  //  Constructor
   constructor(renderer) {
     this.renderer = renderer
     this.mindMap = renderer.mindMap
-    // 当前编辑的节点
+    // Node being edited
     this.currentNode = null
-    // 文本编辑框
+    // Text edit box
     this.textEditNode = null
-    // 文本编辑框是否显示
+    // Whether the text edit box is shown
     this.showTextEdit = false
-    // 如果编辑过程中缩放画布了，那么缓存当前编辑的内容
+    // If the canvas is zoomed while editing, cache the current edited content
     this.cacheEditingText = ''
     this.hasBodyMousedown = false
     this.textNodePaddingX = 5
@@ -40,18 +40,18 @@ export default class TextEdit {
     this.bindEvent()
   }
 
-  //  事件
+  //  Events
   bindEvent() {
     this.show = this.show.bind(this)
     this.onScale = this.onScale.bind(this)
     this.onKeydown = this.onKeydown.bind(this)
-    // 节点双击事件
+    // Node double-click event
     this.mindMap.on('node_dblclick', (node, e, isInserting) => {
       this.show({ node, e, isInserting })
     })
-    // 点击事件
+    // Click event
     this.mindMap.on('draw_click', () => {
-      // 隐藏文本编辑框
+      // Hide the text edit box
       this.hideEditTextBox()
     })
     this.mindMap.on('body_mousedown', () => {
@@ -60,24 +60,24 @@ export default class TextEdit {
     this.mindMap.on('body_click', () => {
       if (!this.hasBodyMousedown) return
       this.hasBodyMousedown = false
-      // 隐藏文本编辑框
+      // Hide the text edit box
       if (this.mindMap.opt.isEndNodeTextEditOnClickOuter) {
         this.hideEditTextBox()
       }
     })
     this.mindMap.on('svg_mousedown', () => {
-      // 隐藏文本编辑框
+      // Hide the text edit box
       this.hideEditTextBox()
     })
-    // 展开收缩按钮点击事件
+    // Expand/collapse button click event
     this.mindMap.on('expand_btn_click', () => {
       this.hideEditTextBox()
     })
-    // 节点激活前事件
+    // Before-node-active event
     this.mindMap.on('before_node_active', () => {
       this.hideEditTextBox()
     })
-    // 鼠标滚动事件
+    // Mouse wheel event
     this.mindMap.on('mousewheel', () => {
       if (
         this.mindMap.opt.mousewheelAction === CONSTANTS.MOUSE_WHEEL_ACTION.MOVE
@@ -85,7 +85,7 @@ export default class TextEdit {
         this.hideEditTextBox()
       }
     })
-    // 注册编辑快捷键
+    // Register editing shortcuts
     this.mindMap.keyCommand.addShortcut('F2', () => {
       if (this.renderer.activeNodeList.length <= 0) {
         return
@@ -95,7 +95,7 @@ export default class TextEdit {
       })
     })
     this.mindMap.on('scale', this.onScale)
-    // 监听按键事件，判断是否自动进入文本编辑模式
+    // Listen for key events to decide whether to auto-enter text edit mode
     if (this.mindMap.opt.enableAutoEnterTextEditWhenKeydown) {
       window.addEventListener('keydown', this.onKeydown)
     }
@@ -128,7 +128,7 @@ export default class TextEdit {
         ]('keydown', this.onKeydown)
       }
     })
-    // 正在编辑文本时，给节点添加了图标等其他内容时需要更新编辑框的位置
+    // While editing text, update the edit box position when icons or other content are added to the node
     this.mindMap.on('afterExecCommand', () => {
       if (!this.isShowTextEdit()) return
       this.isNeedUpdateTextEditNode = true
@@ -142,21 +142,21 @@ export default class TextEdit {
     })
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     window.removeEventListener('keydown', this.onKeydown)
   }
 
-  // 按键事件
+  // Key event
   onKeydown(e) {
     if (e.target !== document.body) return
     const activeNodeList = this.mindMap.renderer.activeNodeList
     if (activeNodeList.length <= 0 || activeNodeList.length > 1) return
     const node = activeNodeList[0]
-    // 当正在输入中文或英文或数字时，如果没有按下组合键，那么自动进入文本编辑模式
+    // When typing CJK, letters or digits without a modifier combination, auto-enter text edit mode
     if (node && this.checkIsAutoEnterTextEditKey(e)) {
-      // 忽略第一个键值，避免中文输入法时进入编辑会导致第一个键值变成字母的问题
-      // 带来的问题是按的第一下纯粹是进入文本编辑，但没有变成输入
+      // Ignore the first key, to avoid the first key turning into a letter when an IME is active
+      // The downside is that the first keypress only enters edit mode and is not typed
       e.preventDefault()
       this.show({
         node,
@@ -167,7 +167,7 @@ export default class TextEdit {
     }
   }
 
-  // 判断是否是自动进入文本编模式的按钮
+  // Check whether the key is one that auto-enters text edit mode
   checkIsAutoEnterTextEditKey(e) {
     const keyCode = e.keyCode
     return (
@@ -178,7 +178,7 @@ export default class TextEdit {
     )
   }
 
-  //  注册临时快捷键
+  //  Register temporary shortcuts
   registerTmpShortcut() {
     this.mindMap.keyCommand.addShortcut('Enter', () => {
       this.hideEditTextBox()
@@ -188,7 +188,7 @@ export default class TextEdit {
     })
   }
 
-  // 获取当前文本编辑框是否处于显示状态，也就是是否处在文本编辑状态
+  // Get whether the text edit box is shown, i.e. whether text editing is active
   isShowTextEdit() {
     if (this.mindMap.richText) {
       return this.mindMap.richText.showTextEdit
@@ -196,7 +196,7 @@ export default class TextEdit {
     return this.showTextEdit
   }
 
-  // 设置文本编辑框是否处于显示状态
+  // Set whether the text edit box is shown
   setIsShowTextEdit(val) {
     this.showTextEdit = val
     if (val) {
@@ -206,20 +206,20 @@ export default class TextEdit {
     }
   }
 
-  // 显示文本编辑框
-  // isInserting：是否是刚创建的节点
-  // isFromKeyDown：是否是在按键事件进入的编辑
+  // Show the text edit box
+  // isInserting: whether the node was just created
+  // isFromKeyDown: whether editing was entered via a key event
   async show({
     node,
     isInserting = false,
     isFromKeyDown = false,
     isFromScale = false
   }) {
-    // 使用了自定义节点内容那么不响应编辑事件
+    // Don't respond to edit events when custom node content is used
     if (node.isUseCustomNodeContent()) {
       return
     }
-    // 如果有正在编辑中的节点，那么先结束它
+    // If another node is being edited, finish it first
     const currentEditNode = this.getCurrentEditNode()
     if (currentEditNode) {
       this.hideEditTextBox()
@@ -239,12 +239,12 @@ export default class TextEdit {
     const { offsetLeft, offsetTop } = checkNodeOuter(this.mindMap, node)
     this.mindMap.view.translateXY(offsetLeft, offsetTop)
     const g = node._textData.node
-    // 需要先显示，不然宽高获取到的可能是0
+    // Must be shown first, otherwise width and height may read as 0
     if (openRealtimeRenderOnNodeTextEdit) {
       g.show()
     }
     const rect = g.node.getBoundingClientRect()
-    // 如果开启了大小实时更新，那么直接隐藏节点原文本
+    // If live size updates are on, hide the node's original text directly
     if (openRealtimeRenderOnNodeTextEdit) {
       g.hide()
     }
@@ -263,7 +263,7 @@ export default class TextEdit {
     this.showEditTextBox(params)
   }
 
-  // 当openRealtimeRenderOnNodeTextEdit配置更新后需要更新编辑框样式
+  // Update the edit box style when openRealtimeRenderOnNodeTextEdit changes
   onOpenRealtimeRenderOnNodeTextEditConfigUpdate(
     openRealtimeRenderOnNodeTextEdit
   ) {
@@ -278,7 +278,7 @@ export default class TextEdit {
       : '0 0 20px rgba(0,0,0,.5)'
   }
 
-  // 处理画布缩放
+  // Handle canvas zoom
   onScale() {
     const node = this.getCurrentEditNode()
     if (!node) return
@@ -296,7 +296,7 @@ export default class TextEdit {
     })
   }
 
-  //  显示文本编辑框
+  //  Show the text edit box
   showEditTextBox({ node, rect, isInserting, isFromKeyDown, isFromScale }) {
     if (this.showTextEdit) return
     const {
@@ -347,7 +347,7 @@ export default class TextEdit {
         const text = e.clipboardData.getData('text')
         const { isSmm, data } = checkSmmFormatData(text)
         if (isSmm && data[0] && data[0].data) {
-          // 只取第一个节点的纯文本
+          // Take only the first node's plain text
           handleInputPasteText(e, getTextFromHtml(data[0].data.text))
         } else {
           handleInputPasteText(e)
@@ -395,7 +395,7 @@ export default class TextEdit {
       this.textEditNode.style.lineHeight = 'normal'
     }
     this.setIsShowTextEdit(true)
-    // 选中文本
+    // Select text
     // if (!this.cacheEditingText) {
     //   selectAllInput(this.textEditNode)
     // }
@@ -407,7 +407,7 @@ export default class TextEdit {
     this.cacheEditingText = ''
   }
 
-  // 派发节点文本编辑事件
+  // Emit node text edit event
   emitTextChangeEvent() {
     this.mindMap.emit('node_text_edit_change', {
       node: this.currentNode,
@@ -416,7 +416,7 @@ export default class TextEdit {
     })
   }
 
-  // 更新文本编辑框的大小和位置
+  // Update the text edit box size and position
   updateTextEditNode() {
     if (this.mindMap.richText) {
       this.mindMap.richText.updateTextEditNode()
@@ -434,19 +434,19 @@ export default class TextEdit {
     this.textEditNode.style.top = Math.floor(rect.top) + 'px'
   }
 
-  // 获取编辑区域的背景填充
+  // Get the background fill for the edit area
   getBackground(node) {
     const gradientStyle = node.style.merge('gradientStyle')
-    // 当前使用的是渐变色背景
+    // A gradient background is in use
     if (gradientStyle) {
       const startColor = node.style.merge('startColor')
       const endColor = node.style.merge('endColor')
       return `linear-gradient(to right, ${startColor}, ${endColor})`
     } else {
-      // 单色背景
+      // Solid background
       const bgColor = node.style.merge('fillColor')
       const color = node.style.merge('color')
-      // 默认使用节点的填充色，否则如果节点颜色是白色的话编辑时看不见
+      // Default to the node's fill color, otherwise white node text would be invisible while editing
       return bgColor === 'transparent'
         ? isWhite(color)
           ? getVisibleColorFromTheme(this.mindMap.themeConfig)
@@ -455,7 +455,7 @@ export default class TextEdit {
     }
   }
 
-  // 删除文本编辑元素
+  // Remove the text edit element
   removeTextEditEl() {
     if (this.mindMap.richText) {
       this.mindMap.richText.removeTextEditEl()
@@ -466,12 +466,12 @@ export default class TextEdit {
     targetNode.removeChild(this.textEditNode)
   }
 
-  // 获取当前正在编辑的内容
+  // Get the content currently being edited
   getEditText() {
     return getStrWithBrFromHtml(this.textEditNode.innerHTML)
   }
 
-  //  隐藏文本编辑框
+  //  Hide the text edit box
   hideEditTextBox() {
     if (this.mindMap.richText) {
       return this.mindMap.richText.hideEditText()
@@ -491,7 +491,7 @@ export default class TextEdit {
     this.setIsShowTextEdit(false)
     this.mindMap.execCommand('SET_NODE_TEXT', currentNode, text)
     // if (currentNode.isGeneralization) {
-    //   // 概要节点
+    //   // Summary node
     //   currentNode.generalizationBelongNode.updateGeneralization()
     // }
     this.mindMap.render()
@@ -503,7 +503,7 @@ export default class TextEdit {
     )
   }
 
-  // 获取当前正在编辑中的节点实例
+  // Get the node instance currently being edited
   getCurrentEditNode() {
     if (this.mindMap.richText) {
       return this.mindMap.richText.node

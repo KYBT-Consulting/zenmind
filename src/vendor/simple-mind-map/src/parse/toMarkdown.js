@@ -12,7 +12,7 @@ const getIndentMark = level => {
   return new Array(level - 6).fill('   ').join('') + '*'
 }
 
-// 转换成markdown格式
+// Convert to markdown
 export const transformToMarkdown = root => {
   let content = ''
   walk(
@@ -26,7 +26,7 @@ export const transformToMarkdown = root => {
         content += getIndentMark(level)
       }
       content += ' ' + getNodeText(node.data)
-      // 概要
+      // Summary
       const generalization = node.data.generalization
       if (Array.isArray(generalization)) {
         content += generalization.map(item => {
@@ -37,7 +37,7 @@ export const transformToMarkdown = root => {
         content += ` [${generalizationText}]`
       }
       content += '\n\n'
-      // 备注
+      // Note
       if (node.data.note) {
         content += node.data.note + '\n\n'
       }

@@ -25,25 +25,25 @@ const styleProps = [
 
 const ASSOCIATIVE_LINE_TEXT_EDIT_WRAP = 'associative-line-text-edit-warp'
 
-// 关联线插件
+// Associative line plugin
 class AssociativeLine {
   constructor(opt = {}) {
     this.mindMap = opt.mindMap
     this.associativeLineDraw = this.mindMap.associativeLineDraw
-    // 本次不要重新渲染连线
+    // Don't re-render lines this time
     this.isNotRenderAllLines = false
-    // 当前所有连接线
+    // All current lines
     this.lineList = []
-    // 当前激活的连接线
+    // Currently active line
     this.activeLine = null
-    // 当前正在创建连接线
-    this.isCreatingLine = false // 是否正在创建连接线中
-    this.creatingStartNode = null // 起始节点
-    this.creatingLine = null // 创建过程中的连接线
-    this.overlapNode = null // 创建过程中的目标节点
-    // 是否有节点正在被拖拽
+    // Line currently being created
+    this.isCreatingLine = false // Whether a line is being created
+    this.creatingStartNode = null // Start node
+    this.creatingLine = null // Line during creation
+    this.overlapNode = null // Target node during creation
+    // Whether a node is being dragged
     this.isNodeDragging = false
-    // 控制点
+    // Control points
     this.controlLine1 = null
     this.controlLine2 = null
     this.controlPoint1 = null
@@ -57,13 +57,13 @@ class AssociativeLine {
       endPoint: null,
       targetIndex: ''
     }
-    // 节流一下，不然很卡
+    // Throttle, otherwise it's very laggy
     this.checkOverlapNode = throttle(this.checkOverlapNode, 100, this)
-    // 控制点相关方法
+    // Control point methods
     Object.keys(associativeLineControlsMethods).forEach(item => {
       this[item] = associativeLineControlsMethods[item].bind(this)
     })
-    // 关联线文字相关方法
+    // Associative line text methods
     this.showTextEdit = false
     Object.keys(associativeLineTextMethods).forEach(item => {
       this[item] = associativeLineTextMethods[item].bind(this)
@@ -72,7 +72,7 @@ class AssociativeLine {
     this.bindEvent()
   }
 
-  // 监听事件
+  // Listen for events
   bindEvent() {
     this.renderAllLines = this.renderAllLines.bind(this)
     this.onDrawClick = this.onDrawClick.bind(this)
@@ -85,32 +85,32 @@ class AssociativeLine {
     this.onControlPointMouseup = this.onControlPointMouseup.bind(this)
     this.onBeforeDestroy = this.onBeforeDestroy.bind(this)
 
-    // 节点树渲染完毕后渲染连接线
+    // Render lines after the node tree has rendered
     this.mindMap.on('node_tree_render_end', this.renderAllLines)
-    // 状态改变后重新渲染连接线
+    // Re-render lines after state changes
     this.mindMap.on('data_change', this.renderAllLines)
-    // 监听画布和节点点击事件，用于清除当前激活的连接线
+    // Listen for canvas and node clicks to clear the active line
     this.mindMap.on('draw_click', this.onDrawClick)
     this.mindMap.on('node_click', this.onNodeClick)
     this.mindMap.on('contextmenu', this.onDrawClick)
-    // 注册删除快捷键
+    // Register the delete shortcut
     this.mindMap.keyCommand.addShortcut('Del|Backspace', this.removeLine)
-    // 注册添加连接线的命令
+    // Register the add line command
     this.mindMap.command.add('ADD_ASSOCIATIVE_LINE', this.addLine)
-    // 监听鼠标移动事件
+    // Listen for mousemove
     this.mindMap.on('mousemove', this.onMousemove)
-    // 节点拖拽事件
+    // Node drag events
     this.mindMap.on('node_dragging', this.onNodeDragging)
     this.mindMap.on('node_dragend', this.onNodeDragend)
-    // 拖拽控制点
+    // Drag control points
     this.mindMap.on('mouseup', this.onControlPointMouseup)
-    // 缩放事件
+    // Zoom event
     this.mindMap.on('scale', this.onScale)
-    // 实例销毁事件
+    // Instance destroy event
     this.mindMap.on('beforeDestroy', this.onBeforeDestroy)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     this.mindMap.off('node_tree_render_end', this.renderAllLines)
     this.mindMap.off('data_change', this.renderAllLines)
@@ -127,8 +127,8 @@ class AssociativeLine {
     this.mindMap.off('beforeDestroy', this.onBeforeDestroy)
   }
 
-  // 获取关联线的样式配置
-  // 优先级：关联线自定义样式、节点自定义样式、主题的节点层级样式、主题的最外层样式
+  // Get the associative line style config
+  // Priority: line custom style, node custom style, theme node-level style, theme top-level style
   getStyleConfig(node, toNode) {
     let lineStyle = {}
     if (toNode) {
@@ -146,26 +146,26 @@ class AssociativeLine {
     return res
   }
 
-  // 实例销毁时清除关联线文字编辑框
+  // Remove the associative line text edit box when the instance is destroyed
   onBeforeDestroy() {
     this.hideEditTextBox()
     this.removeTextEditEl()
   }
 
-  // 画布点击事件
+  // Canvas click event
   onDrawClick() {
-    // 取消创建关联线
+    // Cancel creating an associative line
     if (this.isCreatingLine) {
       this.cancelCreateLine()
     }
-    // 取消激活关联线
+    // Deactivate associative line
     if (!this.isControlPointMousedown) {
       this.clearActiveLine()
       this.renderAllLines()
     }
   }
 
-  // 节点点击事件
+  // Node click event
   onNodeClick(node) {
     if (this.isCreatingLine) {
       this.completeCreateLine(node)
@@ -175,7 +175,7 @@ class AssociativeLine {
     }
   }
 
-  // 创建箭头
+  // Create arrow
   createMarker(callback = () => {}) {
     return this.associativeLineDraw.marker(20, 20, add => {
       add.ref(12, 5)
@@ -185,7 +185,7 @@ class AssociativeLine {
     })
   }
 
-  // 判断关联线坐标是否变更，有变更则使用变化后的坐标，无则默认坐标
+  // Check whether the line coordinates changed; use the changed coordinates if so, otherwise the defaults
   updateAllLinesPos(node, toNode, associativeLinePoint) {
     associativeLinePoint = associativeLinePoint || {}
     let [startPoint, endPoint] = computeNodePoints(node, toNode)
@@ -206,13 +206,13 @@ class AssociativeLine {
     return [startPoint, endPoint]
   }
 
-  // 渲染所有连线
+  // Render all lines
   renderAllLines() {
     if (this.isNotRenderAllLines) {
       this.isNotRenderAllLines = false
       return
     }
-    // 先移除
+    // Remove first
     this.removeAllLines()
     this.removeControls()
     this.clearActiveLine()
@@ -246,7 +246,7 @@ class AssociativeLine {
         if (!node || !toNode) return
         const associativeLinePoint = (node.getData('associativeLinePoint') ||
           [])[index]
-        // 切换结构和布局，都会更新坐标
+        // Switching structure and layout both update coordinates
         const [startPoint, endPoint] = this.updateAllLinesPos(
           node,
           toNode,
@@ -257,7 +257,7 @@ class AssociativeLine {
     })
   }
 
-  // 绘制连接线
+  // Draw lines
   drawLine(startPoint, endPoint, node, toNode) {
     let {
       associativeLineWidth,
@@ -265,7 +265,7 @@ class AssociativeLine {
       associativeLineActiveWidth,
       associativeLineDasharray
     } = this.getStyleConfig(node, toNode)
-    // 箭头
+    // Arrow
     let markerPath = null
     const marker = this.createMarker(p => {
       markerPath = p
@@ -273,14 +273,14 @@ class AssociativeLine {
     markerPath
       .stroke({ color: associativeLineColor })
       .fill({ color: associativeLineColor })
-    // 路径
+    // Path
     let { path: pathStr, controlPoints } = getNodeLinePath(
       startPoint,
       endPoint,
       node,
       toNode
     )
-    // 虚线
+    // Dashes
     let path = this.associativeLineDraw.path()
     path
       .stroke({
@@ -291,13 +291,13 @@ class AssociativeLine {
       .fill({ color: 'none' })
     path.plot(pathStr)
     path.marker('end', marker)
-    // 不可见的点击线
+    // Invisible click line
     let clickPath = this.associativeLineDraw.path()
     clickPath
       .stroke({ width: associativeLineActiveWidth, color: 'transparent' })
       .fill({ color: 'none' })
     clickPath.plot(pathStr)
-    // 文字
+    // Text
     let text = this.createText({
       path,
       clickPath,
@@ -308,7 +308,7 @@ class AssociativeLine {
       endPoint,
       controlPoints
     })
-    // 点击事件
+    // Click event
     clickPath.click(e => {
       e.stopPropagation()
       this.setActiveLine({
@@ -323,19 +323,19 @@ class AssociativeLine {
         controlPoints
       })
     })
-    // 双击进入关联线文本编辑状态
+    // Double-click to edit the associative line text
     clickPath.dblclick(() => {
       if (!this.activeLine) return
       this.showEditTextBox(text)
     })
-    // 渲染关联线文字
+    // Render associative line text
     this.renderText(this.getText(node, toNode), path, text, node, toNode)
     this.lineList.push([path, clickPath, text, node, toNode])
   }
 
-  // 更新当前激活连线的样式，一般在自定义了节点关联线的样式后调用
-  // 直接调用node.setStyle方法更新样式会直接触发关联线更新，但是关联线的激活状态会丢失
-  // 所以可以调用node.setData方法更新数据，然后再调用该方法更新样式，这样关联线激活状态不会丢失
+  // Update the active line's style, typically after customizing a node's associative line style
+  // Calling node.setStyle updates the line immediately, but the line loses its active state
+  // So call node.setData to update the data, then this method to update the style, keeping the line active
   updateActiveLineStyle() {
     if (!this.activeLine) return
     this.isNotRenderAllLines = true
@@ -391,7 +391,7 @@ class AssociativeLine {
     this.updateTextPos(path, text)
   }
 
-  // 激活某根关联线
+  // Activate an associative line
   setActiveLine({
     path,
     clickPath,
@@ -404,15 +404,15 @@ class AssociativeLine {
     controlPoints
   }) {
     let { associativeLineActiveColor } = this.getStyleConfig(node, toNode)
-    // 如果当前存在激活节点，那么取消激活节点
+    // If a node is active, deactivate it
     this.mindMap.execCommand('CLEAR_ACTIVE_NODE')
-    // 否则清除当前的关联线的激活状态，如果有的话
+    // Otherwise clear the current line's active state, if any
     this.clearActiveLine()
-    // 保存当前激活的关联线信息
+    // Save the active line info
     this.activeLine = [path, clickPath, text, node, toNode, markerPath]
-    // 让不可见的点击线显示
+    // Show the invisible click line
     clickPath.stroke({ color: associativeLineActiveColor })
-    // 如果没有输入过关联线文字，那么显示默认文字
+    // If no line text has been entered, show the default text
     if (!this.getText(node, toNode)) {
       this.renderText(
         this.mindMap.opt.defaultAssociativeLineText,
@@ -422,7 +422,7 @@ class AssociativeLine {
         toNode
       )
     }
-    // 渲染控制点和连线
+    // Render control points and lines
     this.renderControls(
       startPoint,
       endPoint,
@@ -435,7 +435,7 @@ class AssociativeLine {
     this.front()
   }
 
-  // 移除所有连接线
+  // Remove all lines
   removeAllLines() {
     this.lineList.forEach(line => {
       line[0].remove()
@@ -445,14 +445,14 @@ class AssociativeLine {
     this.lineList = []
   }
 
-  // 从当前激活节点开始创建连接线
+  // Start creating a line from the active node
   createLineFromActiveNode() {
     if (this.mindMap.renderer.activeNodeList.length <= 0) return
     let node = this.mindMap.renderer.activeNodeList[0]
     this.createLine(node)
   }
 
-  // 创建连接线
+  // Create line
   createLine(fromNode) {
     let {
       associativeLineWidth,
@@ -471,7 +471,7 @@ class AssociativeLine {
         dasharray: associativeLineDasharray || '6,4'
       })
       .fill({ color: 'none' })
-    // 箭头
+    // Arrow
     let markerPath = null
     const marker = this.createMarker(p => {
       markerPath = p
@@ -482,7 +482,7 @@ class AssociativeLine {
     this.creatingLine.marker('end', marker)
   }
 
-  // 取消创建关联线
+  // Cancel creating an associative line
   cancelCreateLine() {
     this.isCreatingLine = false
     this.creatingStartNode = null
@@ -492,13 +492,13 @@ class AssociativeLine {
     this.back()
   }
 
-  // 鼠标移动事件
+  // Mousemove event
   onMousemove(e) {
     this.onControlPointMousemove(e)
     this.updateCreatingLine(e)
   }
 
-  // 更新创建过程中的连接线
+  // Update the line being created
   updateCreatingLine(e) {
     if (!this.isCreatingLine) return
     let { x, y } = this.getTransformedEventPos(e)
@@ -509,7 +509,7 @@ class AssociativeLine {
     this.checkOverlapNode(x, y)
   }
 
-  // 获取转换后的鼠标事件对象的坐标
+  // Get coordinates from the transformed mouse event
   getTransformedEventPos(e) {
     let { x, y } = this.mindMap.toPos(e.clientX, e.clientY)
     let { scaleX, scaleY, translateX, translateY } =
@@ -520,7 +520,7 @@ class AssociativeLine {
     }
   }
 
-  // 计算节点偏移位置
+  // Compute node offset
   getNodePos(node) {
     const { scaleX, scaleY, translateX, translateY } =
       this.mindMap.draw.transform()
@@ -537,7 +537,7 @@ class AssociativeLine {
     }
   }
 
-  // 检测当前移动到的目标节点
+  // Detect the target node under the mouse
   checkOverlapNode(x, y) {
     this.overlapNode = null
     bfsWalk(this.mindMap.renderer.root, node => {
@@ -559,7 +559,7 @@ class AssociativeLine {
     }
   }
 
-  // 完成创建连接线
+  // Finish creating the line
   completeCreateLine(node) {
     if (this.creatingStartNode.uid === node.uid) return
     const { beforeAssociativeLineConnection } = this.mindMap.opt
@@ -575,10 +575,10 @@ class AssociativeLine {
     this.cancelCreateLine()
   }
 
-  // 添加连接线
+  // Add line
   addLine(fromNode, toNode) {
     if (!fromNode || !toNode) return
-    // 目标节点如果没有id，则生成一个id
+    // Generate an id for the target node if it has none
     let uid = toNode.getData('uid')
     if (!uid) {
       uid = uuid()
@@ -586,15 +586,15 @@ class AssociativeLine {
         uid
       })
     }
-    // 将目标节点id保存起来
+    // Save the target node id
     let list = fromNode.getData('associativeLineTargets') || []
-    // 连线节点是否存在相同的id,存在则阻止添加关联线
+    // Block adding the line if it already connects to the same id
     const sameLine = list.some(item => item === uid)
     if (sameLine) {
       return
     }
     list.push(uid)
-    // 保存控制点
+    // Save control points
     let [startPoint, endPoint] = computeNodePoints(fromNode, toNode)
     let controlPoints = computeCubicBezierPathPoints(
       startPoint.x,
@@ -602,7 +602,7 @@ class AssociativeLine {
       endPoint.x,
       endPoint.y
     )
-    // 检查是否存在固定位置的配置
+    // Check for a fixed-position config
     const { associativeLineInitPointsPosition } = this.mindMap.opt
     if (associativeLineInitPointsPosition) {
       const { from, to } = associativeLineInitPointsPosition
@@ -615,7 +615,7 @@ class AssociativeLine {
     }
     let offsetList =
       fromNode.getData('associativeLineTargetControlOffsets') || []
-    // 保存的实际是控制点和端点的差值，否则当节点位置改变了，控制点还是原来的位置，连线就不对了
+    // The offset between control point and endpoint is saved, otherwise the control point would stay put when the node moves and the line would be wrong
     offsetList[list.length - 1] = [
       {
         x: controlPoints[0].x - startPoint.x,
@@ -627,7 +627,7 @@ class AssociativeLine {
       }
     ]
     let associativeLinePoint = fromNode.getData('associativeLinePoint') || []
-    // 记录关联的起始|结束坐标
+    // Record the line's start and end coordinates
     associativeLinePoint[list.length - 1] = { startPoint, endPoint }
     this.mindMap.execCommand('SET_NODE_DATA', fromNode, {
       associativeLineTargets: list,
@@ -636,7 +636,7 @@ class AssociativeLine {
     })
   }
 
-  // 删除连接线
+  // Delete line
   removeLine() {
     if (!this.activeLine) return
     let [, , , node, toNode] = this.activeLine
@@ -650,7 +650,7 @@ class AssociativeLine {
     } = node.getData()
     associativeLinePoint = associativeLinePoint || []
     let targetIndex = getAssociativeLineTargetIndex(node, toNode)
-    // 更新关联线文本数据
+    // Update associative line text data
     let newAssociativeLineText = {}
     if (associativeLineText) {
       Object.keys(associativeLineText).forEach(item => {
@@ -659,7 +659,7 @@ class AssociativeLine {
         }
       })
     }
-    // 更新关联线样式数据
+    // Update associative line style data
     let newAssociativeLineStyle = {}
     if (associativeLineStyle) {
       Object.keys(associativeLineStyle).forEach(item => {
@@ -669,37 +669,37 @@ class AssociativeLine {
       })
     }
     this.mindMap.execCommand('SET_NODE_DATA', node, {
-      // 目标
+      // Target
       associativeLineTargets: associativeLineTargets.filter((_, index) => {
         return index !== targetIndex
       }),
-      // 连接线坐标
+      // Line coordinates
       associativeLinePoint: associativeLinePoint.filter((_, index) => {
         return index !== targetIndex
       }),
-      // 偏移量
+      // Offset
       associativeLineTargetControlOffsets: associativeLineTargetControlOffsets
         ? associativeLineTargetControlOffsets.filter((_, index) => {
             return index !== targetIndex
           })
         : [],
-      // 文本
+      // Text
       associativeLineText: newAssociativeLineText,
-      // 样式
+      // Styles
       associativeLineStyle: newAssociativeLineStyle
     })
   }
 
-  // 清除激活的线
+  // Clear the active line
   clearActiveLine() {
     if (this.activeLine) {
       let [, clickPath, text, node, toNode] = this.activeLine
       clickPath.stroke({
         color: 'transparent'
       })
-      // 隐藏关联线文本编辑框
+      // Hide the associative line text edit box
       this.hideEditTextBox()
-      // 如果当前关联线没有文字，则清空文字节点
+      // If the line has no text, clear the text node
       if (!this.getText(node, toNode)) {
         text.clear()
       }
@@ -710,7 +710,7 @@ class AssociativeLine {
     }
   }
 
-  // 处理节点正在拖拽事件
+  // Handle node dragging event
   onNodeDragging() {
     if (this.isNodeDragging) return
     this.isNodeDragging = true
@@ -722,7 +722,7 @@ class AssociativeLine {
     this.hideControls()
   }
 
-  // 处理节点拖拽完成事件
+  // Handle node drag end event
   onNodeDragend() {
     if (!this.isNodeDragging) return
     this.lineList.forEach(line => {
@@ -734,26 +734,26 @@ class AssociativeLine {
     this.isNodeDragging = false
   }
 
-  // 关联线顶层显示
+  // Show associative lines on top
   front() {
     if (this.mindMap.opt.associativeLineIsAlwaysAboveNode) return
     this.associativeLineDraw.front()
   }
 
-  // 关联线回到原有层级
+  // Return associative lines to their original layer
   back() {
     if (this.mindMap.opt.associativeLineIsAlwaysAboveNode) return
-    this.associativeLineDraw.back() // 最底层
-    this.associativeLineDraw.forward() // 连线层上面
+    this.associativeLineDraw.back() // Bottom-most
+    this.associativeLineDraw.forward() // Above the line layer
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.mindMap.deleteEditNodeClass(ASSOCIATIVE_LINE_TEXT_EDIT_WRAP)
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.mindMap.deleteEditNodeClass(ASSOCIATIVE_LINE_TEXT_EDIT_WRAP)
     this.unBindEvent()

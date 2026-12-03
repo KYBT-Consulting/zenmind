@@ -1,7 +1,7 @@
 import { walk, createUid } from '../utils/index'
 
-// 修改base64格式的节点图片在数据中的存储方式
-// 将base64格式的图片以key-map的形式存储在根节点的imgMap字段里，其他节点只保存key，避免不同的节点引用相同的图片重复存储的问题，普通url格式的图片不处理
+// Change how base64 node images are stored in the data
+// Store base64 images as a key map in the root node's imgMap field and keep only the key on other nodes, so the same image used by several nodes isn't stored repeatedly; plain URL images are left alone
 class NodeBase64ImageStorage {
   constructor(opt) {
     this.opt = opt
@@ -52,23 +52,23 @@ class NodeBase64ImageStorage {
     walk(renderTree, null, node => {
       const image = node.data.image
       if (image) {
-        // 如果是base64图片url
+        // If it's a base64 image URL
         if (this.isBase64ImgUrl(image)) {
-          // 检查该图片是否已存在
+          // Check whether the image already exists
           const hasId = getImgId(image)
           if (hasId) {
-            // 已存在则直接使用现有的key
+            // If it exists, reuse the existing key
             useIds.push(hasId)
             node.data.image = hasId
           } else {
-            // 不存在则生成key，并存储
+            // Otherwise generate a key and store it
             const newId = this.createImageKey()
             node.data.image = newId
             imgMap[newId] = image
             useIds.push(newId)
           }
         } else if (this.isImageKey(image)) {
-          // 如果是key，那么收集一下
+          // If it's a key, collect it
           if (getImgIds().includes(image)) {
             useIds.push(image)
           }
@@ -76,7 +76,7 @@ class NodeBase64ImageStorage {
       }
     })
 
-    // 删除已无节点引用的图片
+    // Remove images no longer referenced by any node
     getImgIds().forEach(id => {
       if (!useIds.includes(id)) {
         delete imgMap[id]
@@ -84,12 +84,12 @@ class NodeBase64ImageStorage {
     })
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

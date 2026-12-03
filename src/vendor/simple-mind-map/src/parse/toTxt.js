@@ -8,7 +8,7 @@ const getIndent = level => {
   return new Array(level).fill('   ').join('')
 }
 
-// 转换成txt格式
+// Convert to txt
 export const transformToTxt = root => {
   let content = ''
   walk(
@@ -17,7 +17,7 @@ export const transformToTxt = root => {
     (node, parent, isRoot, layerIndex) => {
       content += getIndent(layerIndex)
       content += ' ' + getNodeText(node.data)
-      // 概要
+      // Summary
       const generalization = node.data.generalization
       if (Array.isArray(generalization)) {
         content += generalization.map(item => {

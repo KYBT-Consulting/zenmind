@@ -10,27 +10,27 @@ const defaultColorsList = [
   'rgb(152, 132, 234)'
 ]
 
-// 彩虹线条插件
+// Rainbow lines plugin
 class RainbowLines {
   constructor({ mindMap }) {
     this.mindMap = mindMap
   }
 
-  // 更新彩虹线条配置
+  // Update the rainbow line config
   updateRainLinesConfig(config = {}) {
     const newConfig = this.mindMap.opt.rainbowLinesConfig || {}
     newConfig.open = !!config.open
     newConfig.colorsList = Array.isArray(config.colorsList)
       ? config.colorsList
       : []
-    // 如果开启彩虹线条，那么先移除所有节点的自定义连线颜色配置
+    // If rainbow lines are on, first remove all nodes' custom line color config
     if (this.mindMap.opt.rainbowLinesConfig.open) {
       this.removeNodeLineColor()
     }
     this.mindMap.render()
   }
 
-  // 删除所有节点的连线颜色
+  // Remove line colors from all nodes
   removeNodeLineColor() {
     const tree = this.mindMap.renderer.renderTree
     if (!tree) return
@@ -46,7 +46,7 @@ class RainbowLines {
     this.mindMap.command.addHistory()
   }
 
-  // 获取一个节点的第二层级的祖先节点
+  // Get a node's second-level ancestor
   getSecondLayerAncestor(node) {
     if (node.layerIndex === 0) {
       return null
@@ -65,7 +65,7 @@ class RainbowLines {
     }
   }
 
-  // 获取颜色列表
+  // Get the color list
   getColorsList() {
     const { rainbowLinesConfig } = this.mindMap.opt
     return rainbowLinesConfig &&
@@ -75,7 +75,7 @@ class RainbowLines {
       : [...defaultColorsList]
   }
 
-  // 获取一个节点的彩虹线条颜色
+  // Get a node's rainbow line color
   getNodeColor(node) {
     const { rainbowLinesConfig } = this.mindMap.opt
     if (!rainbowLinesConfig || !rainbowLinesConfig.open) return ''

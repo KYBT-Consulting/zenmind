@@ -1,13 +1,13 @@
 import { CONSTANTS } from '../constants/constant'
 
-// 该插件会向节点数据的data中添加dir字段
+// This plugin adds a dir field to the node data's data
 /*
-  需要更新数据的情况：
+  Cases where the data must be updated:
 
-   1.实例化时的数据
-   2.调用setData和updateData方法
-   3.执行完命令
-   4.切换结构
+   1. Data at instantiation
+   2. Calls to setData and updateData
+   3. After a command runs
+   4. Layout switches
 */
 
 class MindMapLayoutPro {
@@ -22,7 +22,7 @@ class MindMapLayoutPro {
     this.afterExecCommand = this.afterExecCommand.bind(this)
     this.layoutChange = this.layoutChange.bind(this)
 
-    // 处理实例化时传入的数据
+    // Handle data passed in at instantiation
     if (this.mindMap.opt.data && this.isMindMapLayout()) {
       this.updateNodeTree(this.mindMap.opt.data)
     }
@@ -40,7 +40,7 @@ class MindMapLayoutPro {
     this.mindMap.off('before_set_data', this.updateNodeTree)
   }
 
-  // 监听命令执行后的事件
+  // Listen for the after-command event
   afterExecCommand(name) {
     if (!this.isMindMapLayout()) return
     if (
@@ -68,19 +68,19 @@ class MindMapLayoutPro {
     this.updateRenderTree()
   }
 
-  // 更新布局结构
+  // Update the layout
   layoutChange(layout) {
     if (layout === CONSTANTS.LAYOUT.MIND_MAP) {
       this.updateRenderTree()
     }
   }
 
-  // 更新当前的渲染树
+  // Update the current render tree
   updateRenderTree() {
     this.updateNodeTree(this.mindMap.renderer.renderTree)
   }
 
-  // 更新节点树，修改二级节点的排列位置
+  // Update the node tree, changing where second-level nodes are placed
   updateNodeTree(tree) {
     if (!this.isMindMapLayout()) return
     const root = tree
@@ -96,17 +96,17 @@ class MindMapLayoutPro {
     })
   }
 
-  // 判断当前是否是思维导图布局结构
+  // Check whether the current layout is the mind map layout
   isMindMapLayout() {
     return this.mindMap.opt.layout === CONSTANTS.LAYOUT.MIND_MAP
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.restore()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.restore()
   }

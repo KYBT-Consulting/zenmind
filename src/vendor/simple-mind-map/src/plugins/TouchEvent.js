@@ -1,8 +1,8 @@
 import { getTwoPointDistance } from '../utils'
 
-// 手势事件支持插件
+// Touch gesture support plugin
 class TouchEvent {
-  //  构造函数
+  //  Constructor
   constructor({ mindMap }) {
     this.mindMap = mindMap
     this.touchesNum = 0
@@ -14,7 +14,7 @@ class TouchEvent {
     this.bindEvent()
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
     this.onTouchstart = this.onTouchstart.bind(this)
     this.onTouchmove = this.onTouchmove.bind(this)
@@ -28,7 +28,7 @@ class TouchEvent {
     window.addEventListener('touchend', this.onTouchend, { passive: false })
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     window.removeEventListener('touchstart', this.onTouchstart)
     window.removeEventListener('touchmove', this.onTouchmove)
@@ -36,7 +36,7 @@ class TouchEvent {
     window.removeEventListener('touchend', this.onTouchend)
   }
 
-  // 手指按下事件
+  // Touchstart event
   onTouchstart(e) {
     this.touchesNum = e.touches.length
     this.touchStartScaleView = null
@@ -59,7 +59,7 @@ class TouchEvent {
     }
   }
 
-  // 手指移动事件
+  // Touchmove event
   onTouchmove(e) {
     let len = e.touches.length
     if (len === 1) {
@@ -79,7 +79,7 @@ class TouchEvent {
       let ox = touch1.clientX - touch2.clientX
       let oy = touch1.clientY - touch2.clientY
       let distance = Math.sqrt(Math.pow(ox, 2) + Math.pow(oy, 2))
-      // 以两指中心点进行缩放
+      // Zoom around the midpoint of the two fingers
       let { x: touch1ClientX, y: touch1ClientY } = this.mindMap.toPos(
         touch1.clientX,
         touch1.clientY
@@ -90,7 +90,7 @@ class TouchEvent {
       )
       let cx = (touch1ClientX + touch2ClientX) / 2
       let cy = (touch1ClientY + touch2ClientY) / 2
-      // 手势缩放,基于最开始的位置进行缩放(基于前一个位置缩放不是线性关系); 缩放同时支持位置拖动
+      // Pinch zoom relative to the starting position (zooming relative to the previous position isn't linear); dragging is supported while zooming
       const view = this.mindMap.view
       if (!this.touchStartScaleView) {
         this.touchStartScaleView = {
@@ -129,14 +129,14 @@ class TouchEvent {
     }
   }
 
-  // 手指取消事件
+  // Touchcancel event
   onTouchcancel(e) {}
 
-  // 手指松开事件
+  // Touchend event
   onTouchend(e) {
     this.dispatchMouseEvent('mouseup', e.target)
     if (this.touchesNum === 1) {
-      // 模拟双击事件
+      // Simulate double-click
       this.clickNum++
       setTimeout(() => {
         this.clickNum = 0
@@ -148,7 +148,7 @@ class TouchEvent {
         this.clickNum = 0
         this.dispatchMouseEvent('dblclick', ev.target, ev)
       } else {
-        // 点击事件应该不用模拟
+        // Click shouldn't need simulating
         // this.dispatchMouseEvent('click', ev.target, ev)
       }
     }
@@ -157,7 +157,7 @@ class TouchEvent {
     this.touchStartScaleView = null
   }
 
-  // 发送鼠标事件
+  // Dispatch mouse event
   dispatchMouseEvent(eventName, target, e) {
     let opt = {}
     if (e) {
@@ -178,12 +178,12 @@ class TouchEvent {
     target.dispatchEvent(event)
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

@@ -18,13 +18,13 @@ import { Scope } from 'parchment'
 
 let extended = false
 
-// 扩展quill的字体列表
+// Extend quill's font list
 let fontFamilyList = [
-  '宋体, SimSun, Songti SC',
-  '微软雅黑, Microsoft YaHei',
-  '楷体, 楷体_GB2312, SimKai, STKaiti',
-  '黑体, SimHei, Heiti SC',
-  '隶书, SimLi',
+  'SimSun, Songti SC',
+  'Microsoft YaHei',
+  'KaiTi, KaiTi_GB2312, SimKai, STKaiti',
+  'SimHei, Heiti SC',
+  'LiSu, SimLi',
   'andale mono',
   'arial, helvetica, sans-serif',
   'arial black, avant garde',
@@ -35,14 +35,14 @@ let fontFamilyList = [
   'serif'
 ]
 
-// 扩展quill的字号列表
+// Extend quill's font size list
 let fontSizeList = new Array(100).fill(0).map((_, index) => {
   return index + 'px'
 })
 
 const RICH_TEXT_EDIT_WRAP = 'ql-editor'
 
-// 富文本编辑插件
+// Rich text editing plugin
 class RichText {
   constructor({ mindMap, pluginOpt }) {
     this.mindMap = mindMap
@@ -69,7 +69,7 @@ class RichText {
     this.handleDataToRichTextOnInit()
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
     this.onCompositionStart = this.onCompositionStart.bind(this)
     this.onCompositionUpdate = this.onCompositionUpdate.bind(this)
@@ -82,7 +82,7 @@ class RichText {
     this.mindMap.on('before_set_data', this.handleSetData)
   }
 
-  // 解绑事件
+  // Unbind events
   unbindEvent() {
     window.removeEventListener('compositionstart', this.onCompositionStart)
     window.removeEventListener('compositionupdate', this.onCompositionUpdate)
@@ -91,7 +91,7 @@ class RichText {
     this.mindMap.off('before_set_data', this.handleSetData)
   }
 
-  // 插入样式
+  // Insert styles
   appendCss() {
     this.mindMap.appendCss(
       'richText',
@@ -140,7 +140,7 @@ class RichText {
     document.head.appendChild(this.styleEl)
   }
 
-  // 处理选项参数
+  // Process option parameters
   initOpt() {
     if (
       this.pluginOpt.fontFamilyList &&
@@ -156,7 +156,7 @@ class RichText {
     }
   }
 
-  // 扩展quill编辑器
+  // Extend the quill editor
   extendQuill() {
     if (extended) {
       return
@@ -167,7 +167,7 @@ class RichText {
 
     this.extendAlign()
 
-    // 扩展quill的字号列表
+    // Extend quill's font size list
     const SizeAttributor = Quill.import('attributors/class/size')
     SizeAttributor.whitelist = fontSizeList
     Quill.register(SizeAttributor, true)
@@ -177,11 +177,11 @@ class RichText {
     Quill.register(SizeStyle, true)
   }
 
-  // 扩展字体列表
+  // Extend the font list
   extendFont(list = [], cover = false) {
     fontFamilyList = cover ? [...list] : [...fontFamilyList, ...list]
 
-    // 扩展quill的字体列表
+    // Extend quill's font list
     const FontAttributor = Quill.import('attributors/class/font')
     FontAttributor.whitelist = fontFamilyList
     Quill.register(FontAttributor, true)
@@ -191,14 +191,14 @@ class RichText {
     Quill.register(FontStyle, true)
   }
 
-  // 扩展文本对齐方式
+  // Extend text alignment
   extendAlign() {
     const AlignFormat = Quill.import('formats/align')
     AlignFormat.whitelist = ['right', 'center', 'justify', 'left']
     Quill.register(AlignFormat, true)
   }
 
-  // 显示文本编辑控件
+  // Show the text editing control
   showEditText({ node, rect, isInserting, isFromKeyDown, isFromScale }) {
     if (this.showTextEdit) {
       return
@@ -222,14 +222,14 @@ class RichText {
       this.mindMap.emit('before_show_text_edit')
     }
     this.mindMap.renderer.textEdit.registerTmpShortcut()
-    // 原始宽高
+    // Original width and height
     let g = node._textData.node
     let originWidth = g.attr('data-width')
     let originHeight = g.attr('data-height')
-    // 缩放值
+    // Zoom
     const scaleX = Math.ceil(rect.width) / originWidth
     const scaleY = Math.ceil(rect.height) / originHeight
-    // 内边距
+    // Padding
     let paddingX = this.textNodePaddingX
     let paddingY = this.textNodePaddingY
     if (!this.textEditNode) {
@@ -278,38 +278,38 @@ class RichText {
     this.textEditNode.style.maxWidth = textAutoWrapWidth + paddingX * 2 + 'px'
     this.textEditNode.style.transform = `scale(${scaleX}, ${scaleY})`
     this.textEditNode.style.transformOrigin = 'left top'
-    // 节点文本内容
+    // Node text content
     let nodeText = node.getData('text')
     if (typeof transformRichTextOnEnterEdit === 'function') {
       nodeText = transformRichTextOnEnterEdit(nodeText)
     }
-    // 是否是空文本
+    // Whether the text is empty
     const isEmptyText = isUndef(nodeText)
-    // 是否是非空的非富文本
+    // Whether it is non-empty, non-rich text
     const noneEmptyNoneRichText = !node.getData('richText') && !isEmptyText
     if (isFromKeyDown && autoEmptyTextWhenKeydownEnterEdit) {
       this.textEditNode.innerHTML = ''
     } else if (noneEmptyNoneRichText) {
-      // 还不是富文本
+      // Not rich text yet
       let text = String(nodeText).split(/\n/gim).join('<br>')
       let html = `<p>${text}</p>`
       this.textEditNode.innerHTML = this.cacheEditingText || html
     } else {
-      // 已经是富文本
+      // Already rich text
       this.textEditNode.innerHTML = this.cacheEditingText || nodeText
     }
     this.initQuillEditor()
     this.setQuillContainerMinHeight(originHeight)
     this.setIsShowTextEdit(true)
-    // 如果是刚创建的节点，那么默认全选，否则普通激活不全选，除非selectTextOnEnterEditText配置为true
-    // 在selectTextOnEnterEditText时，如果是在keydown事件进入的节点编辑，也不需要全选
+    // Newly created nodes select all by default; ordinary activation doesn't, unless selectTextOnEnterEditText is true
+    // With selectTextOnEnterEditText, editing entered via keydown also doesn't select all
     this.focus(
       isInserting || (selectTextOnEnterEditText && !isFromKeyDown) ? 0 : null
     )
     this.cacheEditingText = ''
   }
 
-  // 当openRealtimeRenderOnNodeTextEdit配置更新后需要更新编辑框样式
+  // Update the edit box style when openRealtimeRenderOnNodeTextEdit changes
   onOpenRealtimeRenderOnNodeTextEditConfigUpdate(
     openRealtimeRenderOnNodeTextEdit
   ) {
@@ -324,7 +324,7 @@ class RichText {
       : '0 0 20px rgba(0,0,0,.5)'
   }
 
-  // 将指定节点的文本样式添加到编辑框元素上
+  // Apply the given node's text styles to the edit box element
   addNodeTextStyleToTextEditNode(node) {
     const style = getNodeRichTextStyles(node)
     Object.keys(style).forEach(prop => {
@@ -332,13 +332,13 @@ class RichText {
     })
   }
 
-  // 设置quill编辑器容器的最小高度
+  // Set the minimum height of the quill editor container
   setQuillContainerMinHeight(minHeight) {
     document.querySelector('.' + RICH_TEXT_EDIT_WRAP).style.minHeight =
       minHeight + 'px'
   }
 
-  // 更新文本编辑框的大小和位置
+  // Update the text edit box size and position
   updateTextEditNode() {
     if (!this.node) return
     const g = this.node._textData.node
@@ -353,28 +353,28 @@ class RichText {
     this.setQuillContainerMinHeight(originHeight)
   }
 
-  // 删除文本编辑框元素
+  // Remove the text edit box element
   removeTextEditEl() {
     if (!this.textEditNode) return
     const targetNode = this.mindMap.opt.customInnerElsAppendTo || document.body
     targetNode.removeChild(this.textEditNode)
   }
 
-  // 获取当前正在编辑的内容
+  // Get the content currently being edited
   getEditText() {
     // https://github.com/slab/quill/issues/4509
     return this.quill.container.firstChild.innerHTML.replace(/  +/g, match =>
       '&nbsp;'.repeat(match.length)
     )
-    // 去除ql-cursor节点
+    // Remove ql-cursor nodes
     // https://github.com/wanglin2/mind-map/commit/138cc4b3e824671143f0bf70e5c46796f48520d0
     // https://github.com/wanglin2/mind-map/commit/0760500cebe8ec4e8ad84ab63f877b8b2a193aa1
     // html = removeHtmlNodeByClass(html, '.ql-cursor')
-    // 去除最后的空行
+    // Remove the trailing empty line
     // return html.replace(/<p><br><\/p>$/, '')
   }
 
-  // 隐藏文本编辑控件，即完成编辑
+  // Hide the text editing control, i.e. finish editing
   hideEditText(nodes) {
     if (!this.showTextEdit) {
       return
@@ -397,7 +397,7 @@ class RichText {
     list.forEach(node => {
       this.mindMap.execCommand('SET_NODE_TEXT', node, html, true)
       // if (node.isGeneralization) {
-      // 概要节点
+      // Summary node
       // node.generalizationBelongNode.updateGeneralization()
       // }
       this.mindMap.render()
@@ -405,7 +405,7 @@ class RichText {
     this.mindMap.emit('hide_text_edit', this.textEditNode, list, node)
   }
 
-  // 初始化Quill富文本编辑器
+  // Initialize the Quill rich text editor
   initQuillEditor() {
     this.quill = new Quill(this.textEditNode, {
       modules: {
@@ -415,14 +415,14 @@ class RichText {
             enter: {
               key: 'Enter',
               handler: function () {
-                // 覆盖默认的回车键，禁止换行
+                // Override the default Enter key to prevent line breaks
               }
             },
             shiftEnter: {
               key: 'Enter',
               shiftKey: true,
               handler: function (range, context) {
-                // 覆盖默认的换行，默认情况下新行的样式会丢失
+                // Override the default line break, which otherwise loses the new line's style
                 const lineFormats = Object.keys(context.format).reduce(
                   (formats, format) => {
                     if (
@@ -457,7 +457,7 @@ class RichText {
             tab: {
               key: 9,
               handler: function () {
-                // 覆盖默认的tab键
+                // Override the default Tab key
               }
             }
           }
@@ -474,10 +474,10 @@ class RichText {
         'size',
         'formula',
         'align'
-      ], // 明确指定允许的格式，不包含有序列表，无序列表等
+      ], // Explicitly list allowed formats, excluding ordered lists, bullet lists, etc.
       theme: 'snow'
     })
-    // 拦截复制事件，即Ctrl + c，去除多余的空行
+    // Intercept copy (Ctrl + C) to remove extra empty lines
     this.quill.root.addEventListener('copy', event => {
       event.preventDefault()
       const sel = window.getSelection()
@@ -493,7 +493,7 @@ class RichText {
       }
     })
     this.quill.on('selection-change', range => {
-      // 刚创建的节点全选不需要显示操作条
+      // Select-all on a newly created node doesn't need the toolbar
       if (this.isInserting) return
       this.lastRange = this.range
       this.range = null
@@ -533,17 +533,17 @@ class RichText {
         richText: true
       })
     })
-    // 拦截粘贴，只允许粘贴纯文本
+    // Intercept paste to allow plain text only
     // this.quill.clipboard.addMatcher(Node.TEXT_NODE, node => {
     //   let style = this.getPasteTextStyle()
     //   return new Delta().insert(this.formatPasteText(node.data), style)
     // })
-    // 剪贴板里只要存在文本就会走这里，所以当剪贴板里是纯文本，或文本+图片都可以监听到和拦截，但是只有纯图片时不会走这里，所以无法拦截
+    // This runs whenever the clipboard contains text, so plain text or text+images can be intercepted, but images alone never reach here and can't be intercepted
     this.quill.clipboard.addMatcher(Node.ELEMENT_NODE, (node, delta) => {
       let ops = []
       let style = this.getPasteTextStyle()
       delta.ops.forEach(op => {
-        // 过滤出文本内容，过滤掉换行
+        // Keep the text content, removing line breaks
         if (op.insert && typeof op.insert === 'string') {
           ops.push({
             attributes: { ...style },
@@ -554,7 +554,7 @@ class RichText {
       delta.ops = ops
       return delta
     })
-    // 拦截图片的粘贴，当剪贴板里是纯图片，或文本+图片都可以拦截到，但是带来的问题是文本+图片时里面的文本也无法粘贴
+    // Intercept image paste; catches images alone or text+images, but then the text in text+images can't be pasted either
     this.quill.root.addEventListener(
       'paste',
       e => {
@@ -570,9 +570,9 @@ class RichText {
     )
   }
 
-  // 获取粘贴的文本的样式
+  // Get the style of the pasted text
   getPasteTextStyle() {
-    // 粘贴的数据使用当前光标位置处的文本样式
+    // Pasted data uses the text style at the cursor position
     if (this.pasteUseRange) {
       return this.quill.getFormat(
         this.pasteUseRange.index,
@@ -582,18 +582,18 @@ class RichText {
     return {}
   }
 
-  // 处理粘贴的文本内容
+  // Process the pasted text content
   formatPasteText(text) {
     const { isSmm, data } = checkSmmFormatData(text)
     if (isSmm && data[0] && data[0].data) {
-      // 只取第一个节点的纯文本
+      // Take only the first node's plain text
       return getTextFromHtml(data[0].data.text)
     } else {
       return text
     }
   }
 
-  // 正则输入中文
+  // IME composition in progress
   onCompositionStart() {
     if (!this.showTextEdit) {
       return
@@ -601,7 +601,7 @@ class RichText {
     this.isCompositing = true
   }
 
-  // 中文输入中
+  // IME composing
   onCompositionUpdate() {
     if (!this.showTextEdit || !this.node) return
     this.mindMap.emit('node_text_edit_change', {
@@ -611,7 +611,7 @@ class RichText {
     })
   }
 
-  // 中文输入结束
+  // IME composition ended
   onCompositionEnd() {
     if (!this.showTextEdit) {
       return
@@ -619,7 +619,7 @@ class RichText {
     this.isCompositing = false
   }
 
-  // 设置文本编辑框是否处于显示状态
+  // Set whether the text edit box is shown
   setIsShowTextEdit(val) {
     this.showTextEdit = val
     if (val) {
@@ -629,18 +629,18 @@ class RichText {
     }
   }
 
-  // 选中全部
+  // Select all
   selectAll() {
     this.quill.setSelection(0, this.quill.getLength())
   }
 
-  // 聚焦
+  // Focus
   focus(start) {
     const len = this.quill.getLength()
     this.quill.setSelection(typeof start === 'number' ? start : len, len)
   }
 
-  // 格式化当前选中的文本
+  // Format the selected text
   formatText(config = {}, clear = false) {
     if (!this.range && !this.lastRange) return
     const rangeLost = !this.range
@@ -649,11 +649,11 @@ class RichText {
       this.quill.removeFormat(range.index, range.length)
     } else {
       const { align, ...rest } = config
-      // 文本对齐需要对行进行格式化
+      // Text alignment formats whole lines
       if (align) {
         this.quill.formatLine(range.index, range.length, 'align', align)
       }
-      // 其他内容对文本
+      // Other formats apply to the text
       if (Object.keys(rest).length > 0) {
         this.quill.formatText(range.index, range.length, rest)
       }
@@ -663,23 +663,23 @@ class RichText {
     }
   }
 
-  // 清除当前选中文本的样式
+  // Clear styles of the selected text
   removeFormat() {
     this.formatText({}, true)
   }
 
-  // 格式化指定范围的文本
+  // Format text in the given range
   formatRangeText(range, config = {}) {
     if (!range) return
     this.quill.formatText(range.index, range.length, config)
   }
 
-  // 格式化所有文本
+  // Format all text
   formatAllText(config = {}) {
     this.quill.formatText(0, this.quill.getLength(), config)
   }
 
-  // 将普通节点样式对象转换成富文本样式对象
+  // Convert a plain node style object to a rich text style object
   normalStyleToRichTextStyle(style) {
     const config = {}
     Object.keys(style).forEach(prop => {
@@ -714,7 +714,7 @@ class RichText {
     return config
   }
 
-  // 将富文本样式对象转换成普通节点样式对象
+  // Convert a rich text style object to a plain node style object
   richTextStyleToNormalStyle(config) {
     const data = {}
     Object.keys(config).forEach(prop => {
@@ -751,7 +751,7 @@ class RichText {
     return data
   }
 
-  // 判断一个对象是否包含了富文本支持的样式字段
+  // Check whether an object contains style fields supported by rich text
   isHasRichTextStyle(obj) {
     const keys = Object.keys(obj)
     for (let i = 0; i < keys.length; i++) {
@@ -763,7 +763,7 @@ class RichText {
     return false
   }
 
-  // 检查指定节点是否存在自定义的富文本样式
+  // Check whether the given node has custom rich text styles
   checkNodeHasCustomRichTextStyle(node) {
     const nodeData = node instanceof MindMapNode ? node.getData() : node
     for (let i = 0; i < richTextSupportStyleList.length; i++) {
@@ -774,19 +774,19 @@ class RichText {
     return false
   }
 
-  // 转换数据后的渲染操作
+  // Render after converting data
   afterHandleData() {
-    // 清空历史数据，并且触发数据变化
+    // Clear history and trigger a data change
     this.mindMap.command.clearHistory()
     this.mindMap.command.addHistory()
     this.mindMap.render()
   }
 
-  // 插件实例化时处理思维导图数据，转换为富文本数据
+  // Convert the mind map data to rich text when the plugin is instantiated
   handleDataToRichTextOnInit() {
-    // 处理数据，转成富文本格式
+    // Process data, converting to rich text
     if (this.mindMap.renderer.renderTree) {
-      // 如果已经存在渲染树了，那么直接更新渲染树，并且触发重新渲染
+      // If a render tree already exists, update it and re-render
       this.handleSetData(this.mindMap.renderer.renderTree)
       this.afterHandleData()
     } else if (this.mindMap.opt.data) {
@@ -794,7 +794,7 @@ class RichText {
     }
   }
 
-  // 将所有节点转换成非富文本节点
+  // Convert all nodes to non-rich-text nodes
   transformAllNodesToNormalNode() {
     const renderTree = this.mindMap.renderer.renderTree
     if (!renderTree) return
@@ -806,7 +806,7 @@ class RichText {
           node.data.richText = false
           node.data.text = getTextFromHtml(node.data.text)
         }
-        // 概要
+        // Summary
         if (node.data) {
           const generalizationList = formatGetNodeGeneralization(node.data)
           generalizationList.forEach(item => {
@@ -827,23 +827,23 @@ class RichText {
     const oldIsRichText = data.richText
     data.richText = true
     data.resetRichText = true
-    // 如果原本就是富文本，那么不能转换
+    // If it was originally rich text, it can't be converted
     if (!oldIsRichText) {
       data.text = htmlEscape(data.text)
     }
   }
 
-  // 处理导入数据
+  // Process imported data
   handleSetData(data) {
     if (!data) return
-    // 短期处理，为了兼容老数据，长期会去除
+    // Short-term handling for compatibility with old data; to be removed later
     const isOldRichTextVersion =
       !data.smmVersion || compareVersion(data.smmVersion, '0.13.0') === '<'
     const walk = root => {
       if (root.data && (!root.data.richText || isOldRichTextVersion)) {
         this.handleDataToRichText(root.data)
       }
-      // 概要
+      // Summary
       if (root.data) {
         const generalizationList = formatGetNodeGeneralization(root.data)
         generalizationList.forEach(item => {
@@ -862,7 +862,7 @@ class RichText {
     return data
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.transformAllNodesToNormalNode()
     document.head.removeChild(this.styleEl)
@@ -871,7 +871,7 @@ class RichText {
     this.mindMap.deleteEditNodeClass(RICH_TEXT_EDIT_WRAP)
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     document.head.removeChild(this.styleEl)
     this.unbindEvent()

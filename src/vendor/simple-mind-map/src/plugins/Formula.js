@@ -6,10 +6,10 @@ import { getBaseStyleText, getFontStyleText } from './FormulaStyle'
 let extended = false
 const QuillFormula = Quill.import('formats/formula')
 
-// 数学公式支持插件
-// 该插件在富文本模式下可用
+// Math formula support plugin
+// Available in rich text mode
 class Formula {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.opt = opt
     this.mindMap = opt.mindMap
@@ -26,7 +26,7 @@ class Formula {
   onDestroy() {
     const instanceCount = Object.getPrototypeOf(this.mindMap).constructor
       .instanceCount
-    // 如果思维导图实例数量变成0了，那么就恢复成默认的
+    // If the number of mind map instances drops to 0, restore the defaults
     if (instanceCount <= 1) {
       extended = false
       Quill.register('formats/formula', QuillFormula, true)
@@ -41,18 +41,18 @@ class Formula {
     }
   }
 
-  // 获取katex配置
+  // Get katex config
   getKatexConfig() {
     const config = {
       throwOnError: false,
       errorColor: '#f00',
-      output: 'mathml' // 默认只输出公式
+      output: 'mathml' // Output only the formula by default
     }
     let { getKatexOutputType } = this.mindMap.opt
     getKatexOutputType =
       getKatexOutputType ||
       function () {
-        // Chrome内核100以下，mathml配置公式无法正确渲染
+        // On Chromium below 100, mathml output doesn't render formulas correctly
         const chromeVersion = getChromeVersion()
         if (chromeVersion && chromeVersion <= 100) {
           return 'html'
@@ -63,7 +63,7 @@ class Formula {
     return config
   }
 
-  // 修改formula格式工具
+  // Modify the formula format tool
   extendQuill() {
     if (extended) return
     extended = true
@@ -105,7 +105,7 @@ class Formula {
     document.head.removeChild(this.cssEl)
   }
 
-  // 给指定的节点插入指定公式
+  // Insert the given formula into the given nodes
   insertFormulaToNode(node, formula) {
     const richTextPlugin = this.mindMap.richText
     richTextPlugin.showEditText({ node })
@@ -117,7 +117,7 @@ class Formula {
     richTextPlugin.hideEditText([node])
   }
 
-  // 将公式富文本转换为公式源码
+  // Convert formula rich text to formula source
   latexRichToText(nodeText) {
     if (nodeText.indexOf('class="ql-formula"') !== -1) {
       const parser = new DOMParser()
@@ -128,7 +128,7 @@ class Formula {
           el.outerHTML,
           `$${el.getAttribute('data-value')}$`
         )
-      // 如果开启了实时渲染，那么意味公式转换为源码时会影响节点尺寸，需要派发事件触发渲染
+      // With live rendering on, converting formulas to source affects node size, so emit an event to trigger rendering
       if (this.mindMap.opt.openRealtimeRenderOnNodeTextEdit) {
         setTimeout(() => {
           this.mindMap.emit('node_text_edit_change', {
@@ -142,7 +142,7 @@ class Formula {
     return nodeText
   }
 
-  // 使用格式化的 latex 字符串内容更新 quill 内容：输入 $*****$
+  // Update quill content with formatted latex string content: input $*****$
   formatLatex(richText) {
     const contents = richText.quill.getContents()
     const ops = contents.ops
@@ -155,16 +155,16 @@ class Formula {
           const m = [...insert.matchAll(/\$.+?\$/g)]
           const arr = insert.split(/\$.+?\$/g)
           for (let j = m.length - 1; j >= 0; j--) {
-            const exp = m[j] && m[j][0] ? m[j][0].slice(1, -1) || null : null // $...$ 之间的表达式
+            const exp = m[j] && m[j][0] ? m[j][0].slice(1, -1) || null : null // Expression between $...$
             if (exp !== null && exp.trim().length > 0) {
               const isLegal = this.checkFormulaIsLegal(exp)
               if (isLegal) {
-                arr.splice(j + 1, 0, { insert: { formula: exp } }) // 添加到对应位置之后
+                arr.splice(j + 1, 0, { insert: { formula: exp } }) // Insert after the corresponding position
                 mod = true
               } else {
                 arr.splice(j + 1, 0, '')
               }
-            } else arr.splice(j + 1, 0, '') // 表达式为空时，占位
+            } else arr.splice(j + 1, 0, '') // Placeholder when the expression is empty
           }
           while (arr.length > 0) {
             let v = arr.pop()
@@ -175,7 +175,7 @@ class Formula {
             v['attributes'] = ops[i]['attributes']
             ops.splice(i + 1, 0, v)
           }
-          ops.splice(i, 1) // 删除原来的字符串
+          ops.splice(i, 1) // Remove the original string
         }
       }
     }
@@ -191,13 +191,13 @@ class Formula {
     }
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.removeStyle()
     this.mindMap.off('beforeDestroy', this.onDestroy)
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.removeStyle()
     this.mindMap.off('beforeDestroy', this.onDestroy)

@@ -1,9 +1,9 @@
 import { bfsWalk } from '../utils'
 import { CONSTANTS } from '../constants/constant'
 
-//  键盘导航插件
+//  Keyboard navigation plugin
 class KeyboardNavigation {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.opt = opt
     this.mindMap = opt.mindMap
@@ -64,7 +64,7 @@ class KeyboardNavigation {
     this.onKeyup(CONSTANTS.KEY_DIR.DOWN)
   }
 
-  //  处理按键事件
+  //  Handle key events
   onKeyup(dir) {
     if (this.mindMap.renderer.activeNodeList.length > 0) {
       this.focus(dir)
@@ -74,16 +74,16 @@ class KeyboardNavigation {
     }
   }
 
-  //  聚焦到下一个节点
+  //  Focus the next node
   focus(dir) {
-    // 当前聚焦的节点
+    // Currently focused node
     let currentActiveNode = this.mindMap.renderer.activeNodeList[0]
-    // 当前聚焦节点的位置信息
+    // Position of the focused node
     let currentActiveNodeRect = this.getNodeRect(currentActiveNode)
-    // 寻找的下一个聚焦节点
+    // Next node to focus
     let targetNode = null
     let targetDis = Infinity
-    // 保存并维护距离最近的节点
+    // Save and track the nearest node
     let checkNodeDis = (rect, node) => {
       let dis = this.getDistance(currentActiveNodeRect, rect)
       if (dis < targetDis) {
@@ -92,7 +92,7 @@ class KeyboardNavigation {
       }
     }
 
-    // 第一优先级：阴影算法
+    // First priority: shadow algorithm
     this.getFocusNodeByShadowAlgorithm({
       currentActiveNode,
       currentActiveNodeRect,
@@ -100,7 +100,7 @@ class KeyboardNavigation {
       checkNodeDis
     })
 
-    // 第二优先级：区域算法
+    // Second priority: area algorithm
     if (!targetNode) {
       this.getFocusNodeByAreaAlgorithm({
         currentActiveNode,
@@ -110,7 +110,7 @@ class KeyboardNavigation {
       })
     }
 
-    // 第三优先级：简单算法
+    // Third priority: simple algorithm
     if (!targetNode) {
       this.getFocusNodeBySimpleAlgorithm({
         currentActiveNode,
@@ -120,52 +120,52 @@ class KeyboardNavigation {
       })
     }
 
-    // 找到了则让目标节点聚焦
+    // If found, focus the target node
     if (targetNode) {
       this.mindMap.execCommand('GO_TARGET_NODE', targetNode)
     }
   }
 
-  //  1.简单算法
+  //  1. Simple algorithm
   getFocusNodeBySimpleAlgorithm({
     currentActiveNode,
     currentActiveNodeRect,
     dir,
     checkNodeDis
   }) {
-    // 遍历节点树
+    // Traverse the node tree
     bfsWalk(this.mindMap.renderer.root, node => {
-      // 跳过当前聚焦的节点
+      // Skip the focused node
       if (node.uid === currentActiveNode.uid) return
-      // 当前遍历到的节点的位置信息
+      // Position of the node being visited
       let rect = this.getNodeRect(node)
       let { left, top, right, bottom } = rect
       let match = false
-      // 按下了左方向键
+      // Left arrow pressed
       if (dir === CONSTANTS.KEY_DIR.LEFT) {
-        // 判断节点是否在当前节点的左侧
+        // Check whether the node is left of the current node
         match = right <= currentActiveNodeRect.left
-        // 按下了右方向键
+        // Right arrow pressed
       } else if (dir === CONSTANTS.KEY_DIR.RIGHT) {
-        // 判断节点是否在当前节点的右侧
+        // Check whether the node is right of the current node
         match = left >= currentActiveNodeRect.right
-        // 按下了上方向键
+        // Up arrow pressed
       } else if (dir === CONSTANTS.KEY_DIR.UP) {
-        // 判断节点是否在当前节点的上面
+        // Check whether the node is above the current node
         match = bottom <= currentActiveNodeRect.top
-        // 按下了下方向键
+        // Down arrow pressed
       } else if (dir === CONSTANTS.KEY_DIR.DOWN) {
-        // 判断节点是否在当前节点的下面
+        // Check whether the node is below the current node
         match = top >= currentActiveNodeRect.bottom
       }
-      // 符合要求，判断是否是最近的节点
+      // Matches; check whether it is the nearest node
       if (match) {
         checkNodeDis(rect, node)
       }
     })
   }
 
-  //  2.阴影算法
+  //  2. Shadow algorithm
   getFocusNodeByShadowAlgorithm({
     currentActiveNode,
     currentActiveNodeRect,
@@ -204,24 +204,24 @@ class KeyboardNavigation {
     })
   }
 
-  //  3.区域算法
+  //  3. Area algorithm
   getFocusNodeByAreaAlgorithm({
     currentActiveNode,
     currentActiveNodeRect,
     dir,
     checkNodeDis
   }) {
-    // 当前聚焦节点的中心点
+    // Center of the focused node
     let cX = (currentActiveNodeRect.right + currentActiveNodeRect.left) / 2
     let cY = (currentActiveNodeRect.bottom + currentActiveNodeRect.top) / 2
     bfsWalk(this.mindMap.renderer.root, node => {
       if (node.uid === currentActiveNode.uid) return
       let rect = this.getNodeRect(node)
       let { left, top, right, bottom } = rect
-      // 遍历到的节点的中心点
+      // Center of the visited node
       let ccX = (right + left) / 2
       let ccY = (bottom + top) / 2
-      // 节点的中心点坐标和当前聚焦节点的中心点坐标的差值
+      // Difference between the node's center and the focused node's center
       let offsetX = ccX - cX
       let offsetY = ccY - cY
       if (offsetX === 0 && offsetY === 0) return
@@ -241,7 +241,7 @@ class KeyboardNavigation {
     })
   }
 
-  //  获取节点的位置信息
+  //  Get the node's position info
   getNodeRect(node) {
     let { scaleX, scaleY, translateX, translateY } =
       this.mindMap.draw.transform()
@@ -254,7 +254,7 @@ class KeyboardNavigation {
     }
   }
 
-  //  获取两个节点的距离
+  //  Get the distance between two nodes
   getDistance(node1Rect, node2Rect) {
     let center1 = this.getCenter(node1Rect)
     let center2 = this.getCenter(node2Rect)
@@ -263,7 +263,7 @@ class KeyboardNavigation {
     )
   }
 
-  //  获取节点的中心点
+  //  Get the node's center point
   getCenter({ left, right, top, bottom }) {
     return {
       x: (left + right) / 2,
@@ -271,12 +271,12 @@ class KeyboardNavigation {
     }
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.removeShortcut()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.removeShortcut()
   }

@@ -9,61 +9,61 @@ import {
   transformObjectToTreeData
 } from '../utils/index'
 
-// 协同插件
+// Collaboration plugin
 class Cooperate {
   constructor(opt) {
     this.opt = opt
     this.mindMap = opt.mindMap
-    // yjs文档
+    // yjs document
     this.ydoc = new Y.Doc()
-    // 共享数据
+    // Shared data
     this.ymap = null
-    // 连接提供者
+    // Connection provider
     this.provider = null
-    // 感知数据
+    // Awareness data
     this.awareness = null
     this.currentAwarenessData = []
-    this.waitNodeUidMap = {} // 该列表中的uid对应的节点还未渲染完毕
-    // 当前的平级对象类型的思维导图数据
+    this.waitNodeUidMap = {} // Nodes with these uids haven't finished rendering
+    // Current mind map data as a flat object
     this.currentData = null
-    // 用户信息
+    // User info
     this.userInfo = null
-    // 是否正在重新设置思维导图数据
+    // Whether the mind map data is being reset
     this.isSetData = false
-    // 绑定事件
+    // Bind events
     this.bindEvent()
-    // 处理实例化时传入的思维导图数据
+    // Handle mind map data passed in at instantiation
     if (this.mindMap.opt.data) {
       this.initData(this.mindMap.opt.data)
     }
   }
 
-  // 初始化数据
+  // Initialize data
   initData(data) {
     data = simpleDeepClone(data)
-    // 解绑原来的数据
+    // Unbind the old data
     if (this.ymap) {
       this.ymap.unobserve(this.onObserve)
     }
-    // 创建共享数据
+    // Create shared data
     this.ymap = this.ydoc.getMap()
-    // 思维导图树结构转平级对象结构
+    // Convert the mind map tree to a flat object
     this.currentData = transformTreeDataToObject(data)
-    // 将思维导图数据添加到共享数据中
+    // Add mind map data to the shared data
     Object.keys(this.currentData).forEach(uid => {
       this.ymap.set(uid, this.currentData[uid])
     })
-    // 监听数据同步
+    // Listen for data sync
     this.onObserve = this.onObserve.bind(this)
     this.ymap.observe(this.onObserve)
   }
 
-  // 获取yjs doc实例
+  // Get the yjs doc instance
   getDoc() {
     return this.ydoc
   }
 
-  // 设置连接提供者
+  // Set connection provider
   setProvider(provider, webrtcProviderConfig = {}) {
     const { roomName, signalingList, ...otherConfig } = webrtcProviderConfig
     this.provider =
@@ -74,31 +74,31 @@ class Cooperate {
       })
     this.awareness = this.provider.awareness
 
-    // 监听状态同步事件
+    // Listen for awareness sync events
     this.onAwareness = this.onAwareness.bind(this)
     this.awareness.on('change', this.onAwareness)
   }
 
-  // 绑定事件
+  // Bind events
   bindEvent() {
-    // 监听思维导图改变
+    // Listen for mind map changes
     this.onDataChange = this.onDataChange.bind(this)
     this.mindMap.on('data_change', this.onDataChange)
 
-    // 监听思维导图节点激活事件
+    // Listen for mind map node active events
     this.onNodeActive = this.onNodeActive.bind(this)
     this.mindMap.on('node_active', this.onNodeActive)
 
-    // 监听思维导图渲染完毕事件
+    // Listen for mind map render complete events
     this.onNodeTreeRenderEnd = this.onNodeTreeRenderEnd.bind(this)
     this.mindMap.on('node_tree_render_end', this.onNodeTreeRenderEnd)
 
-    // 监听设置思维导图数据事件
+    // Listen for set mind map data events
     this.onSetData = this.onSetData.bind(this)
     this.mindMap.on('set_data', this.onSetData)
   }
 
-  // 解绑事件
+  // Unbind events
   unBindEvent() {
     if (this.ymap) {
       this.ymap.unobserve(this.onObserve)
@@ -110,20 +110,20 @@ class Cooperate {
     this.ydoc.destroy()
   }
 
-  // 数据同步时的处理，更新当前思维导图
+  // Handle data sync by updating the current mind map
   onObserve(event) {
     const data = event.target.toJSON()
-    // 如果数据没有改变直接返回
+    // Return if the data hasn't changed
     if (isSameObject(data, this.currentData)) return
     this.currentData = data
-    // 平级对象转树结构
+    // Convert flat object to tree
     const res = transformObjectToTreeData(data)
     if (!res) return
-    // 更新思维导图画布
+    // Update the mind map canvas
     this.mindMap.updateData(res)
   }
 
-  // 当前思维导图改变后的处理，触发同步
+  // Handle changes to the current mind map and trigger sync
   onDataChange(data) {
     if (this.isSetData) {
       this.isSetData = false
@@ -133,16 +133,16 @@ class Cooperate {
     this.updateChanges(res)
   }
 
-  // 找出更新点
+  // Find the changes
   updateChanges(data) {
     const { beforeCooperateUpdate } = this.mindMap.opt
     const oldData = this.currentData
     this.currentData = data
     this.ydoc.transact(() => {
-      // 找出新增的或修改的
+      // Find added or modified nodes
       const createOrUpdateList = []
       Object.keys(data).forEach(uid => {
-        // 新增的或已经存在的，如果数据发生了改变
+        // Added, or existing with changed data
         if (!oldData[uid] || !isSameObject(oldData[uid], data[uid])) {
           createOrUpdateList.push({
             uid,
@@ -161,7 +161,7 @@ class Cooperate {
       createOrUpdateList.forEach(item => {
         this.ymap.set(item.uid, item.data)
       })
-      // 找出删除的
+      // Find deleted nodes
       const deleteList = []
       Object.keys(oldData).forEach(uid => {
         if (!data[uid]) {
@@ -180,15 +180,15 @@ class Cooperate {
     })
   }
 
-  // 节点激活状态改变后触发感知数据同步
+  // Trigger awareness sync after node active state changes
   onNodeActive(node, nodeList) {
     if (this.userInfo) {
       this.awareness.setLocalStateField(this.userInfo.name, {
-        // 用户信息
+        // User info
         userInfo: {
           ...this.userInfo
         },
-        // 当前激活的节点id列表
+        // ids of currently active nodes
         nodeIdList: nodeList.map(item => {
           return item.uid
         })
@@ -196,7 +196,7 @@ class Cooperate {
     }
   }
 
-  // 节点树渲染完毕事件
+  // Node tree render complete event
   onNodeTreeRenderEnd() {
     Object.keys(this.waitNodeUidMap).forEach(uid => {
       const node = this.mindMap.renderer.findNodeByUid(uid)
@@ -207,19 +207,19 @@ class Cooperate {
     this.waitNodeUidMap = {}
   }
 
-  // 监听思维导图数据的重新设置事件
+  // Listen for mind map data reset events
   onSetData(data) {
     this.isSetData = true
     this.initData(data)
   }
 
-  // 设置用户信息
+  // Set user info
   /**
    * {
-   *    id: '',     // 必传，用户唯一的id
-   *    name: '',   // 用户名称。name和avatar两个只传一个即可，如果都传了，会显示avatar
-   *    avatar: '', // 用户头像
-   *    color: ''   // 如果没有传头像，那么会以一个圆形来显示名称的第一个字，文字的颜色为白色，圆的颜色可以通过该字段设置
+   *    id: '',     // Required: unique user id
+   *    name: '',   // User name. Pass name or avatar; if both are passed, avatar is shown
+   *    avatar: '', // User avatar
+   *    color: ''   // Without an avatar, the first character of the name is shown in white in a circle whose color is set by this field
    * }
    **/
   setUserInfo(userInfo) {
@@ -232,7 +232,7 @@ class Cooperate {
     this.userInfo = userInfo || null
   }
 
-  // 监听感知数据同步事件
+  // Listen for awareness sync events
   onAwareness() {
     const walk = (list, callback) => {
       list.forEach(value => {
@@ -247,18 +247,18 @@ class Cooperate {
         })
       })
     }
-    // 清除之前的数据
+    // Clear previous data
     walk(this.currentAwarenessData, (uid, node, userInfo) => {
       if (node) {
         node.removeUser(userInfo)
       }
     })
-    // 设置当前数据
+    // Set current data
     const data = Array.from(this.awareness.getStates().values())
     this.currentAwarenessData = data
     this.waitNodeUidMap = {}
     walk(data, (uid, node, userInfo) => {
-      // 不显示自己
+      // Don't show yourself
       if (userInfo.id === this.userInfo.id) return
       if (node) {
         node.addUser(userInfo)
@@ -268,12 +268,12 @@ class Cooperate {
     })
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

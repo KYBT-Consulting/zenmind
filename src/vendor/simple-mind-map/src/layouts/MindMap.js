@@ -2,15 +2,15 @@ import Base from './Base'
 import { walk, asyncRun, getNodeIndexInNodeList } from '../utils'
 import { CONSTANTS } from '../constants/constant'
 
-//  思维导图
+//  Mind map
 class MindMap extends Base {
-  //  构造函数
-  // 在逻辑结构图的基础上增加一个变量来记录生长方向，向左还是向右，同时在计算left的时候根据方向来计算、调整top时只考虑同方向的节点即可
+  //  Constructor
+  // Builds on the logical structure layout with a variable recording growth direction (left or right); left is computed per direction and top adjustment only considers nodes in the same direction
   constructor(opt = {}) {
     super(opt)
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -29,7 +29,7 @@ class MindMap extends Base {
     asyncRun(task)
   }
 
-  //  遍历数据计算节点的left、width、height
+  //  Traverse the data to compute node left, width and height
   computedBaseValue() {
     walk(
       this.renderer.renderTree,
@@ -43,23 +43,23 @@ class MindMap extends Base {
           index,
           ancestors
         )
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 三级及以下节点以上级为准
+          // Non-root node
+          // Third-level and deeper nodes follow their parent
           if (parent._node.dir) {
             newNode.dir = parent._node.dir
           } else {
-            // 节点生长方向
+            // Node growth direction
             newNode.dir =
               newNode.getData('dir') ||
               (index % 2 === 0
                 ? CONSTANTS.LAYOUT_GROW_DIR.RIGHT
                 : CONSTANTS.LAYOUT_GROW_DIR.LEFT)
           }
-          // 根据生长方向定位到父节点的左侧或右侧
+          // Position to the left or right of the parent based on growth direction
           newNode.left =
             newNode.dir === CONSTANTS.LAYOUT_GROW_DIR.RIGHT
               ? parent._node.left +
@@ -72,13 +72,13 @@ class MindMap extends Base {
         }
       },
       (cur, parent, isRoot, layerIndex) => {
-        // 返回时计算节点的leftChildrenAreaHeight和rightChildrenAreaHeight，也就是左侧和右侧子节点所占的高度之和，包括外边距
+        // On return, compute leftChildrenAreaHeight and rightChildrenAreaHeight, i.e. the total height of left and right children including margins
         if (!cur.data.expand) {
           cur._node.leftChildrenAreaHeight = 0
           cur._node.rightChildrenAreaHeight = 0
           return
         }
-        // 理论上只有根节点是存在两个方向的子节点的，其他节点的子节点一定全都是同方向，但是为了逻辑统一，就不按特殊处理的方式来写了
+        // In theory only the root has children in both directions and all other nodes' children share one direction, but for consistent logic this isn't special-cased
         let leftLen = 0
         let rightLen = 0
         let leftChildrenAreaHeight = 0
@@ -99,7 +99,7 @@ class MindMap extends Base {
           rightChildrenAreaHeight +
           (rightLen + 1) * this.getMarginY(layerIndex + 1)
 
-        // 如果存在概要，则和概要的高度取最大值
+        // If a summary exists, take the max with the summary's height
         let generalizationNodeHeight = cur._node.checkHasGeneralization()
           ? cur._node._generalizationNodeHeight +
             this.getMarginY(layerIndex + 1)
@@ -118,7 +118,7 @@ class MindMap extends Base {
     )
   }
 
-  //  遍历节点树计算节点的top
+  //  Traverse the node tree to compute node top
   computedTopValue() {
     walk(
       this.root,
@@ -127,7 +127,7 @@ class MindMap extends Base {
         if (node.getData('expand') && node.children && node.children.length) {
           let marginY = this.getMarginY(layerIndex + 1)
           let baseTop = node.top + node.height / 2 + marginY
-          // 第一个子节点的top值 = 该节点中心的top值 - 子节点的高度之和的一半
+          // First child's top = this node's center top - half the total height of the children
           let leftTotalTop = baseTop - node.leftChildrenAreaHeight / 2
           let rightTotalTop = baseTop - node.rightChildrenAreaHeight / 2
           node.children.forEach(cur => {
@@ -146,7 +146,7 @@ class MindMap extends Base {
     )
   }
 
-  //  调整节点top
+  //  Adjust node top
   adjustTopValue() {
     walk(
       this.root,
@@ -155,7 +155,7 @@ class MindMap extends Base {
         if (!node.getData('expand')) {
           return
         }
-        // 判断子节点所占的高度之和是否大于该节点自身，大于则需要调整位置
+        // If the children's total height exceeds the node's own, adjust positions
         let base = this.getMarginY(layerIndex + 1) * 2 + node.height
         let leftDifference = node.leftChildrenAreaHeight2 - base
         let rightDifference = node.rightChildrenAreaHeight2 - base
@@ -168,17 +168,17 @@ class MindMap extends Base {
     )
   }
 
-  //  更新兄弟节点的top
+  //  Update siblings' top
   updateBrothers(node, leftAddHeight, rightAddHeight) {
     if (node.parent) {
-      // 过滤出和自己同方向的节点
+      // Filter nodes in the same direction
       let childrenList = node.parent.children.filter(item => {
         return item.dir === node.dir
       })
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
@@ -186,25 +186,25 @@ class MindMap extends Base {
           item.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT
             ? leftAddHeight
             : rightAddHeight
-        // 上面的节点往上移
+        // Move the nodes above upward
         if (_index < index) {
           _offset = -addHeight
         } else if (_index > index) {
-          // 下面的节点往下移
+          // Move the nodes below downward
           _offset = addHeight
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothers(node.parent, leftAddHeight, rightAddHeight)
     }
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style, lineStyle) {
     if (lineStyle === 'curve') {
       this.renderLineCurve(node, lines, style)
@@ -215,7 +215,7 @@ class MindMap extends Base {
     }
   }
 
-  //  直线风格连线
+  //  Straight-style lines
   renderLineStraight(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -231,7 +231,7 @@ class MindMap extends Base {
     node.children.forEach((item, index) => {
       let x1 = 0
       let _s = 0
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStyleOffset = nodeUseLineStyle ? item.width : 0
       if (item.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT) {
         _s = -s1
@@ -259,7 +259,7 @@ class MindMap extends Base {
     })
   }
 
-  //  直连风格
+  //  Direct style
   renderLineDirect(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -286,7 +286,7 @@ class MindMap extends Base {
       let y2 = item.top + item.height / 2
       y1 = nodeUseLineStyle && !node.isRoot ? y1 + height / 2 : y1
       y2 = nodeUseLineStyle ? y2 + item.height / 2 : y2
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = ''
       if (nodeUseLineStyle) {
         if (item.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT) {
@@ -300,7 +300,7 @@ class MindMap extends Base {
     })
   }
 
-  //  曲线风格连线
+  //  Curved-style lines
   renderLineCurve(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -334,7 +334,7 @@ class MindMap extends Base {
       let path = ''
       y1 = nodeUseLineStyle && !node.isRoot ? y1 + height / 2 : y1
       y2 = nodeUseLineStyle ? y2 + item.height / 2 : y2
-      // 节点使用横线风格，需要额外渲染横线
+      // Nodes using the underline style need the underline rendered separately
       let nodeUseLineStylePath = ''
       if (nodeUseLineStyle) {
         if (item.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT) {
@@ -352,15 +352,15 @@ class MindMap extends Base {
     })
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize } = node
     let { translateX, translateY } = btn.transform()
-    // 节点使用横线风格，需要调整展开收起按钮位置
+    // Nodes using the underline style need the expand/collapse button repositioned
     let nodeUseLineStyleOffset = this.mindMap.themeConfig.nodeUseLineStyle
       ? height / 2
       : 0
-    // 位置没有变化则返回
+    // Return if the position didn't change
     let _x =
       node.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT ? 0 - expandBtnSize : width
     let _y = height / 2 + nodeUseLineStyleOffset
@@ -372,7 +372,7 @@ class MindMap extends Base {
     btn.translate(x, y)
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let isLeft = item.node.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT
@@ -404,7 +404,7 @@ class MindMap extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height, node) {
     if (node.dir === CONSTANTS.LAYOUT_GROW_DIR.LEFT) {
       rect.size(expandBtnSize, height).x(-expandBtnSize).y(0)

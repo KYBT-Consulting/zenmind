@@ -1,14 +1,14 @@
 import { Polygon, Path, SVG } from '@svgdotjs/svg.js'
 import { CONSTANTS } from '../../../constants/constant'
 
-//  节点形状类
+//  Node shape class
 export default class Shape {
   constructor(node) {
     this.node = node
     this.mindMap = node.mindMap
   }
 
-  //  形状需要的padding
+  //  Padding required by the shape
   getShapePadding(width, height, paddingX, paddingY) {
     const shape = this.node.getShape()
     const defaultPaddingX = 15
@@ -75,43 +75,43 @@ export default class Shape {
     }
   }
 
-  // 从形状扩展列表里获取指定名称的形状
+  // Get the named shape from the extended shape list
   getShapeFromExtendList(shape) {
     return this.mindMap.extendShapeList.find(item => {
       return item.name === shape
     })
   }
 
-  //  创建形状节点
+  //  Create shape node
   createShape() {
     const shape = this.node.getShape()
     let node = null
-    // 矩形
+    // Rectangle
     if (shape === CONSTANTS.SHAPE.RECTANGLE) {
       node = this.createRect()
     } else if (shape === CONSTANTS.SHAPE.DIAMOND) {
-      // 菱形
+      // Diamond
       node = this.createDiamond()
     } else if (shape === CONSTANTS.SHAPE.PARALLELOGRAM) {
-      // 平行四边形
+      // Parallelogram
       node = this.createParallelogram()
     } else if (shape === CONSTANTS.SHAPE.ROUNDED_RECTANGLE) {
-      // 圆角矩形
+      // Rounded rectangle
       node = this.createRoundedRectangle()
     } else if (shape === CONSTANTS.SHAPE.OCTAGONAL_RECTANGLE) {
-      // 八角矩形
+      // Octagonal rectangle
       node = this.createOctagonalRectangle()
     } else if (shape === CONSTANTS.SHAPE.OUTER_TRIANGULAR_RECTANGLE) {
-      // 外三角矩形
+      // Outer-triangle rectangle
       node = this.createOuterTriangularRectangle()
     } else if (shape === CONSTANTS.SHAPE.INNER_TRIANGULAR_RECTANGLE) {
-      // 内三角矩形
+      // Inner-triangle rectangle
       node = this.createInnerTriangularRectangle()
     } else if (shape === CONSTANTS.SHAPE.ELLIPSE) {
-      // 椭圆
+      // Ellipse
       node = this.createEllipse()
     } else if (shape === CONSTANTS.SHAPE.CIRCLE) {
-      // 圆
+      // Circle
       node = this.createCircle()
     }
     if (!node) {
@@ -123,7 +123,7 @@ export default class Shape {
     return node || this.createRect()
   }
 
-  // 获取节点减去节点边框宽度、hover节点边框宽度后的尺寸
+  // Get the node size minus the node border width and hover border width
   getNodeSize() {
     const borderWidth = this.node.getBorderWidth()
     let { width, height } = this.node
@@ -135,7 +135,7 @@ export default class Shape {
     }
   }
 
-  // 创建路径节点
+  // Create path node
   createPath(pathStr) {
     const { customCreateNodePath } = this.mindMap.opt
     if (customCreateNodePath) {
@@ -144,7 +144,7 @@ export default class Shape {
     return new Path().plot(pathStr)
   }
 
-  // 创建多边形节点
+  // Create polygon node
   createPolygon(points) {
     const { customCreateNodePolygon } = this.mindMap.opt
     if (customCreateNodePolygon) {
@@ -153,7 +153,7 @@ export default class Shape {
     return new Polygon().plot(points)
   }
 
-  // 创建矩形
+  // Create rectangle
   createRect() {
     let { width, height } = this.getNodeSize()
     let borderRadius = this.node.style.merge('borderRadius')
@@ -174,7 +174,7 @@ export default class Shape {
     return this.createPath(pathStr)
   }
 
-  //  创建菱形
+  //  Create diamond
   createDiamond() {
     let { width, height } = this.getNodeSize()
     let halfWidth = width / 2
@@ -196,7 +196,7 @@ export default class Shape {
     return this.createPolygon(points)
   }
 
-  //  创建平行四边形
+  //  Create parallelogram
   createParallelogram() {
     let { paddingX } = this.node.getPaddingVale()
     paddingX = paddingX || this.node.shapePadding.paddingX
@@ -210,7 +210,7 @@ export default class Shape {
     return this.createPolygon(points)
   }
 
-  //  创建圆角矩形
+  //  Create rounded rectangle
   createRoundedRectangle() {
     let { width, height } = this.getNodeSize()
     let halfHeight = height / 2
@@ -224,7 +224,7 @@ export default class Shape {
     return this.createPath(pathStr)
   }
 
-  //  创建八角矩形
+  //  Create octagonal rectangle
   createOctagonalRectangle() {
     let w = 5
     let { width, height } = this.getNodeSize()
@@ -241,7 +241,7 @@ export default class Shape {
     return this.createPolygon(points)
   }
 
-  //  创建外三角矩形
+  //  Create outer-triangle rectangle
   createOuterTriangularRectangle() {
     let { paddingX } = this.node.getPaddingVale()
     paddingX = paddingX || this.node.shapePadding.paddingX
@@ -257,7 +257,7 @@ export default class Shape {
     return this.createPolygon(points)
   }
 
-  //  创建内三角矩形
+  //  Create inner-triangle rectangle
   createInnerTriangularRectangle() {
     let { paddingX } = this.node.getPaddingVale()
     paddingX = paddingX || this.node.shapePadding.paddingX
@@ -273,7 +273,7 @@ export default class Shape {
     return this.createPolygon(points)
   }
 
-  //  创建椭圆
+  //  Create ellipse
   createEllipse() {
     let { width, height } = this.getNodeSize()
     let halfWidth = width / 2
@@ -287,7 +287,7 @@ export default class Shape {
     return this.createPath(pathStr)
   }
 
-  //  创建圆
+  //  Create circle
   createCircle() {
     let { width, height } = this.getNodeSize()
     let halfWidth = width / 2
@@ -302,7 +302,7 @@ export default class Shape {
   }
 }
 
-// 形状列表
+// Shape list
 export const shapeList = [
   CONSTANTS.SHAPE.RECTANGLE,
   CONSTANTS.SHAPE.DIAMOND,

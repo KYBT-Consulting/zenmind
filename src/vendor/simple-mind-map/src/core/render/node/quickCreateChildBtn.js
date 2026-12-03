@@ -7,10 +7,10 @@ function initQuickCreateChildBtn() {
   this._showQuickCreateChildBtn = false
 }
 
-// 显示按钮
+// Show button
 function showQuickCreateChildBtn() {
   if (this.isGeneralization || this.getChildrenLength() > 0) return
-  // 创建按钮
+  // Create button
   if (this._quickCreateChildBtn) {
     this.group.add(this._quickCreateChildBtn)
   } else {
@@ -22,7 +22,7 @@ function showQuickCreateChildBtn() {
       fill: '#fff'
     }
     color = style.color || color
-    // 图标节点
+    // Icon node
     const iconNode = SVG(icon || btnsSvg.quickCreateChild).size(
       expandBtnSize,
       expandBtnSize
@@ -32,13 +32,13 @@ function showQuickCreateChildBtn() {
     })
     iconNode.x(0).y(-expandBtnSize / 2)
     this.style.iconNode(iconNode, color)
-    // 填充节点
+    // Fill node
     const fillNode = new Circle().size(expandBtnSize)
     fillNode.x(0).y(-expandBtnSize / 2)
     fillNode.fill({ color: fill }).css({
       cursor: 'pointer'
     })
-    // 容器节点
+    // Container node
     this._quickCreateChildBtn = new G()
     this._quickCreateChildBtn.add(fillNode).add(iconNode)
     this._quickCreateChildBtn.on('click', e => {
@@ -58,11 +58,11 @@ function showQuickCreateChildBtn() {
     this.group.add(this._quickCreateChildBtn)
   }
   this._showQuickCreateChildBtn = true
-  // 更新按钮
+  // Update button
   this.renderer.layout.renderExpandBtn(this, this._quickCreateChildBtn)
 }
 
-//  移除按钮
+//  Remove button
 function removeQuickCreateChildBtn() {
   if (this.isGeneralization) return
   if (this._quickCreateChildBtn && this._showQuickCreateChildBtn) {
@@ -71,7 +71,7 @@ function removeQuickCreateChildBtn() {
   }
 }
 
-// 隐藏按钮
+// Hide button
 function hideQuickCreateChildBtn() {
   if (this.isGeneralization) return
   const { isActive } = this.getData()

@@ -1,4 +1,4 @@
-// 常量
+// Constants
 export const CONSTANTS = {
   CHANGE_THEME: 'changeTheme',
   CHANGE_LAYOUT: 'changeLayout',
@@ -95,7 +95,7 @@ export const initRootNodePositionMap = {
   [CONSTANTS.INIT_ROOT_NODE_POSITION.CENTER]: 0.5
 }
 
-//  布局结构列表
+//  Layout list
 export const layoutList = [
   {
     name: 'Logical Structure',
@@ -171,7 +171,7 @@ export const layoutValueList = [
   CONSTANTS.LAYOUT.RIGHT_FISHBONE2
 ]
 
-// 节点数据中非样式的字段
+// Non-style fields in node data
 export const nodeDataNoStylePropList = [
   'text',
   'image',
@@ -186,7 +186,7 @@ export const nodeDataNoStylePropList = [
   'isActive',
   'generalization',
   'richText',
-  'resetRichText', // 重新创建富文本内容，去掉原有样式
+  'resetRichText', // Recreate rich text content, stripping existing styles
   'uid',
   'activeStyle',
   'associativeLineTargets',
@@ -204,7 +204,7 @@ export const nodeDataNoStylePropList = [
   'customTextWidth',
   'checkbox',
   'dir',
-  'needUpdate', // 重新创建节点内容
+  'needUpdate', // Recreate node content
   'imgMap',
   'nodeLink',
   'startDate',
@@ -217,7 +217,7 @@ export const nodeDataNoStylePropList = [
   'isFloating'
 ]
 
-// 错误类型
+// Error types
 export const ERROR_TYPES = {
   READ_CLIPBOARD_ERROR: 'read_clipboard_error',
   PARSE_PASTE_DATA_ERROR: 'parse_paste_data_error',
@@ -231,7 +231,7 @@ export const ERROR_TYPES = {
 
 // css
 export const cssContent = `
-  /* 鼠标hover和激活时渲染的矩形 */
+  /* Rectangle rendered on mouse hover and when active */
   .smm-hover-node{
     display: none;
     opacity: 0.6;
@@ -253,7 +253,7 @@ export const cssContent = `
   }
 `
 
-// html自闭合标签列表
+// List of self-closing HTML tags
 export const selfCloseTagList = [
   'img',
   'br',
@@ -264,10 +264,10 @@ export const selfCloseTagList = [
   'area'
 ]
 
-// 非富文本模式下的节点文本行高
+// Node text line height in non-rich-text mode
 export const noneRichTextNodeLineHeight = 1.2
 
-// 富文本支持的样式列表
+// Styles supported by rich text
 export const richTextSupportStyleList = [
   'fontFamily',
   'fontSize',

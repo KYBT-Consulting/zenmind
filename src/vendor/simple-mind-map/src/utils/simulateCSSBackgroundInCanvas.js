@@ -1,31 +1,31 @@
-// 将以空格分隔的字符串值转换成成数字/单位/值数组
+// Convert a space-separated string value to an array of numbers/units/values
 const getNumberValueFromStr = value => {
   let arr = String(value).split(/\s+/)
   return arr.map(item => {
     if (/^[\d.]+/.test(item)) {
-      // 数字+单位
+      // Number + unit
       let res = /^([\d.]+)(.*)$/.exec(item)
       return [Number(res[1]), res[2]]
     } else {
-      // 单个值
+      // Single value
       return item
     }
   })
 }
 
-// 缩放宽度
+// Scale width
 const zoomWidth = (ratio, height) => {
   // w / height = ratio
   return ratio * height
 }
 
-// 缩放高度
+// Scale height
 const zoomHeight = (ratio, width) => {
   // width / h = ratio
   return width / ratio
 }
 
-// 关键词到百分比值的映射
+// Map of keywords to percentage values
 const keyWordToPercentageMap = {
   left: 0,
   top: 0,
@@ -34,7 +34,7 @@ const keyWordToPercentageMap = {
   right: 100
 }
 
-// 模拟background-size
+// Simulate background-size
 const handleBackgroundSize = ({
   backgroundSize,
   drawOpt,
@@ -44,89 +44,89 @@ const handleBackgroundSize = ({
   canvasRatio
 }) => {
   if (backgroundSize) {
-    // 将值转换成数组
+    // Convert the value to an array
     let backgroundSizeValueArr = getNumberValueFromStr(backgroundSize)
-    // 两个值都为auto，那就相当于不设置
+    // Both values auto is the same as not setting it
     if (
       backgroundSizeValueArr[0] === 'auto' &&
       backgroundSizeValueArr[1] === 'auto'
     ) {
       return
     }
-    // 值为cover
+    // Value is cover
     if (backgroundSizeValueArr[0] === 'cover') {
       if (imageRatio > canvasRatio) {
-        // 图片的宽高比大于canvas的宽高比，那么图片高度缩放到和canvas的高度一致，宽度自适应
+        // If the image's aspect ratio exceeds the canvas's, scale the image height to the canvas height and fit the width
         drawOpt.height = canvasHeight
         drawOpt.width = zoomWidth(imageRatio, canvasHeight)
       } else {
-        // 否则图片宽度缩放到和canvas的宽度一致，高度自适应
+        // Otherwise scale the image width to the canvas width and fit the height
         drawOpt.width = canvasWidth
         drawOpt.height = zoomHeight(imageRatio, canvasWidth)
       }
       return
     }
-    // 值为contain
+    // Value is contain
     if (backgroundSizeValueArr[0] === 'contain') {
       if (imageRatio > canvasRatio) {
-        // 图片的宽高比大于canvas的宽高比，那么图片宽度缩放到和canvas的宽度一致，高度自适应
+        // If the image's aspect ratio exceeds the canvas's, scale the image width to the canvas width and fit the height
         drawOpt.width = canvasWidth
         drawOpt.height = zoomHeight(imageRatio, canvasWidth)
       } else {
-        // 否则图片高度缩放到和canvas的高度一致，宽度自适应
+        // Otherwise scale the image height to the canvas height and fit the width
         drawOpt.height = canvasHeight
         drawOpt.width = zoomWidth(imageRatio, canvasHeight)
       }
       return
     }
-    // 图片宽度
+    // Image width
     let newNumberWidth = -1
     if (backgroundSizeValueArr[0]) {
       if (Array.isArray(backgroundSizeValueArr[0])) {
-        // 数字+单位类型
+        // Number + unit type
         if (backgroundSizeValueArr[0][1] === '%') {
-          // %单位
+          // % unit
           drawOpt.width = (backgroundSizeValueArr[0][0] / 100) * canvasWidth
           newNumberWidth = drawOpt.width
         } else {
-          // 其他都认为是px单位
+          // Everything else is treated as px
           drawOpt.width = backgroundSizeValueArr[0][0]
           newNumberWidth = backgroundSizeValueArr[0][0]
         }
       } else if (backgroundSizeValueArr[0] === 'auto') {
-        // auto类型，那么根据设置的新高度以图片原宽高比进行自适应
+        // auto: fit to the new height using the image's original aspect ratio
         if (backgroundSizeValueArr[1]) {
           if (backgroundSizeValueArr[1][1] === '%') {
-            // 高度为%单位
+            // Height in %
             drawOpt.width = zoomWidth(
               imageRatio,
               (backgroundSizeValueArr[1][0] / 100) * canvasHeight
             )
           } else {
-            // 其他都认为是px单位
+            // Everything else is treated as px
             drawOpt.width = zoomWidth(imageRatio, backgroundSizeValueArr[1][0])
           }
         }
       }
     }
-    // 设置了图片高度
+    // Image height is set
     if (backgroundSizeValueArr[1] && Array.isArray(backgroundSizeValueArr[1])) {
-      // 数字+单位类型
+      // Number + unit type
       if (backgroundSizeValueArr[1][1] === '%') {
-        // 高度为%单位
+        // Height in %
         drawOpt.height = (backgroundSizeValueArr[1][0] / 100) * canvasHeight
       } else {
-        // 其他都认为是px单位
+        // Everything else is treated as px
         drawOpt.height = backgroundSizeValueArr[1][0]
       }
     } else if (newNumberWidth !== -1) {
-      // 没有设置图片高度或者设置为auto，那么根据设置的新宽度以图片原宽高比进行自适应
+      // Image height not set or auto: fit to the new width using the image's original aspect ratio
       drawOpt.height = zoomHeight(imageRatio, newNumberWidth)
     }
   }
 }
 
-// 模拟background-position
+// Simulate background-position
 const handleBackgroundPosition = ({
   backgroundPosition,
   drawOpt,
@@ -136,9 +136,9 @@ const handleBackgroundPosition = ({
   canvasHeight
 }) => {
   if (backgroundPosition) {
-    // 将值转换成数组
+    // Convert the value to an array
     let backgroundPositionValueArr = getNumberValueFromStr(backgroundPosition)
-    // 将关键词转为百分比
+    // Convert keywords to percentages
     backgroundPositionValueArr = backgroundPositionValueArr.map(item => {
       if (typeof item === 'string') {
         return keyWordToPercentageMap[item] !== undefined
@@ -149,36 +149,36 @@ const handleBackgroundPosition = ({
     })
     if (Array.isArray(backgroundPositionValueArr[0])) {
       if (backgroundPositionValueArr.length === 1) {
-        // 如果只设置了一个值，第二个默认为50%
+        // If only one value is set, the second defaults to 50%
         backgroundPositionValueArr.push([50, '%'])
       }
-      // 水平位置
+      // Horizontal position
       if (backgroundPositionValueArr[0][1] === '%') {
-        // 单位为%
+        // Unit is %
         let canvasX = (backgroundPositionValueArr[0][0] / 100) * canvasWidth
         let imgX = (backgroundPositionValueArr[0][0] / 100) * imgWidth
-        // 计算差值
+        // Compute the difference
         drawOpt.x = canvasX - imgX
       } else {
-        // 其他单位默认都为px
+        // Other units default to px
         drawOpt.x = backgroundPositionValueArr[0][0]
       }
-      // 垂直位置
+      // Vertical position
       if (backgroundPositionValueArr[1][1] === '%') {
-        // 单位为%
+        // Unit is %
         let canvasY = (backgroundPositionValueArr[1][0] / 100) * canvasHeight
         let imgY = (backgroundPositionValueArr[1][0] / 100) * imgHeight
-        // 计算差值
+        // Compute the difference
         drawOpt.y = canvasY - imgY
       } else {
-        // 其他单位默认都为px
+        // Other units default to px
         drawOpt.y = backgroundPositionValueArr[1][0]
       }
     }
   }
 }
 
-// 模拟background-repeat
+// Simulate background-repeat
 const handleBackgroundRepeat = ({
   ctx,
   image,
@@ -190,25 +190,25 @@ const handleBackgroundRepeat = ({
   canvasHeight
 }) => {
   if (backgroundRepeat) {
-    // 保存在handleBackgroundPosition中计算出来的x、y
+    // Save the x and y computed in handleBackgroundPosition
     let ox = drawOpt.x
     let oy = drawOpt.y
-    // 计算ox和oy能平铺的图片数量
+    // Compute how many images can tile along ox and oy
     let oxRepeatNum = Math.ceil(ox / imgWidth)
     let oyRepeatNum = Math.ceil(oy / imgHeight)
-    // 计算ox和oy第一张图片的位置
+    // Compute the position of the first image along ox and oy
     let oxRepeatX = ox - oxRepeatNum * imgWidth
     let oxRepeatY = oy - oyRepeatNum * imgHeight
-    // 将值转换成数组
+    // Convert the value to an array
     let backgroundRepeatValueArr = getNumberValueFromStr(backgroundRepeat)
-    // 不处理
+    // No handling
     if (
       backgroundRepeatValueArr[0] === 'no-repeat' ||
       (imgWidth >= canvasWidth && imgHeight >= canvasHeight)
     ) {
       return
     }
-    // 水平平铺
+    // Tile horizontally
     if (backgroundRepeatValueArr[0] === 'repeat-x') {
       if (canvasWidth > imgWidth) {
         let x = oxRepeatX
@@ -222,7 +222,7 @@ const handleBackgroundRepeat = ({
         return true
       }
     }
-    // 垂直平铺
+    // Tile vertically
     if (backgroundRepeatValueArr[0] === 'repeat-y') {
       if (canvasHeight > imgHeight) {
         let y = oxRepeatY
@@ -236,7 +236,7 @@ const handleBackgroundRepeat = ({
         return true
       }
     }
-    // 平铺
+    // Tile
     if (backgroundRepeatValueArr[0] === 'repeat') {
       let x = oxRepeatX
       while (x < canvasWidth) {
@@ -258,7 +258,7 @@ const handleBackgroundRepeat = ({
   }
 }
 
-// 根据参数绘制图片
+// Draw the image according to the parameters
 const drawImage = (ctx, image, drawOpt) => {
   ctx.drawImage(
     image,
@@ -281,18 +281,18 @@ const drawBackgroundImageToCanvas = (
   { backgroundSize, backgroundPosition, backgroundRepeat },
   callback = () => {}
 ) => {
-  // 画布的长宽比
+  // Canvas aspect ratio
   let canvasRatio = width / height
-  // 加载图片
+  // Load image
   let image = new Image()
   image.src = img
   image.onload = () => {
-    // 图片的宽度及长宽比
+    // Image width and aspect ratio
     let imgWidth = image.width
     let imgHeight = image.height
     let imageRatio = imgWidth / imgHeight
-    // 绘制图片
-    // drawImage方法的参数值
+    // Draw image
+    // Arguments for drawImage
     let drawOpt = {
       sx: 0,
       sy: 0,
@@ -303,7 +303,7 @@ const drawBackgroundImageToCanvas = (
       width: imgWidth,
       height: imgHeight
     }
-    // 模拟background-size
+    // Simulate background-size
     handleBackgroundSize({
       backgroundSize,
       drawOpt,
@@ -313,7 +313,7 @@ const drawBackgroundImageToCanvas = (
       canvasRatio
     })
 
-    // 模拟background-position
+    // Simulate background-position
     handleBackgroundPosition({
       backgroundPosition,
       drawOpt,
@@ -325,7 +325,7 @@ const drawBackgroundImageToCanvas = (
       canvasRatio
     })
 
-    // 模拟background-repeat
+    // Simulate background-repeat
     let notNeedDraw = handleBackgroundRepeat({
       ctx,
       image,
@@ -339,7 +339,7 @@ const drawBackgroundImageToCanvas = (
       canvasRatio
     })
 
-    //  绘制图片
+    //  Draw image
     if (!notNeedDraw) {
       drawImage(ctx, image, drawOpt)
     }

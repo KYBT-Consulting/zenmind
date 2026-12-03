@@ -9,7 +9,7 @@ import { ForeignObject } from '@svgdotjs/svg.js'
 import merge from 'deepmerge'
 import { lineStyleProps } from '../theme/default'
 
-//  深度优先遍历树
+//  Depth-first tree traversal
 export const walk = (
   root,
   parent,
@@ -43,7 +43,7 @@ export const walk = (
     afterCallback(root, parent, isRoot, layerIndex, index, ancestors)
 }
 
-//  广度优先遍历树
+//  Breadth-first tree traversal
 export const bfsWalk = (root, callback) => {
   let stack = [root]
   let isStop = false
@@ -67,7 +67,7 @@ export const bfsWalk = (root, callback) => {
   }
 }
 
-// 按原比例缩放图片
+// Scale an image proportionally
 export const resizeImgSizeByOriginRatio = (
   width,
   height,
@@ -78,16 +78,16 @@ export const resizeImgSizeByOriginRatio = (
   let nRatio = width / height
   let mRatio = newWidth / newHeight
   if (nRatio > mRatio) {
-    // 固定宽度
+    // Fixed width
     arr = [newWidth, newWidth / nRatio]
   } else {
-    // 固定高度
+    // Fixed height
     arr = [nRatio * newHeight, newHeight]
   }
   return arr
 }
 
-//  缩放图片尺寸
+//  Scale image size
 export const resizeImgSize = (width, height, maxWidth, maxHeight) => {
   let nRatio = width / height
   let arr = []
@@ -97,10 +97,10 @@ export const resizeImgSize = (width, height, maxWidth, maxHeight) => {
     } else {
       let mRatio = maxWidth / maxHeight
       if (nRatio > mRatio) {
-        // 固定宽度
+        // Fixed width
         arr = [maxWidth, maxWidth / nRatio]
       } else {
-        // 固定高度
+        // Fixed height
         arr = [nRatio * maxHeight, maxHeight]
       }
     }
@@ -120,7 +120,7 @@ export const resizeImgSize = (width, height, maxWidth, maxHeight) => {
   return arr
 }
 
-//  缩放图片
+//  Scale image
 export const resizeImg = (imgUrl, maxWidth, maxHeight) => {
   return new Promise((resolve, reject) => {
     let img = new Image()
@@ -140,7 +140,7 @@ export const resizeImg = (imgUrl, maxWidth, maxHeight) => {
   })
 }
 
-//  从头html结构字符串里获取带换行符的字符串
+//  Get a string with line breaks from an HTML structure string
 export const getStrWithBrFromHtml = str => {
   str = str.replace(/<br>/gim, '\n')
   let el = document.createElement('div')
@@ -149,7 +149,7 @@ export const getStrWithBrFromHtml = str => {
   return str
 }
 
-//  极简的深拷贝
+//  Minimal deep copy
 export const simpleDeepClone = data => {
   try {
     return JSON.parse(JSON.stringify(data))
@@ -158,7 +158,7 @@ export const simpleDeepClone = data => {
   }
 }
 
-//  复制渲染树数据
+//  Copy render tree data
 export const copyRenderTree = (tree, root, removeActiveState = false) => {
   tree.data = simpleDeepClone(root.data)
   if (removeActiveState) {
@@ -174,7 +174,7 @@ export const copyRenderTree = (tree, root, removeActiveState = false) => {
       tree.children[index] = copyRenderTree({}, item, removeActiveState)
     })
   }
-  // data、children外的其他字段
+  // Fields other than data and children
   Object.keys(root).forEach(key => {
     if (!['data', 'children'].includes(key) && !/^_/.test(key)) {
       tree[key] = root[key]
@@ -183,7 +183,7 @@ export const copyRenderTree = (tree, root, removeActiveState = false) => {
   return tree
 }
 
-//  复制节点树数据
+//  Copy node tree data
 export const copyNodeTree = (
   tree,
   root,
@@ -192,11 +192,11 @@ export const copyNodeTree = (
 ) => {
   const rootData = root.nodeData ? root.nodeData : root
   tree.data = simpleDeepClone(rootData.data)
-  // 移除节点uid
+  // Remove node uid
   if (removeId) {
     delete tree.data.uid
   } else if (!tree.data.uid) {
-    // 否则保留或生成
+    // Otherwise keep or generate it
     tree.data.uid = createUid()
   }
   if (removeActiveState) {
@@ -216,7 +216,7 @@ export const copyNodeTree = (
       tree.children[index] = copyNodeTree({}, item, removeActiveState, removeId)
     })
   }
-  // data、children外的其他字段
+  // Fields other than data and children
   Object.keys(rootData).forEach(key => {
     if (!['data', 'children'].includes(key) && !/^_/.test(key)) {
       tree[key] = rootData[key]
@@ -225,11 +225,11 @@ export const copyNodeTree = (
   return tree
 }
 
-//  图片转成dataURL
+//  Convert image to data URL
 export const imgToDataUrl = (src, returnBlob = false) => {
   return new Promise((resolve, reject) => {
     const img = new Image()
-    // 跨域图片需要添加这个属性，否则画布被污染了无法导出图片
+    // Cross-origin images need this attribute, otherwise the canvas is tainted and can't be exported
     img.setAttribute('crossOrigin', 'anonymous')
     img.onload = () => {
       try {
@@ -237,7 +237,7 @@ export const imgToDataUrl = (src, returnBlob = false) => {
         canvas.width = img.width
         canvas.height = img.height
         let ctx = canvas.getContext('2d')
-        // 图片绘制到canvas里
+        // Draw the image onto the canvas
         ctx.drawImage(img, 0, 0, img.width, img.height)
         if (returnBlob) {
           canvas.toBlob(blob => {
@@ -257,7 +257,7 @@ export const imgToDataUrl = (src, returnBlob = false) => {
   })
 }
 
-// 解析dataUrl
+// Parse data URL
 export const parseDataUrl = data => {
   if (!/^data:/.test(data)) return data
   let [typeStr, base64] = data.split(',')
@@ -269,7 +269,7 @@ export const parseDataUrl = data => {
   }
 }
 
-//  下载文件
+//  Download file
 export const downloadFile = (file, fileName) => {
   let a = document.createElement('a')
   a.href = file
@@ -277,7 +277,7 @@ export const downloadFile = (file, fileName) => {
   a.click()
 }
 
-//  节流函数
+//  Throttle function
 export const throttle = (fn, time = 300, ctx) => {
   let timer = null
   return (...args) => {
@@ -291,7 +291,7 @@ export const throttle = (fn, time = 300, ctx) => {
   }
 }
 
-// 防抖函数
+// Debounce function
 export const debounce = (fn, wait = 300, ctx) => {
   let timeout = null
 
@@ -304,7 +304,7 @@ export const debounce = (fn, wait = 300, ctx) => {
   }
 }
 
-//  异步执行任务队列
+//  Run a task queue asynchronously
 export const asyncRun = (taskList, callback = () => {}) => {
   let index = 0
   let len = taskList.length
@@ -325,19 +325,19 @@ export const asyncRun = (taskList, callback = () => {}) => {
   loop()
 }
 
-// 角度转弧度
+// Degrees to radians
 export const degToRad = deg => {
   return deg * (Math.PI / 180)
 }
 
-// 驼峰转连字符
+// camelCase to kebab-case
 export const camelCaseToHyphen = str => {
   return str.replace(/([a-z])([A-Z])/g, (...args) => {
     return args[1] + '-' + args[2].toLowerCase()
   })
 }
 
-//计算节点的文本长宽
+//Compute the node text's width and height
 let measureTextContext = null
 export const measureText = (text, { italic, bold, fontSize, fontFamily }) => {
   const font = joinFontStr({
@@ -359,14 +359,14 @@ export const measureText = (text, { italic, bold, fontSize, fontFamily }) => {
   return { width, height }
 }
 
-// 拼接font字符串
+// Build the font string
 export const joinFontStr = ({ italic, bold, fontSize, fontFamily }) => {
   return `${italic ? 'italic ' : ''} ${
     bold ? 'bold ' : ''
   } ${fontSize}px ${fontFamily} `
 }
 
-//  在下一个事件循环里执行任务
+//  Run a task in the next event loop tick
 export const nextTick = function (fn, ctx) {
   let pending = false
   let timerFunc = null
@@ -374,20 +374,20 @@ export const nextTick = function (fn, ctx) {
     pending = false
     ctx ? fn.call(ctx) : fn()
   }
-  // 支持MutationObserver接口的话使用MutationObserver
+  // Use MutationObserver if supported
   if (typeof MutationObserver !== 'undefined') {
     let counter = 1
     let observer = new MutationObserver(handle)
     let textNode = document.createTextNode(counter)
     observer.observe(textNode, {
-      characterData: true // 设为 true 表示监视指定目标节点或子节点树中节点所包含的字符数据的变化
+      characterData: true // true means watch character data changes in the target node or its subtree
     })
     timerFunc = function () {
-      counter = (counter + 1) % 2 // counter会在0和1两者循环变化
-      textNode.data = counter // 节点变化会触发回调handle，
+      counter = (counter + 1) % 2 // counter alternates between 0 and 1
+      textNode.data = counter // Node changes trigger the handle callback,
     }
   } else {
-    // 否则使用定时器
+    // Otherwise use a timer
     timerFunc = setTimeout
   }
   return function () {
@@ -397,7 +397,7 @@ export const nextTick = function (fn, ctx) {
   }
 }
 
-// 检查节点是否超出画布
+// Check whether a node is outside the canvas
 export const checkNodeOuter = (mindMap, node, offsetX = 0, offsetY = 0) => {
   let elRect = mindMap.elRect
   let { scaleX, scaleY, translateX, translateY } = mindMap.draw.transform()
@@ -427,7 +427,7 @@ export const checkNodeOuter = (mindMap, node, offsetX = 0, offsetY = 0) => {
   }
 }
 
-// 提取html字符串里的纯文本
+// Extract plain text from an HTML string
 let getTextFromHtmlEl = null
 export const getTextFromHtml = html => {
   if (!getTextFromHtmlEl) {
@@ -437,7 +437,7 @@ export const getTextFromHtml = html => {
   return getTextFromHtmlEl.textContent
 }
 
-// 将blob转成data:url
+// Convert a blob to a data: URL
 export const readBlob = blob => {
   return new Promise((resolve, reject) => {
     let reader = new FileReader()
@@ -451,7 +451,7 @@ export const readBlob = blob => {
   })
 }
 
-// 将dom节点转换成html字符串
+// Convert a DOM node to an HTML string
 let nodeToHTMLWrapEl = null
 export const nodeToHTML = node => {
   if (!nodeToHTMLWrapEl) {
@@ -462,7 +462,7 @@ export const nodeToHTML = node => {
   return nodeToHTMLWrapEl.innerHTML
 }
 
-// 获取图片大小
+// Get image size
 export const getImageSize = src => {
   return new Promise(resolve => {
     let img = new Image()
@@ -482,12 +482,12 @@ export const getImageSize = src => {
   })
 }
 
-// 创建节点唯一的id
+// Create a unique node id
 export const createUid = () => {
   return uuidv4()
 }
 
-// 加载图片文件
+// Load an image file
 export const loadImage = imgFile => {
   return new Promise((resolve, reject) => {
     let fr = new FileReader()
@@ -506,7 +506,7 @@ export const loadImage = imgFile => {
   })
 }
 
-// 移除字符串中的html实体
+// Remove HTML entities from the string
 export const removeHTMLEntities = str => {
   [['&nbsp;', '&#160;']].forEach(item => {
     str = str.replace(new RegExp(item[0], 'g'), item[1])
@@ -514,22 +514,22 @@ export const removeHTMLEntities = str => {
   return str
 }
 
-// 获取一个数据的类型
+// Get the type of a value
 export const getType = data => {
   return Object.prototype.toString.call(data).slice(8, -1)
 }
 
-// 判断一个数据是否是null和undefined和空字符串
+// Check whether a value is null, undefined or an empty string
 export const isUndef = data => {
   return data === null || data === undefined || data === ''
 }
 
-// 移除html字符串中节点的内联样式
+// Remove inline styles from nodes in an HTML string
 export const removeHtmlStyle = html => {
   return html.replace(/(<[^\s]+)\s+style=["'][^'"]+["']\s*(>)/g, '$1$2')
 }
 
-// 给html标签中指定的标签添加内联样式
+// Add inline styles to the given tags in HTML
 let addHtmlStyleEl = null
 export const addHtmlStyle = (html, tag, style) => {
   if (!addHtmlStyleEl) {
@@ -541,7 +541,7 @@ export const addHtmlStyle = (html, tag, style) => {
     let childNodes = root.childNodes
     childNodes.forEach(node => {
       if (node.nodeType === 1) {
-        // 元素节点
+        // Element node
         if (tags.includes(node.tagName.toLowerCase())) {
           node.style.cssText = style
         } else {
@@ -554,7 +554,7 @@ export const addHtmlStyle = (html, tag, style) => {
   return addHtmlStyleEl.innerHTML
 }
 
-// 检查一个字符串是否是富文本字符
+// Check whether a string is rich text
 let checkIsRichTextEl = null
 export const checkIsRichText = str => {
   if (!checkIsRichTextEl) {
@@ -567,7 +567,7 @@ export const checkIsRichText = str => {
   return false
 }
 
-// 搜索和替换html字符串中指定的文本
+// Search and replace the given text in an HTML string
 let replaceHtmlTextEl = null
 export const replaceHtmlText = (html, searchText, replaceText) => {
   if (!replaceHtmlTextEl) {
@@ -578,10 +578,10 @@ export const replaceHtmlText = (html, searchText, replaceText) => {
     let childNodes = root.childNodes
     childNodes.forEach(node => {
       if (node.nodeType === 1) {
-        // 元素节点
+        // Element node
         walk(node)
       } else if (node.nodeType === 3) {
-        // 文本节点
+        // Text node
         root.replaceChild(
           document.createTextNode(
             node.nodeValue.replace(new RegExp(searchText, 'g'), replaceText)
@@ -595,7 +595,7 @@ export const replaceHtmlText = (html, searchText, replaceText) => {
   return replaceHtmlTextEl.innerHTML
 }
 
-// 去除html字符串中指定选择器的节点，然后返回html字符串
+// Remove nodes matching the given selector from an HTML string and return the HTML string
 let removeHtmlNodeByClassEl = null
 export const removeHtmlNodeByClass = (html, selector) => {
   if (!removeHtmlNodeByClassEl) {
@@ -609,7 +609,7 @@ export const removeHtmlNodeByClass = (html, selector) => {
   return removeHtmlNodeByClassEl.innerHTML
 }
 
-// 判断一个颜色是否是白色
+// Check whether a color is white
 export const isWhite = color => {
   color = String(color).replace(/\s+/g, '')
   return (
@@ -619,7 +619,7 @@ export const isWhite = color => {
   )
 }
 
-// 判断一个颜色是否是透明
+// Check whether a color is transparent
 export const isTransparent = color => {
   color = String(color).replace(/\s+/g, '')
   return (
@@ -627,7 +627,7 @@ export const isTransparent = color => {
   )
 }
 
-// 从当前主题里获取一个非透明非白色的颜色
+// Get a non-transparent, non-white color from the current theme
 export const getVisibleColorFromTheme = themeConfig => {
   let { lineColor, root, second, node } = themeConfig
   let list = [
@@ -650,7 +650,7 @@ export const getVisibleColorFromTheme = themeConfig => {
   }
 }
 
-// 去掉DOM节点中的公式标签
+// Remove formula tags from a DOM node
 export const removeFormulaTags = node => {
   const walk = root => {
     const childNodes = root.childNodes
@@ -667,8 +667,8 @@ export const removeFormulaTags = node => {
   walk(node)
 }
 
-// 将<p><span></span><p>形式的节点富文本内容转换成\n换行的文本
-// 会过滤掉节点中的格式节点
+// Convert node rich text of the form <p><span></span><p> to text with \n line breaks
+// Formatting nodes are filtered out
 let nodeRichTextToTextWithWrapEl = null
 export const nodeRichTextToTextWithWrap = html => {
   if (!nodeRichTextToTextWithWrapEl) {
@@ -680,7 +680,7 @@ export const nodeRichTextToTextWithWrap = html => {
   for (let i = 0; i < childNodes.length; i++) {
     const node = childNodes[i]
     if (node.nodeType === 1) {
-      // 元素节点
+      // Element node
       removeFormulaTags(node)
       if (node.tagName.toLowerCase() === 'p') {
         res += node.textContent + '\n'
@@ -688,14 +688,14 @@ export const nodeRichTextToTextWithWrap = html => {
         res += node.textContent
       }
     } else if (node.nodeType === 3) {
-      // 文本节点
+      // Text node
       res += node.nodeValue
     }
   }
   return res.replace(/\n$/, '')
 }
 
-// 将<br>换行的文本转换成<p><span></span><p>形式的节点富文本内容
+// Convert text with <br> line breaks to node rich text of the form <p><span></span><p>
 let textToNodeRichTextWithWrapEl = null
 export const textToNodeRichTextWithWrap = html => {
   if (!textToNodeRichTextWithWrapEl) {
@@ -708,7 +708,7 @@ export const textToNodeRichTextWithWrap = html => {
   for (let i = 0; i < childNodes.length; i++) {
     const node = childNodes[i]
     if (node.nodeType === 1) {
-      // 元素节点
+      // Element node
       if (node.tagName.toLowerCase() === 'br') {
         list.push(str)
         str = ''
@@ -716,7 +716,7 @@ export const textToNodeRichTextWithWrap = html => {
         str += node.textContent
       }
     } else if (node.nodeType === 3) {
-      // 文本节点
+      // Text node
       str += node.nodeValue
     }
   }
@@ -730,40 +730,40 @@ export const textToNodeRichTextWithWrap = html => {
     .join('')
 }
 
-// 去除富文本内容的样式，包括样式标签，比如strong、em、s等
-// 但要保留数学公式内容
+// Strip styles from rich text content, including style tags such as strong, em, s
+// But keep math formula content
 let removeRichTextStyesEl = null
 export const removeRichTextStyes = html => {
   if (!removeRichTextStyesEl) {
     removeRichTextStyesEl = document.createElement('div')
   }
   removeRichTextStyesEl.innerHTML = html
-  // 首先用占位文本替换掉所有的公式
+  // First replace all formulas with placeholder text
   const formulaList = removeRichTextStyesEl.querySelectorAll('.ql-formula')
   Array.from(formulaList).forEach(el => {
     const placeholder = document.createTextNode('$smmformula$')
     el.parentNode.replaceChild(placeholder, el)
   })
-  // 然后遍历每行节点，去掉内部的所有标签，转为文本
+  // Then go through each line node, stripping all inner tags to text
   const childNodes = removeRichTextStyesEl.childNodes
   let list = []
   for (let i = 0; i < childNodes.length; i++) {
     const node = childNodes[i]
     if (node.nodeType === 1) {
-      // 元素节点
+      // Element node
       list.push(node.textContent)
     } else if (node.nodeType === 3) {
-      // 文本节点
+      // Text node
       list.push(node.nodeValue)
     }
   }
-  // 拼接文本
+  // Join the text
   html = list
     .map(item => {
       return `<p><span>${htmlEscape(item)}</span></p>`
     })
     .join('')
-  // 将公式添加回去
+  // Put the formulas back
   if (formulaList.length > 0) {
     html = html.replace(/\$smmformula\$/g, '<span class="smmformula"></span>')
     removeRichTextStyesEl.innerHTML = html
@@ -776,14 +776,14 @@ export const removeRichTextStyes = html => {
   return html
 }
 
-// 判断是否是移动端环境
+// Check whether running on mobile
 export const isMobile = () => {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
     navigator.userAgent
   )
 }
 
-// 获取对象改变了的的属性
+// Get the changed properties of an object
 export const getObjectChangedProps = (oldObject, newObject) => {
   const res = {}
   Object.keys(newObject).forEach(prop => {
@@ -808,20 +808,20 @@ export const getObjectChangedProps = (oldObject, newObject) => {
   return res
 }
 
-// 判断一个字段是否是节点数据中的样式字段
+// Check whether a field is a style field in node data
 export const checkIsNodeStyleDataKey = key => {
-  // 用户自定义字段
+  // User-defined field
   if (/^_/.test(key)) return false
-  // 不在节点非样式字段列表里，那么就是样式字段
+  // Anything not in the non-style field list is a style field
   if (!nodeDataNoStylePropList.includes(key)) {
     return true
   }
   return false
 }
 
-// 判断一个对象是否不需要触发节点重新创建
+// Check whether an object change doesn't require recreating the node
 export const isNodeNotNeedRenderData = config => {
-  const list = [...lineStyleProps] // 节点连线样式
+  const list = [...lineStyleProps] // Node line style
   const keys = Object.keys(config)
   for (let i = 0; i < keys.length; i++) {
     if (!list.includes(keys[i])) {
@@ -831,16 +831,16 @@ export const isNodeNotNeedRenderData = config => {
   return true
 }
 
-// 合并图标数组
+// Merge icon arrays
 // const data = [
-//   { type: 'priority', name: '优先级图标', list: [{ name: '1', icon: 'a' }, { name: 2, icon: 'b' }] },
-//   { type: 'priority', name: '优先级图标', list: [{ name: '2', icon: 'c' }, { name: 3, icon: 'd' }] },
+//   { type: 'priority', name: 'Priority', list: [{ name: '1', icon: 'a' }, { name: 2, icon: 'b' }] },
+//   { type: 'priority', name: 'Priority', list: [{ name: '2', icon: 'c' }, { name: 3, icon: 'd' }] },
 // ];
 
-// mergerIconList(data) 结果
+// mergerIconList(data) result
 
 // [
-//   { type: 'priority', name: '优先级图标', list: [{ name: '1', icon: 'a' }, { name: 2, icon: 'c' }, { name: 3, icon: 'd' }] },
+//   { type: 'priority', name: 'Priority', list: [{ name: '1', icon: 'a' }, { name: 2, icon: 'c' }, { name: 3, icon: 'd' }] },
 // ]
 export const mergerIconList = list => {
   return list.reduce((result, item) => {
@@ -861,7 +861,7 @@ export const mergerIconList = list => {
   }, [])
 }
 
-// 从节点实例列表里找出顶层的节点
+// Find the top-level nodes in a list of node instances
 export const getTopAncestorsFomNodeList = list => {
   let res = []
   list.forEach(node => {
@@ -876,7 +876,7 @@ export const getTopAncestorsFomNodeList = list => {
   return res
 }
 
-// 从给定的节点实例列表里判断是否存在上下级关系
+// Check whether a list of node instances contains ancestor/descendant pairs
 export const checkHasSupSubRelation = list => {
   for (let i = 0; i < list.length; i++) {
     const cur = list[i]
@@ -891,7 +891,7 @@ export const checkHasSupSubRelation = list => {
   return false
 }
 
-// 解析要添加概要的节点实例列表
+// Parse the list of node instances to add summaries to
 export const parseAddGeneralizationNodeList = list => {
   const cache = {}
   const uidToParent = {}
@@ -941,7 +941,7 @@ export const parseAddGeneralizationNodeList = list => {
   return res
 }
 
-// 判断两个矩形是否重叠
+// Check whether two rectangles overlap
 export const checkTwoRectIsOverlap = (
   minx1,
   maxx1,
@@ -955,7 +955,7 @@ export const checkTwoRectIsOverlap = (
   return maxx1 > minx2 && maxx2 > minx1 && maxy1 > miny2 && maxy2 > miny1
 }
 
-// 聚焦指定输入框
+// Focus the given input
 export const focusInput = el => {
   let selection = window.getSelection()
   let range = document.createRange()
@@ -965,7 +965,7 @@ export const focusInput = el => {
   selection.addRange(range)
 }
 
-// 聚焦全选指定输入框
+// Focus and select all in the given input
 export const selectAllInput = el => {
   let selection = window.getSelection()
   let range = document.createRange()
@@ -974,11 +974,11 @@ export const selectAllInput = el => {
   selection.addRange(range)
 }
 
-// 给指定的节点列表树数据添加附加数据，会修改原数据
+// Add extra data to the given node list tree data; mutates the original
 export const addDataToAppointNodes = (appointNodes, data = {}) => {
   data = { ...data }
   const alreadyIsRichText = data && data.richText
-  // 如果指定的数据就是富文本格式，那么不需要重新创建
+  // If the given data is already rich text, no need to recreate it
   if (alreadyIsRichText && data.resetRichText) {
     delete data.resetRichText
   }
@@ -997,8 +997,8 @@ export const addDataToAppointNodes = (appointNodes, data = {}) => {
   return appointNodes
 }
 
-// 给指定的节点列表树数据添加uid，会修改原数据
-// createNewId默认为false，即如果节点不存在uid的话，会创建新的uid。如果传true，那么无论节点数据原来是否存在uid，都会创建新的uid
+// Add uids to the given node list tree data; mutates the original
+// createNewId defaults to false, i.e. a new uid is created only for nodes without one. If true, a new uid is created whether or not the node already has one
 export const createUidForAppointNodes = (
   appointNodes,
   createNewId = false,
@@ -1031,13 +1031,13 @@ export const createUidForAppointNodes = (
   return appointNodes
 }
 
-// 传入一个数据，如果该数据是数组，那么返回该数组，否则返回一个以该数据为成员的数组
+// Given a value, return it if it's an array, otherwise an array containing it
 export const formatDataToArray = data => {
   if (!data) return []
   return Array.isArray(data) ? data : [data]
 }
 
-//  获取节点在同级里的位置索引
+//  Get a node's index among its siblings
 export const getNodeDataIndex = node => {
   return node.parent
     ? node.parent.nodeData.children.findIndex(item => {
@@ -1046,28 +1046,28 @@ export const getNodeDataIndex = node => {
     : 0
 }
 
-// 从一个节点列表里找出某个节点的索引
+// Find a node's index in a node list
 export const getNodeIndexInNodeList = (node, nodeList) => {
   return nodeList.findIndex(item => {
     return item.uid === node.uid
   })
 }
 
-// 根据内容生成颜色
+// Generate a color from content
 export const generateColorByContent = str => {
   let hash = 0
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash)
   }
-  // 这里使用伪随机数的原因是因为
-  // 1. 如果字符串的内容差不多，根据hash生产的颜色就比较相近，不好区分，比如v1.1 v1.2，所以需要加入随机数来使得颜色能够区分开
-  // 2. 普通的随机数每次数值不一样，就会导致每次新增标签原来的标签颜色就会发生改变，所以加入了这个方法，使得内容不变随机数也不变
+  // A pseudo-random number is used because
+  // 1. Similar strings produce similar hash-based colors that are hard to tell apart (e.g. v1.1 vs v1.2), so randomness is added to separate them
+  // 2. Ordinary random numbers change every time, so existing tag colors would change whenever a tag is added; this keeps the random number stable for the same content
   const rng = new MersenneTwister(hash)
   const h = rng.genrand_int32() % 360
   return 'hsla(' + h + ', 50%, 50%, 1)'
 }
 
-//  html转义
+//  HTML escape
 export const htmlEscape = str => {
   str = isUndef(str) ? '' : String(str)
   ;[
@@ -1080,23 +1080,23 @@ export const htmlEscape = str => {
   return str
 }
 
-// 判断两个对象是否相同，只处理对象或数组
+// Check whether two objects are equal; objects and arrays only
 export const isSameObject = (a, b) => {
   const type = getType(a)
-  // a、b类型不一致，那么肯定不相同
+  // If a and b have different types, they're not equal
   if (type !== getType(b)) return false
-  // 如果都是对象
+  // If both are objects
   if (type === 'Object') {
     const keysa = Object.keys(a)
     const keysb = Object.keys(b)
-    // 对象字段数量不一样，肯定不相同
+    // Different numbers of fields means not equal
     if (keysa.length !== keysb.length) return false
-    // 字段数量一样，那么需要遍历字段进行判断
+    // Same number of fields, so compare field by field
     for (let i = 0; i < keysa.length; i++) {
       const key = keysa[i]
-      // b没有a的一个字段，那么肯定不相同
+      // If b lacks one of a's fields, they're not equal
       if (!keysb.includes(key)) return false
-      // 字段名称一样，那么需要递归判断它们的值
+      // Same field name, so compare the values recursively
       const isSame = isSameObject(a[key], b[key])
       if (!isSame) {
         return false
@@ -1104,10 +1104,10 @@ export const isSameObject = (a, b) => {
     }
     return true
   } else if (type === 'Array') {
-    // 如果都是数组
-    // 数组长度不一样，肯定不相同
+    // If both are arrays
+    // Different lengths means not equal
     if (a.length !== b.length) return false
-    // 长度一样，那么需要遍历进行判断
+    // Same length, so compare element by element
     for (let i = 0; i < a.length; i++) {
       const itema = a[i]
       const itemb = b[i]
@@ -1121,24 +1121,24 @@ export const isSameObject = (a, b) => {
     }
     return true
   } else {
-    // 其他类型，直接全等判断
+    // Other types: strict equality
     return a === b
   }
 }
 
-// 检查navigator.clipboard对象的读取是否可用
+// Check whether reading via navigator.clipboard is available
 export const checkClipboardReadEnable = () => {
   return navigator.clipboard && typeof navigator.clipboard.read === 'function'
 }
 
-// 将数据设置到用户剪切板中
+// Write data to the user's clipboard
 export const setDataToClipboard = data => {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(JSON.stringify(data))
   }
 }
 
-// 从用户剪贴板中读取文字和图片
+// Read text and images from the user's clipboard
 export const getDataFromClipboard = async () => {
   let text = null
   let img = null
@@ -1163,7 +1163,7 @@ export const getDataFromClipboard = async () => {
   }
 }
 
-// 从节点的父节点的nodeData.children列表中移除该节点的数据
+// Remove the node's data from its parent's nodeData.children list
 export const removeFromParentNodeData = node => {
   if (!node || !node.parent) return
   const index = getNodeDataIndex(node)
@@ -1171,7 +1171,7 @@ export const removeFromParentNodeData = node => {
   node.parent.nodeData.children.splice(index, 1)
 }
 
-// 给html自闭合标签添加闭合状态
+// Close self-closing HTML tags
 export const handleSelfCloseTags = str => {
   selfCloseTagList.forEach(tagName => {
     str = str.replace(
@@ -1182,7 +1182,7 @@ export const handleSelfCloseTags = str => {
   return str
 }
 
-// 检查两个节点列表是否包含的节点是一样的
+// Check whether two node lists contain the same nodes
 export const checkNodeListIsEqual = (list1, list2) => {
   if (list1.length !== list2.length) return false
   for (let i = 0; i < list1.length; i++) {
@@ -1197,7 +1197,7 @@ export const checkNodeListIsEqual = (list1, list2) => {
   return true
 }
 
-// 获取浏览器的chrome内核版本
+// Get the browser's Chromium version
 export const getChromeVersion = () => {
   const match = navigator.userAgent.match(/\s+Chrome\/(.*)\s+/)
   if (match && match[1]) {
@@ -1206,7 +1206,7 @@ export const getChromeVersion = () => {
   return ''
 }
 
-// 创建smm粘贴的粘贴数据
+// Create smm paste data
 export const createSmmFormatData = data => {
   return {
     simpleMindMap: true,
@@ -1214,20 +1214,20 @@ export const createSmmFormatData = data => {
   }
 }
 
-// 检查是否是smm粘贴格式的数据
+// Check whether data is in smm paste format
 export const checkSmmFormatData = data => {
   let smmData = null
-  // 如果是字符串，则尝试解析为对象
+  // If it's a string, try parsing it as an object
   if (typeof data === 'string') {
     try {
       const parsedData = JSON.parse(data)
-      // 判断是否是对象，且存在属性标志
+      // Check that it's an object with the marker property
       if (typeof parsedData === 'object' && parsedData.simpleMindMap) {
         smmData = parsedData.data
       }
     } catch (error) {}
   } else if (typeof data === 'object' && data.simpleMindMap) {
-    // 否则如果是对象，则检查属性标志
+    // Otherwise if it's an object, check the marker property
     smmData = data.data
   }
   const isSmm = !!smmData
@@ -1237,18 +1237,18 @@ export const checkSmmFormatData = data => {
   }
 }
 
-// 处理输入框的粘贴事件，会去除文本的html格式、换行
+// Handle input paste events, stripping HTML formatting and line breaks from the text
 export const handleInputPasteText = (e, text) => {
   e.preventDefault()
   const selection = window.getSelection()
   if (!selection.rangeCount) return
   selection.deleteFromDocument()
   text = text || e.clipboardData.getData('text')
-  // 转义特殊字符
+  // Escape special characters
   text = htmlEscape(text)
-  // 去除格式
+  // Strip formatting
   text = getTextFromHtml(text)
-  // 去除换行
+  // Strip line breaks
   // text = text.replace(/\n/g, '')
   const textArr = text.split(/\n/g)
   const fragment = document.createDocumentFragment()
@@ -1264,7 +1264,7 @@ export const handleInputPasteText = (e, text) => {
   selection.collapseToEnd()
 }
 
-// 将思维导图树结构转平级对象
+// Convert the mind map tree to a flat object
 /*
     {
         data: {
@@ -1279,7 +1279,7 @@ export const handleInputPasteText = (e, text) => {
             }
         ]
     }
-    转为：
+    becomes:
     {
         uid: {
             children: [uid1, uid2],
@@ -1311,9 +1311,9 @@ export const transformTreeDataToObject = data => {
   return res
 }
 
-// 将平级对象转树结构
-// transformTreeDataToObject方法的反向操作
-// 找到父节点的uid
+// Convert a flat object to a tree
+// The inverse of transformTreeDataToObject
+// Find the parent node's uid
 const _findParentUid = (data, targetUid) => {
   const uids = Object.keys(data)
   let res = ''
@@ -1336,7 +1336,7 @@ export const transformObjectToTreeData = data => {
     return data[uid].isRoot
   })
   if (!rootKey || !data[rootKey]) return null
-  // 根节点
+  // Root node
   const res = {
     data: simpleDeepClone(data[rootKey].data),
     children: []
@@ -1369,23 +1369,23 @@ export const transformObjectToTreeData = data => {
   return res
 }
 
-// 计算两个点的直线距离
+// Compute the straight-line distance between two points
 export const getTwoPointDistance = (x1, y1, x2, y2) => {
   return Math.sqrt(Math.pow(x1 - x2, 2) + Math.pow(y1 - y2, 2))
 }
 
-// 判断两个矩形的相对位置
-// 第一个矩形在第二个矩形的什么方向
+// Determine the relative position of two rectangles
+// Which direction the first rectangle is from the second
 export const getRectRelativePosition = (rect1, rect2) => {
-  // 获取第一个矩形的中心点坐标
+  // Get the center of the first rectangle
   const rect1CenterX = rect1.x + rect1.width / 2
   const rect1CenterY = rect1.y + rect1.height / 2
 
-  // 获取第二个矩形的中心点坐标
+  // Get the center of the second rectangle
   const rect2CenterX = rect2.x + rect2.width / 2
   const rect2CenterY = rect2.y + rect2.height / 2
 
-  // 判断第一个矩形在第二个矩形的哪个方向
+  // Determine which direction the first rectangle is from the second
   if (rect1CenterX < rect2CenterX && rect1CenterY < rect2CenterY) {
     return 'left-top'
   } else if (rect1CenterX > rect2CenterX && rect1CenterY < rect2CenterY) {
@@ -1407,12 +1407,12 @@ export const getRectRelativePosition = (rect1, rect2) => {
   }
 }
 
-// 处理获取svg内容时添加额外内容
+// Add extra content when getting SVG content
 export const handleGetSvgDataExtraContent = ({
   addContentToHeader,
   addContentToFooter
 }) => {
-  // 追加内容
+  // Append content
   const cssTextList = []
   let header = null
   let headerHeight = 0
@@ -1450,7 +1450,7 @@ export const handleGetSvgDataExtraContent = ({
   }
 }
 
-// 获取指定节点的包围框信息
+// Get the bounding box of the given node
 export const getNodeTreeBoundingRect = (
   node,
   x = 0,
@@ -1510,7 +1510,7 @@ export const getNodeTreeBoundingRect = (
   }
 }
 
-// 获取多个节点总的包围框
+// Get the combined bounding box of multiple nodes
 export const getNodeListBoundingRect = (
   nodeList,
   x = 0,
@@ -1553,7 +1553,7 @@ export const getNodeListBoundingRect = (
   }
 }
 
-// 全屏事件检测
+// Fullscreen event detection
 const getOnfullscreEnevt = () => {
   if (document.documentElement.requestFullScreen) {
     return 'fullscreenchange'
@@ -1567,7 +1567,7 @@ const getOnfullscreEnevt = () => {
 }
 export const fullscrrenEvent = getOnfullscreEnevt()
 
-// 全屏
+// Fullscreen
 export const fullScreen = element => {
   if (element.requestFullScreen) {
     element.requestFullScreen()
@@ -1578,7 +1578,7 @@ export const fullScreen = element => {
   }
 }
 
-// 退出全屏
+// Exit fullscreen
 export const exitFullScreen = () => {
   if (!document.fullscreenElement) return
   if (document.exitFullscreen) {
@@ -1590,7 +1590,7 @@ export const exitFullScreen = () => {
   }
 }
 
-// 创建foreignObject节点
+// Create a foreignObject node
 export const createForeignObjectNode = ({ el, width, height }) => {
   const foreignObject = new ForeignObject()
   if (width !== undefined) {
@@ -1603,7 +1603,7 @@ export const createForeignObjectNode = ({ el, width, height }) => {
   return foreignObject
 }
 
-// 格式化获取节点的概要数据
+// Format a node's summary data
 export const formatGetNodeGeneralization = data => {
   const generalization = data.generalization
   if (generalization) {
@@ -1614,60 +1614,60 @@ export const formatGetNodeGeneralization = data => {
 }
 
 /**
- * 防御 XSS 攻击，过滤恶意 HTML 标签和属性
- * @param {string} text 需要过滤的文本
- * @returns {string} 过滤后的文本
+ * Defend against XSS by filtering malicious HTML tags and attributes
+ * @param {string} text Text to filter
+ * @returns {string} Filtered text
  */
 export const defenseXSS = text => {
   text = String(text)
 
-  // 初始化结果变量
+  // Initialize the result
   let result = text
 
-  // 使用正则表达式匹配 HTML 标签
+  // Match HTML tags with a regular expression
   const match = text.match(/<(\S*?)[^>]*>.*?|<.*? \/>/g)
   if (match == null) {
-    // 如果没有匹配到任何标签，则直接返回原始文本
+    // If no tags match, return the original text
     return text
   }
 
-  // 遍历匹配到的标签
+  // Iterate over matched tags
   for (let value of match) {
-    // 定义白名单属性正则表达式（style、target、href）
+    // Whitelist attribute regex (style, target, href)
     const whiteAttrRegex = new RegExp(/(style|target|href)=["'][^"']*["']/g)
 
-    // 定义黑名单href正则表达式（javascript:）
+    // Blacklist href regex (javascript:)
     const aHrefBlackRegex = new RegExp(/href=["']javascript:/g)
 
-    // 过滤 HTML 标签
+    // Filter HTML tags
     const filterHtml = value.replace(
-      // 匹配属性键值对（如：key="value"）
+      // Match attribute key-value pairs (e.g. key="value")
       /([a-zA-Z-]+)\s*=\s*["']([^"']*)["']/g,
       text => {
-        // 如果属性值包含黑名单href或不在白名单中，则删除该属性
+        // Remove the attribute if its value matches the href blacklist or it isn't whitelisted
         if (aHrefBlackRegex.test(text) || !whiteAttrRegex.test(text)) {
           return ''
         }
 
-        // 否则，保留该属性
+        // Otherwise keep the attribute
         return text
       }
     )
 
-    // 将过滤后的标签替换回原始文本
+    // Put the filtered tag back into the original text
     result = result.replace(value, filterHtml)
   }
 
-  // 返回最终结果
+  // Return the final result
   return result
 }
 
-// 给节点添加命名空间
+// Add a namespace to a node
 export const addXmlns = el => {
   el.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml')
 }
 
-// 给一组节点实例升序排序，依据其sortIndex值
+// Sort node instances ascending by sortIndex
 export const sortNodeList = nodeList => {
   nodeList = [...nodeList]
   nodeList.sort((a, b) => {
@@ -1676,7 +1676,7 @@ export const sortNodeList = nodeList => {
   return nodeList
 }
 
-// 合并主题配置
+// Merge theme config
 export const mergeTheme = (dest, source) => {
   return merge(dest, source, {
     arrayMerge: (destinationArray, sourceArray) => {
@@ -1685,7 +1685,7 @@ export const mergeTheme = (dest, source) => {
   })
 }
 
-// 获取节点实例的文本样式数据
+// Get a node instance's text style data
 export const getNodeRichTextStyles = node => {
   const res = {}
   richTextSupportStyleList.forEach(prop => {
@@ -1698,11 +1698,11 @@ export const getNodeRichTextStyles = node => {
   return res
 }
 
-// 判断两个版本号的关系
+// Compare two version numbers
 /*
-a > b 返回 >
-a < b 返回 <
-a = b 返回 =
+a > b returns >
+a < b returns <
+a = b returns =
 */
 export const compareVersion = (a, b) => {
   const aArr = String(a).split('.')

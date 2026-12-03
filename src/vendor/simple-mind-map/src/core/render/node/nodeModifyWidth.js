@@ -1,25 +1,25 @@
 import { Rect } from '@svgdotjs/svg.js'
 
-// 初始化拖拽
+// Initialize dragging
 function initDragHandle() {
   if (!this.checkEnableDragModifyNodeWidth()) {
     return
   }
-  // 拖拽手柄元素
+  // Drag handle elements
   this._dragHandleNodes = null
-  // 手柄元素的宽度
+  // Handle element width
   this.dragHandleWidth = 4
-  // 鼠标按下时的x坐标
+  // x coordinate on mousedown
   this.dragHandleMousedownX = 0
-  // 鼠标是否处于按下状态
+  // Whether the mouse is down
   this.isDragHandleMousedown = false
-  // 当前拖拽的手柄序号
+  // Index of the handle being dragged
   this.dragHandleIndex = 0
-  // 鼠标按下时记录当前的customTextWidth值
+  // customTextWidth recorded on mousedown
   this.dragHandleMousedownCustomTextWidth = 0
-  // 鼠标按下时记录当前的手型样式
+  // Cursor style recorded on mousedown
   this.dragHandleMousedownBodyCursor = ''
-  // 鼠标按下时记录当前节点的left值
+  // Node left value recorded on mousedown
   this.dragHandleMousedownLeft = 0
 
   this.onDragMousemoveHandle = this.onDragMousemoveHandle.bind(this)
@@ -29,7 +29,7 @@ function initDragHandle() {
   this.mindMap.on('node_mouseup', this.onDragMouseupHandle)
 }
 
-// 鼠标移动事件
+// Mousemove event
 function onDragMousemoveHandle(e) {
   if (!this.isDragHandleMousedown) return
   e.stopPropagation()
@@ -55,7 +55,7 @@ function onDragMousemoveHandle(e) {
   if (maxNodeTextModifyWidth !== -1) {
     newWidth = Math.min(newWidth, maxNodeTextModifyWidth)
   }
-  // 如果存在图片，那么最小值需要考虑图片宽度
+  // If there is an image, the minimum must account for the image width
   if (!useCustomContent && this.getData('image')) {
     const imgSize = this.getImgShowSize()
     if (
@@ -70,13 +70,13 @@ function onDragMousemoveHandle(e) {
   if (this.dragHandleIndex === 0) {
     this.left = this.dragHandleMousedownLeft + ox / scaleX
   }
-  // 自定义内容不重新渲染，交给开发者
+  // Custom content isn't re-rendered; that's left to the developer
   this.reRender(useCustomContent ? [] : ['text'], {
     ignoreUpdateCustomTextWidth: true
   })
 }
 
-// 鼠标松开事件
+// Mouseup event
 function onDragMouseupHandle() {
   if (!this.isDragHandleMousedown) return
   document.body.style.cursor = this.dragHandleMousedownBodyCursor
@@ -94,7 +94,7 @@ function onDragMouseupHandle() {
   this.mindMap.emit('dragModifyNodeWidthEnd', this)
 }
 
-// 插件拖拽手柄元素
+// Plugin drag handle elements
 function createDragHandleNode() {
   const list = [new Rect(), new Rect()]
   list.forEach((node, index) => {
@@ -125,7 +125,7 @@ function createDragHandleNode() {
   return list
 }
 
-// 更新拖拽按钮的显隐和位置尺寸
+// Update drag handle visibility, position and size
 function updateDragHandle() {
   if (!this.checkEnableDragModifyNodeWidth()) return
   if (!this._dragHandleNodes) {

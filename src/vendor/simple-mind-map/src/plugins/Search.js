@@ -8,22 +8,22 @@ import {
 import MindMapNode from '../core/render/node/MindMapNode'
 import { CONSTANTS } from '../constants/constant'
 
-// 搜索插件
+// Search plugin
 class Search {
-  //  构造函数
+  //  Constructor
   constructor({ mindMap }) {
     this.mindMap = mindMap
-    // 是否正在搜索
+    // Whether a search is in progress
     this.isSearching = false
-    // 搜索文本
+    // Search text
     this.searchText = ''
-    // 匹配的节点列表
+    // Matching nodes
     this.matchNodeList = []
-    // 当前所在的节点列表索引
+    // Index of the current match
     this.currentIndex = -1
-    // 不要复位搜索文本
+    // Don't reset the search text
     this.notResetSearchText = false
-    // 是否自动跳转下一个匹配节点
+    // Whether to jump to the next match automatically
     this.isJumpNext = false
 
     this.bindEvent()
@@ -41,7 +41,7 @@ class Search {
     this.mindMap.off('mode_change', this.onModeChange)
   }
 
-  // 节点数据改变了，需要重新搜索
+  // Node data changed; search again
   onDataChange() {
     if (this.isJumpNext) {
       this.isJumpNext = false
@@ -55,10 +55,10 @@ class Search {
     this.searchText = ''
   }
 
-  // 监听只读模式切换
+  // Listen for read-only mode toggles
   onModeChange(mode) {
     const isReadonly = mode === CONSTANTS.MODE.READONLY
-    // 如果是由只读模式切换为非只读模式，需要清除只读模式下的节点高亮
+    // When switching from read-only to editable, clear the node highlights from read-only mode
     if (
       !isReadonly &&
       this.isSearching &&
@@ -68,16 +68,16 @@ class Search {
     }
   }
 
-  // 搜索
+  // Search
   search(text, callback = () => {}) {
     if (isUndef(text)) return this.endSearch()
     text = String(text)
     this.isSearching = true
     if (this.searchText === text) {
-      // 和上一次搜索文本一样，那么搜索下一个
+      // Same text as the last search: go to the next match
       this.searchNext(callback)
     } else {
-      // 和上次搜索文本不一样，那么重新开始
+      // Different text from the last search: start over
       this.searchText = text
       this.doSearch()
       this.searchNext(callback)
@@ -85,13 +85,13 @@ class Search {
     this.emitEvent()
   }
 
-  // 更新匹配节点列表
+  // Update the matching node list
   updateMatchNodeList(list) {
     this.matchNodeList = list
     this.mindMap.emit('search_match_node_list_change', list)
   }
 
-  // 结束搜索
+  // End search
   endSearch() {
     if (!this.isSearching) return
     if (this.mindMap.opt.readonly && this.matchNodeList[this.currentIndex]) {
@@ -105,13 +105,13 @@ class Search {
     this.emitEvent()
   }
 
-  // 搜索匹配的节点
+  // Find matching nodes
   doSearch() {
     this.clearHighlightOnReadonly()
     this.updateMatchNodeList([])
     this.currentIndex = -1
     const { isOnlySearchCurrentRenderNodes } = this.mindMap.opt
-    // 如果要搜索收起来的节点，那么要遍历渲染树而不是节点树
+    // To search collapsed nodes, traverse the render tree rather than the node tree
     const tree = isOnlySearchCurrentRenderNodes
       ? this.mindMap.renderer.root
       : this.mindMap.renderer.renderTree
@@ -127,7 +127,7 @@ class Search {
       if (text.includes(this.searchText)) {
         matchList.push(node)
       }
-      // 概要节点
+      // Summary node
       const generalizationList = formatGetNodeGeneralization({
         generalization
       })
@@ -152,12 +152,12 @@ class Search {
     this.updateMatchNodeList(matchList)
   }
 
-  // 判断对象是否是节点实例
+  // Check whether an object is a node instance
   isNodeInstance(node) {
     return node instanceof MindMapNode
   }
 
-  // 搜索下一个或指定索引，定位到下一个匹配节点
+  // Search next or a given index, moving to that match
   searchNext(callback, index) {
     if (!this.isSearching || this.matchNodeList.length <= 0) return
     if (
@@ -175,7 +175,7 @@ class Search {
       }
     }
     const { readonly } = this.mindMap.opt
-    // 只读模式下需要清除之前节点的高亮
+    // In read-only mode, clear the previous node's highlight
     this.clearHighlightOnReadonly()
     const currentNode = this.matchNodeList[this.currentIndex]
     this.notResetSearchText = true
@@ -193,18 +193,18 @@ class Search {
         this.updateMatchNodeList(this.matchNodeList)
       }
       callback()
-      // 只读模式下节点无法激活，所以通过高亮的方式
+      // Nodes can't be activated in read-only mode, so highlight instead
       if (readonly) {
         node.highlight()
       }
-      // 如果当前节点实例已经存在，则不会触发data_change事件，那么需要手动把标志复位
+      // If the node instance already exists, data_change won't fire, so reset the flag manually
       if (targetNode) {
         this.notResetSearchText = false
       }
     })
   }
 
-  // 只读模式下清除现有匹配节点的高亮
+  // In read-only mode, clear highlights of existing matches
   clearHighlightOnReadonly() {
     const { readonly } = this.mindMap.opt
     if (readonly) {
@@ -216,12 +216,12 @@ class Search {
     }
   }
 
-  // 定位到指定搜索结果索引的节点
+  // Go to the node at the given search result index
   jump(index, callback = () => {}) {
     this.searchNext(callback, index)
   }
 
-  // 替换当前节点
+  // Replace the current node
   replace(replaceText, jumpNext = false) {
     if (
       replaceText === null ||
@@ -230,12 +230,12 @@ class Search {
       this.matchNodeList.length <= 0
     )
       return
-    // 自动跳转下一个匹配节点
+    // Jump to the next match automatically
     this.isJumpNext = jumpNext
     replaceText = String(replaceText)
     let currentNode = this.matchNodeList[this.currentIndex]
     if (!currentNode) return
-    // 如果当前搜索文本是替换文本的子串，那么该节点还是符合搜索结果的
+    // If the search text is a substring of the replacement, the node still matches
     const keep = replaceText.includes(this.searchText)
     const text = this.getReplacedText(currentNode, this.searchText, replaceText)
     this.notResetSearchText = true
@@ -256,7 +256,7 @@ class Search {
     this.emitEvent()
   }
 
-  // 替换所有
+  // Replace all
   replaceAll(replaceText) {
     if (
       replaceText === null ||
@@ -266,7 +266,7 @@ class Search {
     )
       return
     replaceText = String(replaceText)
-    // 如果当前搜索文本是替换文本的子串，那么该节点还是符合搜索结果的
+    // If the search text is a substring of the replacement, the node still matches
     const keep = replaceText.includes(this.searchText)
     this.notResetSearchText = true
     this.matchNodeList.forEach(node => {
@@ -289,7 +289,7 @@ class Search {
     }
   }
 
-  // 获取某个节点替换后的文本
+  // Get a node's text after replacement
   getReplacedText(node, searchText, replaceText) {
     let { richText, text } = this.isNodeInstance(node)
       ? node.getData()
@@ -301,7 +301,7 @@ class Search {
     }
   }
 
-  // 发送事件
+  // Emit event
   emitEvent() {
     this.mindMap.emit('search_info_change', {
       currentIndex: this.currentIndex,
@@ -309,12 +309,12 @@ class Search {
     })
   }
 
-  // 插件被移除前做的事情
+  // Work done before the plugin is removed
   beforePluginRemove() {
     this.unBindEvent()
   }
 
-  // 插件被卸载前做的事情
+  // Work done before the plugin is uninstalled
   beforePluginDestroy() {
     this.unBindEvent()
   }

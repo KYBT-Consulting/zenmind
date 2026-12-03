@@ -20,12 +20,12 @@ export const shapeStyleProps = [
   'borderDasharray'
 ]
 
-//  样式类
+//  Style class
 class Style {
-  //   设置背景样式
+  //   Set background style
   static setBackgroundStyle(el, themeConfig) {
     if (!el) return
-    // 缓存容器元素原本的样式
+    // Cache the container element's original style
     if (!Style.cacheStyle) {
       Style.cacheStyle = {}
       let style = window.getComputedStyle(el)
@@ -33,7 +33,7 @@ class Style {
         Style.cacheStyle[prop] = style[prop]
       })
     }
-    // 设置新样式
+    // Set new style
     let {
       backgroundColor,
       backgroundImage,
@@ -52,7 +52,7 @@ class Style {
     }
   }
 
-  // 移除背景样式
+  // Remove background style
   static removeBackgroundStyle(el) {
     if (!Style.cacheStyle) return
     backgroundStyleProps.forEach(prop => {
@@ -61,47 +61,47 @@ class Style {
     Style.cacheStyle = null
   }
 
-  //  构造函数
+  //  Constructor
   constructor(ctx) {
     this.ctx = ctx
-    // 箭头图标
+    // Arrow icon
     this._markerPath = null
     this._marker = null
-    // 渐变背景
+    // Gradient background
     this._gradient = null
   }
 
-  //  合并样式
+  //  Merge styles
   merge(prop, root) {
     let themeConfig = this.ctx.mindMap.themeConfig
     let defaultConfig = null
     let useRoot = false
     if (root) {
-      // 使用最外层样式
+      // Use the outermost styles
       useRoot = true
       defaultConfig = themeConfig
     } else if (this.ctx.isGeneralization) {
-      // 概要节点
+      // Summary node
       defaultConfig = themeConfig.generalization
     } else if (this.ctx.layerIndex === 0) {
-      // 根节点
+      // Root node
       defaultConfig = themeConfig.root
     } else if (this.ctx.layerIndex === 1) {
-      // 二级节点
+      // Second-level node
       defaultConfig = themeConfig.second
     } else {
-      // 三级及以下节点
+      // Third-level and deeper nodes
       defaultConfig = themeConfig.node
     }
     let value = ''
-    // 优先使用节点本身的样式
+    // Prefer the node's own style
     if (this.getSelfStyle(prop) !== undefined) {
       value = this.getSelfStyle(prop)
     } else if (defaultConfig[prop] !== undefined) {
-      // 否则使用对应层级的样式
+      // Otherwise use the style for its level
       value = defaultConfig[prop]
     } else {
-      // 否则使用最外层样式
+      // Otherwise use the outermost style
       value = themeConfig[prop]
     }
     if (!useRoot) {
@@ -112,19 +112,19 @@ class Style {
     return value
   }
 
-  //  获取某个样式值
+  //  Get a style value
   getStyle(prop, root) {
     return this.merge(prop, root)
   }
 
-  //  获取自身自定义样式
+  //  Get its own custom style
   getSelfStyle(prop) {
     return this.ctx.getData(prop)
   }
 
-  // 更新当前节点生效的样式数据
+  // Update the style data in effect for this node
   addToEffectiveStyles(styles) {
-    // effectiveStyles目前只提供给格式刷插件使用，所以如果没有注册该插件，那么不需要保存该数据
+    // effectiveStyles is currently only used by the Painter plugin, so it doesn't need to be saved if that plugin isn't registered
     if (!this.ctx.mindMap.painter) return
     this.ctx.effectiveStyles = {
       ...this.ctx.effectiveStyles,
@@ -132,13 +132,13 @@ class Style {
     }
   }
 
-  //  矩形
+  //  Rectangle
   rect(node) {
     this.shape(node)
     node.radius(this.merge('borderRadius'))
   }
 
-  // 形状
+  // Shape
   shape(node) {
     const styles = {}
     shapeStyleProps.forEach(key => {
@@ -159,7 +159,7 @@ class Style {
         color: styles.fillColor
       })
     }
-    // 节点使用横线样式，不需要渲染非激活状态的边框样式
+    // Nodes using the underline style don't render the inactive border style
     // if (
     //   !this.ctx.isRoot &&
     //   !this.ctx.isGeneralization &&
@@ -175,7 +175,7 @@ class Style {
     })
   }
 
-  //  文字
+  //  Text
   text(node) {
     const styles = {
       color: this.merge('color'),
@@ -198,7 +198,7 @@ class Style {
       })
   }
 
-  //  html文字节点
+  //  HTML text node
   domText(node, fontSizeScale = 1) {
     const styles = {
       color: this.merge('color'),
@@ -218,7 +218,7 @@ class Style {
     node.style.textAlign = styles.textAlign
   }
 
-  //  标签文字
+  //  Tag text
   tagText(node, style) {
     node
       .fill({
@@ -229,7 +229,7 @@ class Style {
       })
   }
 
-  //  标签矩形
+  //  Tag rectangle
   tagRect(node, style) {
     node.fill({
       color: style.fill
@@ -239,38 +239,38 @@ class Style {
     }
   }
 
-  //  内置图标
+  //  Built-in icon
   iconNode(node, color) {
     node.attr({
       fill: color || this.merge('color')
     })
   }
 
-  //  连线
+  //  Lines
   line(line, { width, color, dasharray } = {}, enableMarker, childNode) {
     const { customHandleLine } = this.ctx.mindMap.opt
     if (typeof customHandleLine === 'function') {
       customHandleLine(this.ctx, line, { width, color, dasharray })
     }
     line.stroke({ color, dasharray, width }).fill({ color: 'none' })
-    // 可以显示箭头
+    // Arrows can be shown
     if (enableMarker) {
       const showMarker = this.merge('showLineMarker', true)
       const childNodeStyle = childNode.style
-      // 显示箭头
+      // Show arrow
       if (showMarker) {
-        // 创建子节点箭头标记
+        // Create the child node arrow marker
         childNodeStyle._marker =
           childNodeStyle._marker || childNodeStyle.createMarker()
-        // 设置样式
+        // Set styles
         childNodeStyle._markerPath.stroke({ color }).fill({ color })
-        // 箭头位置可能会发生改变，所以需要先删除
+        // The arrow position may change, so remove it first
         line.attr('marker-start', '')
         line.attr('marker-end', '')
         const dir = childNodeStyle.merge('lineMarkerDir')
         line.marker(dir, childNodeStyle._marker)
       } else if (childNodeStyle._marker) {
-        // 不显示箭头，则删除该子节点的箭头标记
+        // If arrows aren't shown, remove the child node's arrow marker
         line.attr('marker-start', '')
         line.attr('marker-end', '')
         childNodeStyle._marker.remove()
@@ -279,7 +279,7 @@ class Style {
     }
   }
 
-  // 创建箭头
+  // Create arrow
   createMarker() {
     return this.ctx.lineDraw.marker(20, 20, add => {
       add.ref(8, 5)
@@ -290,7 +290,7 @@ class Style {
     })
   }
 
-  //  概要连线
+  //  Summary line
   generalizationLine(node) {
     node
       .stroke({
@@ -300,7 +300,7 @@ class Style {
       .fill({ color: 'none' })
   }
 
-  //  展开收起按钮
+  //  Expand/collapse button
   iconBtn(node, node2, fillNode) {
     let { color, fill, fontSize, fontColor } = this.ctx.mindMap.opt
       .expandBtnStyle || {
@@ -318,7 +318,7 @@ class Style {
     }
   }
 
-  // 是否设置了自定义的样式
+  // Whether a custom style is set
   hasCustomStyle() {
     let res = false
     Object.keys(this.ctx.getData()).forEach(item => {
@@ -329,7 +329,7 @@ class Style {
     return res
   }
 
-  // 获取自定义的样式
+  // Get the custom style
   getCustomStyle() {
     const customStyle = {}
     Object.keys(this.ctx.getData()).forEach(item => {
@@ -340,7 +340,7 @@ class Style {
     return customStyle
   }
 
-  // hover和激活节点
+  // Hover and active node
   hoverNode(node) {
     const hoverRectColor =
       this.merge('hoverRectColor') || this.ctx.mindMap.opt.hoverRectColor
@@ -350,7 +350,7 @@ class Style {
     })
   }
 
-  // 所属节点被删除时的操作
+  // Action when the owning node is deleted
   onRemove() {
     if (this._marker) {
       this._marker.remove()

@@ -51,12 +51,12 @@ const map = {
   '.': 190
 }
 
-// 数字
+// Digits
 for (let i = 0; i <= 9; i++) {
   map[i] = i + 48
 }
 
-// 字母
+// Letters
 'abcdefghijklmnopqrstuvwxyz'.split('').forEach((n, index) => {
   map[n] = index + 65
 })

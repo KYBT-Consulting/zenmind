@@ -2,15 +2,15 @@ import Base from './Base'
 import { walk, asyncRun, getNodeIndexInNodeList } from '../utils'
 import { CONSTANTS } from '../constants/constant'
 
-//  时间轴
+//  Timeline layout
 class Timeline extends Base {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}, layout) {
     super(opt)
     this.layout = layout
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -29,25 +29,25 @@ class Timeline extends Base {
     asyncRun(task)
   }
 
-  //  遍历数据创建节点、计算根节点的位置，计算根节点的子节点的top值
+  //  Traverse data to create nodes, compute the root position and the top of the root's children
   computedBaseValue() {
     walk(
       this.renderer.renderTree,
       null,
       (cur, parent, isRoot, layerIndex, index, ancestors) => {
         let newNode = this.createNode(cur, parent, isRoot, layerIndex, index, ancestors)
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 时间轴2类型需要交替显示
+          // Non-root node
+          // Timeline 2 alternates sides
           if (this.layout === CONSTANTS.LAYOUT.TIMELINE2) {
-            // 三级及以下节点以上级为准
+            // Third-level and deeper nodes follow their parent
             if (parent._node.dir) {
               newNode.dir = parent._node.dir
             } else {
-              // 节点生长方向
+              // Node growth direction
               newNode.dir =
                 index % 2 === 0
                   ? CONSTANTS.LAYOUT_GROW_DIR.BOTTOM
@@ -74,7 +74,7 @@ class Timeline extends Base {
     )
   }
 
-  //  遍历节点树计算节点的left、top
+  //  Traverse the node tree to compute node left and top
   computedLeftTopValue() {
     walk(
       this.root,
@@ -112,7 +112,7 @@ class Timeline extends Base {
     )
   }
 
-  //  调整节点left、top
+  //  Adjust node left and top
   adjustLeftTopValue() {
     walk(
       this.root,
@@ -121,11 +121,11 @@ class Timeline extends Base {
         if (!node.getData('expand')) {
           return
         }
-        // 调整left
+        // Adjust left
         if (node.isRoot) {
           this.updateBrothersLeft(node)
         }
-        // 调整top
+        // Adjust top
         let len = node.children.length
         if (parent && !parent.isRoot && len > 0) {
           let marginY = this.getMarginY(layerIndex + 1)
@@ -149,7 +149,7 @@ class Timeline extends Base {
           parent.isRoot &&
           node.dir === CONSTANTS.LAYOUT_GROW_DIR.TOP
         ) {
-          // 遍历二级节点的子节点
+          // Traverse the children of second-level nodes
           node.children.forEach(item => {
             let totalHeight = this.getNodeAreaHeight(item)
             let _top = item.top
@@ -163,7 +163,7 @@ class Timeline extends Base {
     )
   }
 
-  //  递归计算节点的宽度
+  //  Recursively compute node width
   getNodeAreaHeight(node) {
     let totalHeight = 0
     let loop = node => {
@@ -181,7 +181,7 @@ class Timeline extends Base {
     return totalHeight
   }
 
-  //  调整兄弟节点的left
+  //  Adjust siblings' left
   updateBrothersLeft(node) {
     let childrenList = node.children
     let totalAddWidth = 0
@@ -200,33 +200,33 @@ class Timeline extends Base {
     })
   }
 
-  //  调整兄弟节点的top
+  //  Adjust siblings' top
   updateBrothersTop(node, addHeight) {
     if (node.parent && !node.parent.isRoot) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
-        // 下面的节点往下移
+        // Move the nodes below downward
         if (_index > index) {
           _offset = addHeight
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       this.updateBrothersTop(node.parent, addHeight)
     }
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style) {
     if (node.children.length <= 0) {
       return []
@@ -238,9 +238,9 @@ class Timeline extends Base {
     }
     let len = node.children.length
     if (node.isRoot) {
-      // 当前节点是根节点
+      // Current node is the root
       let prevBother = node
-      // 根节点的子节点是和根节点同一水平线排列
+      // The root's children are arranged on the same horizontal line as the root
       node.children.forEach((item, index) => {
         let x1 = prevBother.left + prevBother.width
         let x2 = item.left
@@ -250,7 +250,7 @@ class Timeline extends Base {
         prevBother = item
       })
     } else {
-      // 当前节点为非根节点
+      // Current node is not the root
       let maxy = -Infinity
       let miny = Infinity
       let x = node.left + node.width * 0.3
@@ -262,11 +262,11 @@ class Timeline extends Base {
         if (y < miny) {
           miny = y
         }
-        // 水平线
+        // Horizontal line
         let path = `M ${x},${y} L ${item.left},${y}`
         this.setLineStyle(style, lines[index], path, item)
       })
-      // 竖线
+      // Vertical line
       if (len > 0) {
         let line = this.lineDraw.path()
         expandBtnSize = len > 0 ? expandBtnSize : 0
@@ -290,7 +290,7 @@ class Timeline extends Base {
     }
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize, isRoot } = node
     if (!isRoot) {
@@ -313,7 +313,7 @@ class Timeline extends Base {
     }
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let {
@@ -337,7 +337,7 @@ class Timeline extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height, node) {
     if (this.layout === CONSTANTS.LAYOUT.TIMELINE) {
       rect.size(width, expandBtnSize).x(0).y(height)

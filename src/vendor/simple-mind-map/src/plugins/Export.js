@@ -13,14 +13,14 @@ import { transformToMarkdown } from '../parse/toMarkdown'
 import { ERROR_TYPES } from '../constants/constant'
 import { transformToTxt } from '../parse/toTxt'
 
-//  导出插件
+//  Export plugin
 class Export {
-  //  构造函数
+  //  Constructor
   constructor(opt) {
     this.mindMap = opt.mindMap
   }
 
-  //  导出
+  //  Export
   async export(type, isDownload = true, name = 'mind-map', ...args) {
     if (this[type]) {
       const result = await this[type](name, ...args)
@@ -33,12 +33,12 @@ class Export {
     }
   }
 
-  // 创建图片url转换任务
+  // Create image URL conversion tasks
   createTransformImgTaskList(svg, tagName, propName, getUrlFn) {
     const imageList = svg.find(tagName)
     return imageList.map(async item => {
       const imgUlr = getUrlFn(item)
-      // 已经是data:URL形式不用转换
+      // Already a data: URL, no conversion needed
       if (/^data:/.test(imgUlr) || imgUlr === 'none') {
         return
       }
@@ -47,7 +47,7 @@ class Export {
     })
   }
 
-  //  获取svg数据
+  //  Get SVG data
   async getSvgData(node) {
     let {
       exportPaddingX,
@@ -70,7 +70,7 @@ class Export {
       clipData.paddingY = exportPaddingY
     }
     let svgIsChange = false
-    // svg的image标签，把图片的url转换成data:url类型，否则导出会丢失图片
+    // SVG image tags: convert image URLs to data: URLs, otherwise images are lost on export
     const task1 = this.createTransformImgTaskList(
       svg,
       'image',
@@ -79,7 +79,7 @@ class Export {
         return item.attr('href') || item.attr('xlink:href')
       }
     )
-    // html的img标签
+    // HTML img tags
     const task2 = this.createTransformImgTaskList(svg, 'img', 'src', item => {
       return item.attr('src')
     })
@@ -89,14 +89,14 @@ class Export {
     } catch (error) {
       errorHandler(ERROR_TYPES.EXPORT_LOAD_IMAGE_ERROR, error)
     }
-    // 开启了节点富文本编辑，需要增加一些样式
+    // With node rich text editing on, some styles must be added
     if (this.mindMap.richText) {
       const foreignObjectList = svg.find('foreignObject')
       if (foreignObjectList.length > 0) {
         foreignObjectList[0].add(SVG(`<style>${resetCss}</style>`))
         svgIsChange = true
       }
-      // 如果还开启了数学公式，还要插入katex库的样式
+      // If math formulas are also on, insert the katex styles too
       if (this.mindMap.formula) {
         const formulaList = svg.find('.ql-formula')
         if (formulaList.length > 0) {
@@ -111,12 +111,12 @@ class Export {
         }
       }
     }
-    // 自定义处理svg的方法
+    // Custom SVG processing
     if (typeof handleBeingExportSvg === 'function') {
       svgIsChange = true
       svg = handleBeingExportSvg(svg)
     }
-    // svg节点内容有变，需要重新获取html字符串
+    // The SVG node content changed, so get the HTML string again
     if (taskList.length > 0 || svgIsChange) {
       svgHTML = svg.svg()
     }
@@ -127,7 +127,7 @@ class Export {
     }
   }
 
-  //   svg转png
+  //   SVG to PNG
   svgToPng(
     svgSrc,
     transparent,
@@ -138,7 +138,7 @@ class Export {
     const { maxCanvasSize, minExportImgCanvasScale } = this.mindMap.opt
     return new Promise((resolve, reject) => {
       const img = new Image()
-      // 跨域图片需要添加这个属性，否则画布被污染了无法导出图片
+      // Cross-origin images need this attribute, otherwise the canvas is tainted and can't be exported
       img.setAttribute('crossOrigin', 'anonymous')
       img.onload = async () => {
         try {
@@ -146,7 +146,7 @@ class Export {
           const dpr = Math.max(window.devicePixelRatio, minExportImgCanvasScale)
           let imgWidth = img.width
           let imgHeight = img.height
-          // 如果是裁减操作的话，那么需要手动添加内边距，及调整图片大小为实际的裁减区域的大小，不要忘了内边距哦
+          // When cropping, add padding manually and resize the image to the actual crop area; don't forget the padding
           let paddingX = 0
           let paddingY = 0
           if (clipData) {
@@ -155,7 +155,7 @@ class Export {
             imgWidth = clipData.width + paddingX * 2
             imgHeight = clipData.height + paddingY * 2
           }
-          // 适配背景图片的大小
+          // Fit the background image size
           let fitBgImgWidth = 0
           let fitBgImgHeight = 0
           const { backgroundImage } = this.mindMap.themeConfig
@@ -182,21 +182,21 @@ class Export {
               }
             }
           }
-          // 检查是否超出canvas支持的像素上限
-          // canvas大小需要乘以dpr
+          // Check whether the canvas pixel limit is exceeded
+          // Canvas size must be multiplied by dpr
           let canvasWidth = (fitBgImgWidth || imgWidth) * dpr
           let canvasHeight = (fitBgImgHeight || imgHeight) * dpr
           if (canvasWidth > maxCanvasSize || canvasHeight > maxCanvasSize) {
             let newWidth = null
             let newHeight = null
             if (canvasWidth > maxCanvasSize) {
-              // 如果宽度超出限制，那么调整为上限值
+              // If the width exceeds the limit, clamp it
               newWidth = maxCanvasSize
             } else if (canvasHeight > maxCanvasSize) {
-              // 高度同理
+              // Same for height
               newHeight = maxCanvasSize
             }
-            // 计算缩放后的宽高
+            // Compute scaled width and height
             const res = resizeImgSize(
               canvasWidth,
               canvasHeight,
@@ -214,12 +214,12 @@ class Export {
           canvas.style.height = styleHeight + 'px'
           const ctx = canvas.getContext('2d')
           ctx.scale(dpr, dpr)
-          // 绘制背景
+          // Draw background
           if (!transparent) {
             await this.drawBackgroundToCanvas(ctx, styleWidth, styleHeight)
           }
-          // 图片绘制到canvas里
-          // 如果有裁减数据，那么需要进行裁减
+          // Draw the image onto the canvas
+          // Crop if there is crop data
           const fitBgLeft =
             fitBgImgWidth > 0 ? (fitBgImgWidth - imgWidth) / 2 : 0
           const fitBgTop =
@@ -251,7 +251,7 @@ class Export {
     })
   }
 
-  //  在canvas上绘制思维导图背景
+  //  Draw the mind map background on the canvas
   drawBackgroundToCanvas(ctx, width, height) {
     return new Promise((resolve, reject) => {
       const {
@@ -261,13 +261,13 @@ class Export {
         backgroundPosition = 'center center',
         backgroundSize = 'cover'
       } = this.mindMap.themeConfig
-      // 背景颜色
+      // Background color
       ctx.save()
       ctx.rect(0, 0, width, height)
       ctx.fillStyle = backgroundColor
       ctx.fill()
       ctx.restore()
-      // 背景图片
+      // Background image
       if (backgroundImage && backgroundImage !== 'none') {
         ctx.save()
         drawBackgroundImageToCanvas(
@@ -295,7 +295,7 @@ class Export {
     })
   }
 
-  //  在svg上绘制思维导图背景
+  //  Draw the mind map background on the SVG
   drawBackgroundToSvg(svg) {
     return new Promise(async resolve => {
       const {
@@ -303,9 +303,9 @@ class Export {
         backgroundImage,
         backgroundRepeat = 'repeat'
       } = this.mindMap.themeConfig
-      // 背景颜色
+      // Background color
       svg.css('background-color', backgroundColor)
-      // 背景图片
+      // Background image
       if (backgroundImage && backgroundImage !== 'none') {
         const imgDataUrl = await imgToDataUrl(backgroundImage)
         svg.css('background-image', `url(${imgDataUrl})`)
@@ -317,7 +317,7 @@ class Export {
     })
   }
 
-  // 导出为指定格式的图片
+  // Export as an image of the given format
   async _image(format, name, transparent = false, node = null, fitBg = false) {
     this.mindMap.renderer.textEdit.hideEditTextBox()
     this.handleNodeExport(node)
@@ -333,23 +333,23 @@ class Export {
     return res
   }
 
-  //  导出为png
+  //  Export as PNG
   /**
-   * 方法1.把svg的图片都转化成data:url格式，再转换
-   * 方法2.把svg的图片提取出来再挨个绘制到canvas里，最后一起转换
+   * Approach 1: convert all SVG images to data: URLs, then convert
+   * Approach 2: extract the SVG images and draw each onto the canvas, then convert together
    */
   async png(...args) {
     const res = await this._image('image/png', ...args)
     return res
   }
 
-  // 导出为jpg
+  // Export as JPG
   async jpg(...args) {
     const res = await this._image('image/jpg', ...args)
     return res
   }
 
-  // 导出指定节点，如果该节点是激活状态，那么取消激活和隐藏展开收起按钮
+  // When exporting a given node that is active, deactivate it and hide the expand/collapse button
   handleNodeExport(node) {
     if (node && node.getData('isActive')) {
       node.deactivate()
@@ -360,20 +360,20 @@ class Export {
     }
   }
 
-  //  导出为pdf
+  //  Export as PDF
   async pdf(name, transparent = false, fitBg = false) {
     if (!this.mindMap.doExportPDF) {
       throw new Error('Please register the ExportPDF plugin')
     }
     const img = await this.png(name, transparent, null, fitBg)
-    // 使用jspdf库
+    // Use the jspdf library
     // await this.mindMap.doExportPDF.pdf(name, img)
-    // 使用pdf-lib库
+    // Use the pdf-lib library
     const res = await this.mindMap.doExportPDF.pdf(img)
     return res
   }
 
-  // 导出为xmind
+  // Export as XMind
   async xmind(name) {
     if (!this.mindMap.doExportXMind) {
       throw new Error('Please register the ExportXMind plugin')
@@ -384,7 +384,7 @@ class Export {
     return res
   }
 
-  //  导出为svg
+  //  Export as SVG
   async svg(name) {
     this.mindMap.renderer.textEdit.hideEditTextBox()
     const { node } = await this.getSvgData()
@@ -395,13 +395,13 @@ class Export {
     return res
   }
 
-  // 修复svg字符串，并且转换为blob数据
+  // Fix the SVG string and convert to blob data
   async fixSvgStrAndToBlob(str) {
-    // 移除字符串中的html实体
+    // Remove HTML entities from the string
     str = removeHTMLEntities(str)
-    // 给html自闭合标签添加闭合状态
+    // Close self-closing HTML tags
     str = handleSelfCloseTags(str)
-    // 转换成blob数据
+    // Convert to blob data
     const blob = new Blob([str], {
       type: 'image/svg+xml'
     })
@@ -409,7 +409,7 @@ class Export {
     return res
   }
 
-  //  导出为json
+  //  Export as JSON
   async json(name, withConfig = true) {
     const data = this.mindMap.getData(withConfig)
     const str = JSON.stringify(data)
@@ -418,13 +418,13 @@ class Export {
     return res
   }
 
-  //  专有文件，其实就是json文件
+  //  Proprietary file, actually just a JSON file
   async smm(name, withConfig) {
     const res = await this.json(name, withConfig)
     return res
   }
 
-  // markdown文件
+  // Markdown file
   async md() {
     const data = this.mindMap.getData()
     const content = transformToMarkdown(data)
@@ -433,7 +433,7 @@ class Export {
     return res
   }
 
-  // txt文件
+  // Text file
   async txt() {
     const data = this.mindMap.getData()
     const content = transformToTxt(data)

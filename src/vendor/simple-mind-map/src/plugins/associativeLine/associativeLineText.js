@@ -7,7 +7,7 @@ import {
 
 const ASSOCIATIVE_LINE_TEXT_EDIT_WRAP = 'associative-line-text-edit-warp'
 
-// 创建文字节点
+// Create text node
 function createText(data) {
   let g = this.associativeLineDraw.group()
   const setActive = () => {
@@ -35,14 +35,14 @@ function createText(data) {
   return g
 }
 
-//  显示文本编辑框
+//  Show the text edit box
 function showEditTextBox(g) {
   this.mindMap.emit('before_show_text_edit')
-  // 注册回车快捷键
+  // Register the Enter shortcut
   this.mindMap.keyCommand.addShortcut('Enter', () => {
     this.hideEditTextBox()
   })
-  // 输入框元素没有创建过，则先创建
+  // Create the input element if it hasn't been created yet
   if (!this.textEditNode) {
     this.textEditNode = document.createElement('div')
     this.textEditNode.className = ASSOCIATIVE_LINE_TEXT_EDIT_WRAP
@@ -76,16 +76,16 @@ function showEditTextBox(g) {
   this.textEditNode.style.display = 'block'
   this.updateTextEditBoxPos(g)
   this.setIsShowTextEdit(true)
-  // 如果是默认文本要全选输入框
+  // If it's the default text, select all in the input
   if (text === '' || text === defaultAssociativeLineText) {
     selectAllInput(this.textEditNode)
   } else {
-    // 否则聚焦即可
+    // Otherwise just focus it
     focusInput(this.textEditNode)
   }
 }
 
-// 设置文本编辑框是否处于显示状态
+// Set whether the text edit box is shown
 function setIsShowTextEdit(val) {
   this.showTextEdit = val
   if (val) {
@@ -95,19 +95,19 @@ function setIsShowTextEdit(val) {
   }
 }
 
-// 删除文本编辑框元素
+// Remove the text edit box element
 function removeTextEditEl() {
   if (!this.textEditNode) return
   const targetNode = this.mindMap.opt.customInnerElsAppendTo || document.body
   targetNode.removeChild(this.textEditNode)
 }
 
-// 处理画布缩放
+// Handle canvas zoom
 function onScale() {
   this.hideEditTextBox()
 }
 
-// 更新文本编辑框位置
+// Update the text edit box position
 function updateTextEditBoxPos(g) {
   let rect = g.node.getBoundingClientRect()
   if (this.textEditNode) {
@@ -118,14 +118,14 @@ function updateTextEditBoxPos(g) {
   }
 }
 
-//  隐藏文本编辑框
+//  Hide the text edit box
 function hideEditTextBox() {
   if (!this.showTextEdit) {
     return
   }
   let [path, , text, node, toNode] = this.activeLine
   let str = getStrWithBrFromHtml(this.textEditNode.innerHTML)
-  // 如果是默认文本，那么不保存
+  // Don't save the default text
   let isDefaultText = str === this.mindMap.opt.defaultAssociativeLineText
   str = isDefaultText ? '' : str
   this.mindMap.execCommand('SET_NODE_DATA', node, {
@@ -141,7 +141,7 @@ function hideEditTextBox() {
   this.mindMap.emit('hide_text_edit')
 }
 
-// 获取某根关联线的文字
+// Get an associative line's text
 function getText(node, toNode) {
   let obj = node.getData('associativeLineText')
   if (!obj) {
@@ -150,7 +150,7 @@ function getText(node, toNode) {
   return obj[toNode.getData('uid')] || ''
 }
 
-// 渲染关联线文字
+// Render associative line text
 function renderText(str, path, text, node, toNode) {
   if (!str) return
   let { associativeLineTextFontSize, associativeLineTextLineHeight } =
@@ -158,7 +158,7 @@ function renderText(str, path, text, node, toNode) {
   text.clear()
   let textArr = str.replace(/\n$/g, '').split(/\n/gim)
   textArr.forEach((item, index) => {
-    // 避免尾部的空行不占宽度，导致文本编辑框定位异常的问题
+    // Keep trailing empty lines from taking no width, which mispositioned the text edit box
     if (item === '') {
       item = '﻿'
     }
@@ -172,7 +172,7 @@ function renderText(str, path, text, node, toNode) {
   updateTextPos(path, text)
 }
 
-// 给文本设置样式
+// Style the text
 function styleText(textNode, node, toNode) {
   let {
     associativeLineTextColor,
@@ -189,7 +189,7 @@ function styleText(textNode, node, toNode) {
     })
 }
 
-// 更新关联线文字位置
+// Update the associative line text position
 function updateTextPos(path, text) {
   let pathLength = path.length()
   let centerPoint = path.pointAt(pathLength / 2)

@@ -5,9 +5,9 @@ import utils from './fishboneUtils'
 import { SVG } from '@svgdotjs/svg.js'
 import { shapeStyleProps } from '../core/render/node/Style'
 
-//  鱼骨图
+//  Fishbone layout
 class Fishbone extends Base {
-  //  构造函数
+  //  Constructor
   constructor(opt = {}, layout) {
     super(opt)
     this.layout = layout
@@ -27,13 +27,13 @@ class Fishbone extends Base {
     this.beforeChange = this.beforeChange.bind(this)
   }
 
-  // 重新渲染时，节点连线是否全部删除
-  // 鱼尾鱼骨图会多渲染一些连线，按需删除无法删除掉，只能全部删除重新创建
+  // Whether to remove all node lines on re-render
+  // The fish-tail fishbone renders extra lines that can't be removed selectively, so remove all and recreate
   nodeIsRemoveAllLines(node) {
     return node.isRoot || node.layerIndex === 1
   }
 
-  // 是否是带鱼头鱼尾的鱼骨图
+  // Whether this is a fishbone with a fish head and tail
   isFishbone2() {
     return this.layout === CONSTANTS.LAYOUT.FISHBONE2
   }
@@ -48,10 +48,10 @@ class Fishbone extends Base {
     this.mindMap.off('afterExecCommand', this.onCheckUpdateFishTail)
   }
 
-  // 扩展节点形状
+  // Extend node shapes
   extendShape() {
     if (!this.isFishbone2()) return
-    // 扩展鱼头形状
+    // Extend the fish head shape
     this.mindMap.addShape({
       name: 'fishHead',
       createShape: node => {
@@ -76,7 +76,7 @@ class Fishbone extends Base {
     })
   }
 
-  //  布局
+  //  Layout
   doLayout(callback) {
     let task = [
       () => {
@@ -97,7 +97,7 @@ class Fishbone extends Base {
     asyncRun(task)
   }
 
-  // 创建鱼尾
+  // Create fish tail
   addFishTail() {
     if (!this.isFishbone2()) return
     const exist = this.mindMap.lineDraw.findOne('.smm-layout-fishbone-tail')
@@ -114,7 +114,7 @@ class Fishbone extends Base {
     this.mindMap.lineDraw.add(this.fishTail)
   }
 
-  // 如果根节点更新了形状样式，那么鱼尾也要更新
+  // If the root node's shape style changed, update the fish tail too
   onCheckUpdateFishTail(name, node, data) {
     if (name === 'SET_NODE_DATA') {
       let hasShapeProp = false
@@ -133,7 +133,7 @@ class Fishbone extends Base {
     this.root.style.shape(this.fishTail)
   }
 
-  // 删除鱼尾
+  // Remove fish tail
   removeFishTail() {
     const exist = this.mindMap.lineDraw.findOne('.smm-layout-fishbone-tail')
     if (exist) {
@@ -141,23 +141,23 @@ class Fishbone extends Base {
     }
   }
 
-  // 更新鱼尾形状位置
+  // Update fish tail shape position
   updateFishTailPosition() {
     if (!this.isFishbone2()) return
     this.fishTail.x(this.maxx).cy(this.root.top + this.root.height / 2)
   }
 
-  //  遍历数据创建节点、计算根节点的位置，计算根节点的子节点的top值
+  //  Traverse data to create nodes, compute the root position and the top of the root's children
   computedBaseValue() {
     walk(
       this.renderer.renderTree,
       null,
       (node, parent, isRoot, layerIndex, index, ancestors) => {
         if (isRoot && this.isFishbone2()) {
-          // 将根节点形状强制修改为鱼头
+          // Force the root node's shape to the fish head
           node.data.shape = 'fishHead'
         }
-        // 创建节点
+        // Create node
         let newNode = this.createNode(
           node,
           parent,
@@ -166,25 +166,25 @@ class Fishbone extends Base {
           index,
           ancestors
         )
-        // 根节点定位在画布中心位置
+        // Position the root node at the canvas center
         if (isRoot) {
           this.setNodeCenter(newNode)
         } else {
-          // 非根节点
-          // 三级及以下节点以上级方向为准
+          // Non-root node
+          // Third-level and deeper nodes follow their parent's direction
           if (parent._node.dir) {
             newNode.dir = parent._node.dir
           } else {
-            // 节点生长方向
+            // Node growth direction
             newNode.dir =
               index % 2 === 0
                 ? CONSTANTS.LAYOUT_GROW_DIR.TOP
                 : CONSTANTS.LAYOUT_GROW_DIR.BOTTOM
           }
-          // 计算二级节点的top值
+          // Compute the top of second-level nodes
           if (parent._node.isRoot) {
             let marginY = this.getMarginY(layerIndex)
-            // 带鱼头鱼尾的鱼骨图因为根节点高度比较大，所以二级节点需要向中间靠一点
+            // With a fish head and tail the root is taller, so second-level nodes move slightly toward the middle
             const topOffset = this.isFishbone2() ? parent._node.height / 4 : 0
             if (this.checkIsTop(newNode)) {
               newNode.top =
@@ -205,7 +205,7 @@ class Fishbone extends Base {
     )
   }
 
-  //  遍历节点树计算节点的left、top
+  //  Traverse the node tree to compute node left and top
   computedLeftTopValue() {
     walk(
       this.root,
@@ -240,7 +240,7 @@ class Fishbone extends Base {
     )
   }
 
-  //  调整节点left、top
+  //  Adjust node left and top
   adjustLeftTopValue() {
     walk(
       this.root,
@@ -263,7 +263,7 @@ class Fishbone extends Base {
         } else {
           utils.bottom.adjustLeftTopValueAfter(params)
         }
-        // 调整二级节点的子节点的left值
+        // Adjust the left of second-level nodes' children
         if (node.isRoot) {
           let topTotalLeft = 0
           let bottomTotalLeft = 0
@@ -294,7 +294,7 @@ class Fishbone extends Base {
     )
   }
 
-  //  递归计算节点的宽度
+  //  Recursively compute node width
   getNodeAreaHeight(node) {
     let totalHeight = 0
     let loop = node => {
@@ -313,7 +313,7 @@ class Fishbone extends Base {
     return totalHeight
   }
 
-  //  调整兄弟节点的left
+  //  Adjust siblings' left
   updateBrothersLeft(node) {
     let childrenList = node.children
     let totalAddWidth = 0
@@ -331,28 +331,28 @@ class Fishbone extends Base {
     })
   }
 
-  //  调整兄弟节点的top
+  //  Adjust siblings' top
   updateBrothersTop(node, addHeight) {
     if (node.parent && !node.parent.isRoot) {
       let childrenList = node.parent.children
       let index = getNodeIndexInNodeList(node, childrenList)
       childrenList.forEach((item, _index) => {
         if (item.hasCustomPosition()) {
-          // 适配自定义位置
+          // Adapt to custom positions
           return
         }
         let _offset = 0
-        // 下面的节点往下移
+        // Move the nodes below downward
         if (_index > index) {
           _offset = addHeight
         }
         item.top += _offset
-        // 同步更新子节点的位置
+        // Update child node positions too
         if (item.children && item.children.length) {
           this.updateChildren(item.children, 'top', _offset)
         }
       })
-      // 更新父节点的位置
+      // Update the parent node's position
       if (this.checkIsTop(node)) {
         this.updateBrothersTop(node.parent, addHeight)
       } else {
@@ -364,12 +364,12 @@ class Fishbone extends Base {
     }
   }
 
-  // 检查节点是否是上方节点
+  // Check whether the node is an upper node
   checkIsTop(node) {
     return node.dir === CONSTANTS.LAYOUT_GROW_DIR.TOP
   }
 
-  //  绘制连线，连接该节点到其子节点
+  //  Draw lines connecting this node to its children
   renderLine(node, lines, style) {
     if (node.layerIndex !== 1 && node.children.length <= 0) {
       return []
@@ -381,14 +381,14 @@ class Fishbone extends Base {
     }
     let len = node.children.length
     if (node.isRoot) {
-      // 当前节点是根节点
-      // 根节点的子节点是和根节点同一水平线排列
+      // Current node is the root
+      // The root's children are arranged on the same horizontal line as the root
       let maxx = -Infinity
       node.children.forEach(item => {
         if (item.left > maxx) {
           maxx = item.left
         }
-        // 水平线段到二级节点的连线
+        // Line from the horizontal segment to second-level nodes
         let marginY = this.getMarginY(item.layerIndex)
         let nodeLineX = item.left
         let offset =
@@ -416,7 +416,7 @@ class Fishbone extends Base {
         node._lines.push(line)
         style && style(line, node)
       })
-      // 从根节点出发的水平线
+      // Horizontal line from the root node
       let nodeHalfTop = node.top + node.height / 2
       let offset = node.height / 2 + this.getMarginY(node.layerIndex + 1)
       let line = this.lineDraw.path()
@@ -434,7 +434,7 @@ class Fishbone extends Base {
       node._lines.push(line)
       style && style(line, node)
     } else {
-      // 当前节点为非根节点
+      // Current node is not the root
       let maxy = -Infinity
       let miny = Infinity
       let maxx = -Infinity
@@ -450,13 +450,13 @@ class Fishbone extends Base {
         if (y < miny) {
           miny = y
         }
-        // 水平线
+        // Horizontal line
         if (node.layerIndex > 1) {
           let path = `M ${x},${y} L ${item.left},${y}`
           this.setLineStyle(style, lines[index], path, item)
         }
       })
-      // 斜线
+      // Diagonal line
       if (len >= 0) {
         let line = this.lineDraw.path()
         expandBtnSize = len > 0 ? expandBtnSize : 0
@@ -486,7 +486,7 @@ class Fishbone extends Base {
     }
   }
 
-  //  渲染按钮
+  //  Render buttons
   renderExpandBtn(node, btn) {
     let { width, height, expandBtnSize, isRoot } = node
     if (!isRoot) {
@@ -508,7 +508,7 @@ class Fishbone extends Base {
     }
   }
 
-  //  创建概要节点
+  //  Create summary node
   renderGeneralization(list) {
     list.forEach(item => {
       let {
@@ -532,7 +532,7 @@ class Fishbone extends Base {
     })
   }
 
-  // 渲染展开收起按钮的隐藏占位元素
+  // Render the hidden placeholder element for the expand/collapse button
   renderExpandBtnRect(rect, expandBtnSize, width, height, node) {
     let dir = ''
     if (node.dir === CONSTANTS.LAYOUT_GROW_DIR.TOP) {
@@ -553,9 +553,9 @@ class Fishbone extends Base {
     }
   }
 
-  // 切换切换为其他结构时的处理
+  // Handling when switching to another layout
   beforeChange() {
-    // 删除鱼尾
+    // Remove fish tail
     if (!this.isFishbone2()) return
     this.root.nodeData.data.shape = CONSTANTS.SHAPE.RECTANGLE
     this.removeFishTail()
