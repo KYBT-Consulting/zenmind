@@ -141,6 +141,8 @@ export class MindMapEngine {
       defaultInsertSecondLevelNodeText: 'Main Topic',
       defaultInsertBelowSecondLevelNodeText: 'Subtopic',
       defaultGeneralizationText: 'Summary',
+      defaultAssociativeLineText: 'Relationship',
+      defaultOuterFrameText: 'Boundary',
       fitPadding: 60,
       scaleRatio: 0.15,
       minZoomRatio: 20,

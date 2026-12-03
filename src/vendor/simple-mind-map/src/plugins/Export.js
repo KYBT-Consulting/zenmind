@@ -21,7 +21,7 @@ class Export {
   }
 
   //  导出
-  async export(type, isDownload = true, name = '思维导图', ...args) {
+  async export(type, isDownload = true, name = 'mind-map', ...args) {
     if (this[type]) {
       const result = await this[type](name, ...args)
       if (isDownload) {
@@ -363,7 +363,7 @@ class Export {
   //  导出为pdf
   async pdf(name, transparent = false, fitBg = false) {
     if (!this.mindMap.doExportPDF) {
-      throw new Error('请注册ExportPDF插件')
+      throw new Error('Please register the ExportPDF plugin')
     }
     const img = await this.png(name, transparent, null, fitBg)
     // 使用jspdf库
@@ -376,7 +376,7 @@ class Export {
   // 导出为xmind
   async xmind(name) {
     if (!this.mindMap.doExportXMind) {
-      throw new Error('请注册ExportXMind插件')
+      throw new Error('Please register the ExportXMind plugin')
     }
     const data = this.mindMap.getData()
     const blob = await this.mindMap.doExportXMind.xmind(data, name)

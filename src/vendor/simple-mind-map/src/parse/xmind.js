@@ -34,7 +34,7 @@ const parseXmindFile = (file, handleMultiCanvas) => {
           if (content) {
             resolve(content)
           } else {
-            reject(new Error('解析失败'))
+            reject(new Error('Failed to parse XMind file'))
           }
         } catch (error) {
           reject(error)

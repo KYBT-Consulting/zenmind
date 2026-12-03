@@ -15,7 +15,7 @@ const attachment =
 // 节点icon
 export const nodeIconList = [
   {
-    name: '优先级图标',
+    name: 'Priority',
     type: 'priority',
     list: [
       {
@@ -61,7 +61,7 @@ export const nodeIconList = [
     ]
   },
   {
-    name: '进度图标',
+    name: 'Progress',
     type: 'progress',
     list: [
       {
@@ -119,7 +119,7 @@ export const nodeIconList = [
     ]
   },
   {
-    name: '表情图标',
+    name: 'Emoji',
     type: 'expression',
     list: [
       {
@@ -205,7 +205,7 @@ export const nodeIconList = [
     ]
   },
   {
-    name: '标记图标',
+    name: 'Markers',
     type: 'sign',
     list: [
       {

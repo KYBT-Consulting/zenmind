@@ -51,7 +51,7 @@ class MindMap {
 
     // 容器元素
     this.el = this.opt.el
-    if (!this.el) throw new Error('缺少容器元素el')
+    if (!this.el) throw new Error('Missing container element el')
 
     // 获取容器尺寸位置信息
     this.getElRectInfo()
@@ -324,7 +324,7 @@ class MindMap {
     this.width = this.elRect.width
     this.height = this.elRect.height
     if (this.width <= 0 || this.height <= 0)
-      throw new Error('容器元素el的宽高不能为0')
+      throw new Error('Container element el must have non-zero width and height')
   }
 
   //  容器尺寸变化，调整尺寸
@@ -536,7 +536,7 @@ class MindMap {
   async export(...args) {
     try {
       if (!this.doExport) {
-        throw new Error('请注册Export插件！')
+        throw new Error('Please register the Export plugin!')
       }
       let result = await this.doExport.export(...args)
       return result
@@ -860,7 +860,7 @@ MindMap.instanceCount = 0
 // 定义新主题
 MindMap.defineTheme = (name, config = {}) => {
   if (theme[name]) {
-    return new Error('该主题名称已存在')
+    return new Error('A theme with this name already exists')
   }
   theme[name] = mergeTheme(defaultTheme, config)
 }

@@ -23,17 +23,17 @@ class Base {
 
   //  计算节点位置
   doLayout() {
-    throw new Error('【computed】方法为必要方法，需要子类进行重写！')
+    throw new Error('The computed method is required and must be overridden by subclasses!')
   }
 
   //  连线
   renderLine() {
-    throw new Error('【renderLine】方法为必要方法，需要子类进行重写！')
+    throw new Error('The renderLine method is required and must be overridden by subclasses!')
   }
 
   //  定位展开收缩按钮
   renderExpandBtn() {
-    throw new Error('【renderExpandBtn】方法为必要方法，需要子类进行重写！')
+    throw new Error('The renderExpandBtn method is required and must be overridden by subclasses!')
   }
 
   //  概要节点

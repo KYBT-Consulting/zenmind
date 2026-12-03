@@ -98,59 +98,59 @@ export const initRootNodePositionMap = {
 //  布局结构列表
 export const layoutList = [
   {
-    name: '逻辑结构图',
+    name: 'Logical Structure',
     value: CONSTANTS.LAYOUT.LOGICAL_STRUCTURE
   },
   {
-    name: '向左逻辑结构图',
+    name: 'Logical Structure (Left)',
     value: CONSTANTS.LAYOUT.LOGICAL_STRUCTURE_LEFT
   },
   {
-    name: '思维导图',
+    name: 'Mind Map',
     value: CONSTANTS.LAYOUT.MIND_MAP
   },
   {
-    name: '组织结构图',
+    name: 'Org Chart',
     value: CONSTANTS.LAYOUT.ORGANIZATION_STRUCTURE
   },
   {
-    name: '目录组织图',
+    name: 'Catalog Organization',
     value: CONSTANTS.LAYOUT.CATALOG_ORGANIZATION
   },
   {
-    name: '时间轴',
+    name: 'Timeline',
     value: CONSTANTS.LAYOUT.TIMELINE
   },
   {
-    name: '时间轴2',
+    name: 'Timeline 2',
     value: CONSTANTS.LAYOUT.TIMELINE2
   },
   {
-    name: '竖向时间轴',
+    name: 'Vertical Timeline',
     value: CONSTANTS.LAYOUT.VERTICAL_TIMELINE
   },
   {
-    name: '竖向时间轴2',
+    name: 'Vertical Timeline 2',
     value: CONSTANTS.LAYOUT.VERTICAL_TIMELINE2
   },
   {
-    name: '竖向时间轴3',
+    name: 'Vertical Timeline 3',
     value: CONSTANTS.LAYOUT.VERTICAL_TIMELINE3
   },
   {
-    name: '鱼骨图',
+    name: 'Fishbone',
     value: CONSTANTS.LAYOUT.FISHBONE
   },
   {
-    name: '鱼骨图2',
+    name: 'Fishbone 2',
     value: CONSTANTS.LAYOUT.FISHBONE2
   },
   {
-    name: '向右鱼骨图',
+    name: 'Fishbone (Right)',
     value: CONSTANTS.LAYOUT.RIGHT_FISHBONE
   },
   {
-    name: '向右鱼骨图2',
+    name: 'Fishbone (Right) 2',
     value: CONSTANTS.LAYOUT.RIGHT_FISHBONE2
   }
 ]
