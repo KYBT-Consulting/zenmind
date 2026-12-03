@@ -43,6 +43,8 @@ export interface MindMapEngineCallbacks {
   onPresentationModeChange?: (isActive: boolean) => void;
   onContextMenu?: (event: ContextMenuEventInfo) => void;
   onNodeDateClick?: (node: ActiveNodeInfo) => void;
+  /** A relationship line was selected (true) or deselected (false). */
+  onRelationshipSelectChange?: (selected: boolean) => void;
   /** Fired once, after the first tree render completes (the map is laid out and stable). */
   onFirstRender?: (engine: MindMapEngine) => void;
   onError?: (error: any) => void;
@@ -189,6 +191,14 @@ export class MindMapEngine {
 
   private bindEvents() {
     if (!this.mindMap) return;
+
+    // Relationship line selection (drives the canvas hint about its drag handles)
+    this.mindMap.on('associative_line_click', () => {
+      this.callbacks.onRelationshipSelectChange?.(true);
+    });
+    this.mindMap.on('associative_line_deactivate', () => {
+      this.callbacks.onRelationshipSelectChange?.(false);
+    });
 
     // Node active change
     this.mindMap.on('node_active', (node: any, activeList: any[]) => {
