@@ -1,3 +1,4 @@
+import { FLOATING_TOPIC_STYLE, clearFloatingData } from '../lib/floatingTopic';
 import MindMap from 'simple-mind-map';
 import {
   ActiveNodeInfo,
@@ -166,6 +167,19 @@ export class MindMapEngine {
       // Read by the vendored tag renderer to hide quadrant/date/custom badges
       tagVisibility: loadTagVisibility(),
       enableFreeDrag: true, // Allows freely dragging nodes and floating topics anywhere on canvas
+      // Dropping a floating topic onto or beside a topic attaches it there; without this it would keep
+      // its floating flag and fixed position, so it would still render detached with a hidden line.
+      beforeDragEnd: ({ overlapNodeUid, prevNodeUid, nextNodeUid, beingDragNodeList }: any) => {
+        if (overlapNodeUid || prevNodeUid || nextNodeUid) {
+          for (const node of beingDragNodeList || []) {
+            if (!node.getData?.('isFloating')) continue;
+            clearFloatingData(node.nodeData.data);
+            node.customLeft = undefined;
+            node.customTop = undefined;
+          }
+        }
+        return false;
+      },
       errorHandler: (code: string, err: any) => {
         console.error('MindMap error:', code, err);
         this.callbacks.onError?.({ code, err });
@@ -905,11 +919,7 @@ export class MindMapEngine {
       isActive: true,
       customLeft: x,
       customTop: y,
-      shape: 'roundedRectangle',
-      fillColor: '#f8fafc',
-      color: '#1e293b',
-      borderColor: '#94a3b8',
-      borderWidth: 2,
+      ...FLOATING_TOPIC_STYLE,
     });
   }
 
