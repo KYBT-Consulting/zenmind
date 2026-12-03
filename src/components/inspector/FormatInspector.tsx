@@ -5,6 +5,14 @@ import {
   Square,
   LayoutGrid,
   Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  RotateCcw,
+  RemoveFormatting,
   Sliders,
   Check,
   CheckSquare,
@@ -36,6 +44,15 @@ import {
 } from '../../types/mindmap';
 import { COVEY_QUADRANTS } from '../../lib/coveyMatrix';
 import { cn, stripHtml } from '../../lib/utils';
+import {
+  FONT_OPTIONS,
+  FONT_SIZE_MAX,
+  FONT_SIZE_MIN,
+  clampFontSize,
+  hasDecoration,
+  matchFontOption,
+  toggleDecoration,
+} from '../../lib/typography';
 import {
   addDaysToDateString,
   formatTaskDateBadge,
@@ -263,52 +280,234 @@ export const FormatInspector: React.FC<FormatInspectorProps> = ({
                 </div>
 
                 {/* Typography */}
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                     Typography
                   </label>
-                  <div className="flex items-center gap-2">
+
+                  {/* Font family */}
+                  <select
+                    aria-label="Font"
+                    value={matchFontOption(activeNode.fontFamily)}
+                    onChange={(e) =>
+                      engine?.setNodeStyle('fontFamily', e.target.value || undefined)
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+                    style={{ fontFamily: activeNode.fontFamily || undefined }}
+                  >
+                    {FONT_OPTIONS.map((font) => (
+                      <option
+                        key={font.label}
+                        value={font.value}
+                        style={{ fontFamily: font.value || undefined }}
+                      >
+                        {font.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex items-center gap-2 flex-wrap">
                     {/* Font size */}
                     <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
                       <button
-                        onClick={() => {
-                          const currentSize = activeNode.fontSize || 14;
-                          engine?.setNodeStyle('fontSize', Math.max(10, currentSize - 2));
-                        }}
+                        aria-label="Decrease font size"
+                        onClick={() =>
+                          engine?.setNodeStyle(
+                            'fontSize',
+                            clampFontSize((activeNode.fontSize || 14) - 2)
+                          )
+                        }
                         className="px-2 py-1 hover:bg-slate-200 text-slate-600"
                       >
                         -
                       </button>
-                      <span className="px-2 py-1 text-xs font-semibold text-slate-700 min-w-8 text-center">
-                        {activeNode.fontSize || 14}px
-                      </span>
-                      <button
-                        onClick={() => {
-                          const currentSize = activeNode.fontSize || 14;
-                          engine?.setNodeStyle('fontSize', Math.min(32, currentSize + 2));
+                      <input
+                        key={`${activeNode.uid}-${activeNode.fontSize}`}
+                        aria-label="Font size"
+                        type="number"
+                        min={FONT_SIZE_MIN}
+                        max={FONT_SIZE_MAX}
+                        defaultValue={activeNode.fontSize || 14}
+                        onBlur={(e) => {
+                          const size = clampFontSize(Number(e.target.value));
+                          e.target.value = String(size);
+                          if (size !== (activeNode.fontSize || 14)) {
+                            engine?.setNodeStyle('fontSize', size);
+                          }
                         }}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        }}
+                        className="w-10 py-1 text-xs font-semibold text-slate-700 text-center bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <button
+                        aria-label="Increase font size"
+                        onClick={() =>
+                          engine?.setNodeStyle(
+                            'fontSize',
+                            clampFontSize((activeNode.fontSize || 14) + 2)
+                          )
+                        }
                         className="px-2 py-1 hover:bg-slate-200 text-slate-600"
                       >
                         +
                       </button>
                     </div>
 
-                    {/* Bold toggle */}
-                    <button aria-label="Bold" aria-pressed={activeNode.fontWeight === 'bold'}
-                      onClick={() => {
-                        const isBold = activeNode.fontWeight === 'bold';
-                        engine?.setNodeStyle('fontWeight', isBold ? 'normal' : 'bold');
-                      }}
-                      className={cn(
-                        'p-2 rounded-lg border transition-all',
-                        activeNode.fontWeight === 'bold'
-                          ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                      )}
-                    >
-                      <Bold size={14} />
-                    </button>
+                    {/* Character style toggles */}
+                    <div className="flex items-center gap-1">
+                      {[
+                        {
+                          label: 'Bold',
+                          icon: Bold,
+                          active: activeNode.fontWeight === 'bold',
+                          onClick: () =>
+                            engine?.setNodeStyle(
+                              'fontWeight',
+                              activeNode.fontWeight === 'bold' ? 'normal' : 'bold'
+                            ),
+                        },
+                        {
+                          label: 'Italic',
+                          icon: Italic,
+                          active: activeNode.fontStyle === 'italic',
+                          onClick: () =>
+                            engine?.setNodeStyle(
+                              'fontStyle',
+                              activeNode.fontStyle === 'italic' ? 'normal' : 'italic'
+                            ),
+                        },
+                        {
+                          label: 'Underline',
+                          icon: Underline,
+                          active: hasDecoration(activeNode.textDecoration, 'underline'),
+                          onClick: () =>
+                            engine?.setNodeStyle(
+                              'textDecoration',
+                              toggleDecoration(activeNode.textDecoration, 'underline')
+                            ),
+                        },
+                        {
+                          label: 'Strikethrough',
+                          icon: Strikethrough,
+                          active: hasDecoration(activeNode.textDecoration, 'line-through'),
+                          onClick: () =>
+                            engine?.setNodeStyle(
+                              'textDecoration',
+                              toggleDecoration(activeNode.textDecoration, 'line-through')
+                            ),
+                        },
+                      ].map(({ label, icon: Icon, active, onClick }) => (
+                        <button
+                          key={label}
+                          aria-label={label}
+                          aria-pressed={active}
+                          title={label}
+                          onClick={onClick}
+                          className={cn(
+                            'p-2 rounded-lg border transition-all',
+                            active
+                              ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
+                              : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                          )}
+                        >
+                          <Icon size={14} />
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  {/* Text alignment */}
+                  <div className="flex items-center gap-1">
+                    {[
+                      { value: 'left', label: 'Align left', icon: AlignLeft },
+                      { value: 'center', label: 'Align center', icon: AlignCenter },
+                      { value: 'right', label: 'Align right', icon: AlignRight },
+                    ].map(({ value, label, icon: Icon }) => {
+                      const active = (activeNode.textAlign || 'left') === value;
+                      return (
+                        <button
+                          key={value}
+                          aria-label={label}
+                          aria-pressed={active}
+                          title={`${label} (multi-line text)`}
+                          onClick={() => engine?.setNodeStyle('textAlign', value)}
+                          className={cn(
+                            'p-2 rounded-lg border transition-all',
+                            active
+                              ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
+                              : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                          )}
+                        >
+                          <Icon size={14} />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Text color */}
+                  <div>
+                    <span className="text-[11px] font-semibold text-slate-500 block mb-1.5">
+                      Text Color
+                    </span>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {colorPalette.map((color) => (
+                        <button
+                          aria-label={`Text color ${color}`}
+                          key={color}
+                          onClick={() => engine?.setNodeStyle('color', color)}
+                          className="w-7 h-7 rounded-lg border border-slate-200 shadow-xs hover:scale-110 transition-transform flex items-center justify-center"
+                          style={{ backgroundColor: color }}
+                        >
+                          {activeNode.color?.toLowerCase() === color && (
+                            <Check
+                              size={12}
+                              className={color === '#ffffff' ? 'text-slate-800' : 'text-white'}
+                            />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <label className="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                        <input
+                          aria-label="Custom text color"
+                          type="color"
+                          value={/^#[0-9a-f]{6}$/i.test(activeNode.color || '') ? activeNode.color : '#1e293b'}
+                          onChange={(e) => engine?.setNodeStyle('color', e.target.value)}
+                          className="w-7 h-7 p-0 border border-slate-200 rounded-lg cursor-pointer bg-transparent"
+                        />
+                        Custom
+                      </label>
+                      <button
+                        onClick={() => engine?.setNodeStyle('color', undefined)}
+                        className="ml-auto flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50"
+                        title="Use the theme's text color"
+                      >
+                        <RotateCcw size={11} />
+                        Theme color
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      engine?.setNodeStyles({
+                        fontFamily: undefined,
+                        fontSize: undefined,
+                        fontWeight: undefined,
+                        fontStyle: undefined,
+                        textDecoration: undefined,
+                        textAlign: undefined,
+                        color: undefined,
+                      })
+                    }
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50"
+                  >
+                    <RemoveFormatting size={12} />
+                    Clear text formatting
+                  </button>
                 </div>
 
                 {/* Media Attachments & Math */}

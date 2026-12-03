@@ -25,7 +25,7 @@ const defaultStyle = {
   // Outer frame text font size
   fontSize: 14,
   // Outer frame text font family
-  fontFamily: 'Microsoft YaHei',
+  fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
   // Bold
   fontWeight: 'normal', // bold
   // Italic

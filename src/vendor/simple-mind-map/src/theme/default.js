@@ -56,7 +56,7 @@ export default {
   // Associative line text line height
   associativeLineTextLineHeight: 1.2,
   // Associative line text font family
-  associativeLineTextFontFamily: 'Microsoft YaHei',
+  associativeLineTextFontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
   // Background color
   backgroundColor: '#fafafa',
   // Background image
@@ -73,7 +73,7 @@ export default {
   root: {
     shape: 'rectangle',
     fillColor: '#549688',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
@@ -117,7 +117,7 @@ export default {
     marginX: 100,
     marginY: 40,
     fillColor: '#fff',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#565656',
     fontSize: 16,
     fontWeight: 'normal',
@@ -145,7 +145,7 @@ export default {
     marginX: 50,
     marginY: 0,
     fillColor: 'transparent',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#6a6d6c',
     fontSize: 14,
     fontWeight: 'normal',
@@ -173,7 +173,7 @@ export default {
     marginX: 100,
     marginY: 40,
     fillColor: '#fff',
-    fontFamily: 'Microsoft YaHei',
+    fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif',
     color: '#565656',
     fontSize: 16,
     fontWeight: 'normal',

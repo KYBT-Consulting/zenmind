@@ -327,9 +327,11 @@ export class MindMapEngine {
       borderColor: data.borderColor || node.getStyle?.('borderColor'),
       borderWidth: data.borderWidth || node.getStyle?.('borderWidth'),
       fontSize: data.fontSize || node.getStyle?.('fontSize'),
-      fontFamily: data.fontFamily || node.getStyle?.('fontFamily'),
+      fontFamily: data.fontFamily || undefined,
       fontWeight: data.fontWeight || node.getStyle?.('fontWeight'),
       fontStyle: data.fontStyle || node.getStyle?.('fontStyle'),
+      textDecoration: data.textDecoration || node.getStyle?.('textDecoration'),
+      textAlign: data.textAlign || node.getStyle?.('textAlign'),
       note: data.note || '',
       hyperlink: data.hyperlink || '',
       hyperlinkTitle: data.hyperlinkTitle || '',
@@ -669,6 +671,20 @@ export class MindMapEngine {
     if (list.length > 0) {
       list.forEach((node: any) => {
         this.mindMap?.execCommand('SET_NODE_STYLE', node, property, value);
+      });
+      const active = this.getActiveNode();
+      if (active) {
+        this.callbacks.onActiveNodeChange?.(this.extractActiveNodeInfo(active));
+      }
+    }
+  }
+
+  /** Apply several style properties as a single undo step; undefined resets a property to the theme. */
+  setNodeStyles(style: Record<string, any>) {
+    const list = this.mindMap?.renderer?.activeNodeList || [];
+    if (list.length > 0) {
+      list.forEach((node: any) => {
+        this.mindMap?.execCommand('SET_NODE_STYLES', node, style);
       });
       const active = this.getActiveNode();
       if (active) {
