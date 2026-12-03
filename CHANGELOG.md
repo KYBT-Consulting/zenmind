@@ -4,6 +4,20 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+- **Font picker and more text styles:** The Typography section of the Format inspector now has a font picker with 11 fonts, plus italic, underline and strikethrough next to bold (underline and strikethrough can be combined). You can also align text left, center or right, and pick a text color from swatches or a custom color picker. You can now type a font size from 8 to 72 as well as use the − and + buttons. **Clear text formatting** puts a topic's text back to the theme's look in one step, and one Undo reverses it.
+- **Reshape relationship lines:** When you select a relationship line, a hint now explains that you can drag its two round handles to bend the line around other topics, and double-click it to add a label.
+
+### Changed
+- **New default font:** The default theme now uses your system's interface font (for example Segoe UI on Windows or San Francisco on macOS). It used a Windows-only font before, so on Linux and macOS your maps showed the browser's default font, which was often a serif. Existing maps change to the new font unless you set a font on a topic.
+
+### Fixed
+- **No more Chinese text on relationship lines:** Selecting a relationship line without a label showed a Chinese placeholder word. It now says "Relationship", and an empty boundary label says "Boundary". Other leftover Chinese text in the app's mind-map component has been translated too.
+- **Attach a floating topic to the map:** Dragging a floating topic onto another topic now makes it a child of that topic, and dropping it beside a topic makes it a sibling. It gets a connecting line and the branch's normal styling. Before, it stayed detached.
+- **Math formulas stay in their topic:** In the desktop app on Linux and macOS, **Insert Math** drew the formula in the top-left corner of the map instead of inside the selected topic. The formula now appears in the topic with a space before it. Its source (such as "E = mc^2") shows in the inspector instead of garbled text.
+
 ## [0.5.2] - 2026-12-02
 
 ### Fixed

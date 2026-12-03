@@ -1356,7 +1356,7 @@ export const FormatInspector: React.FC<FormatInspectorProps> = ({
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Connect any two arbitrary topics across branches with a draggable bezier curve and text label.
+                  Connect any two topics across branches. Click a line to select it, then drag its round handles to reshape it around other topics; double-click it to add a label.
                 </p>
                 <button
                   onClick={() => engine?.addRelationship()}

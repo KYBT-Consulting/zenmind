@@ -45,6 +45,7 @@ export const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0 });
   const [cursorStyle, setCursorStyle] = useState<string>('default');
+  const [isRelationshipSelected, setIsRelationshipSelected] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -59,6 +60,7 @@ export const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
       onContextMenu,
       onNodeDateClick,
       onFirstRender,
+      onRelationshipSelectChange: setIsRelationshipSelected,
       onError: (err) => console.error('ZenMind Engine Error:', err),
     };
 
@@ -249,21 +251,31 @@ export const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onDoubleClick={handleDoubleClick}
-      onContextMenu={(e) => e.preventDefault()}
-      className="w-full h-full relative select-none overflow-hidden bg-slate-50 focus:outline-none"
-      tabIndex={0}
-      id="zenmind-canvas-container"
-      style={{
-        touchAction: 'none',
-        cursor: cursorStyle,
-      }}
-    />
+    <div className="relative w-full h-full">
+      <div
+        ref={containerRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onDoubleClick={handleDoubleClick}
+        onContextMenu={(e) => e.preventDefault()}
+        className="w-full h-full relative select-none overflow-hidden bg-slate-50 focus:outline-none"
+        tabIndex={0}
+        id="zenmind-canvas-container"
+        style={{
+          touchAction: 'none',
+          cursor: cursorStyle,
+        }}
+      />
+      {isRelationshipSelected && (
+        <div
+          role="status"
+          className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-slate-800/90 text-white text-xs shadow-lg whitespace-nowrap"
+        >
+          Drag the round handles to reshape this line · Double-click it to add a label · Delete removes it
+        </div>
+      )}
+    </div>
   );
 };
