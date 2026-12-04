@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { loadSettings } from '../../lib/settings';
 import {
   Download,
   X,
@@ -42,9 +43,16 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   onClose,
   onExported,
 }) => {
-  const [selectedFormat, setSelectedFormat] = useState<ExportFormatId>('png');
-  const [transparent, setTransparent] = useState(false);
+  const [selectedFormat, setSelectedFormat] = useState<ExportFormatId>(() => loadSettings().defaultExportFormat);
+  const [transparent, setTransparent] = useState(() => loadSettings().defaultExportTransparent);
   const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const current = loadSettings();
+    setSelectedFormat(current.defaultExportFormat);
+    setTransparent(current.defaultExportTransparent);
+  }, [isOpen]);
 
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
 

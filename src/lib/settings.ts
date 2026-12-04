@@ -27,6 +27,32 @@ export type AutoSnapshotIntervalMs = 15000 | 30000 | 60000 | 300000;
 export type MaxSnapshotsPerDoc = 10 | 20 | 50;
 export type AutoLockMinutes = 0 | 15 | 30 | 60;
 export type StartupViewPreference = WorkspaceViewMode | 'remember';
+export type MousewheelAction = 'move' | 'zoom';
+export type ZoomStep = 0.1 | 0.15 | 0.25;
+export type DefaultExportFormat = 'png' | 'svg' | 'pdf' | 'xmind' | 'zenmind' | 'md' | 'opml' | 'mm' | 'json';
+
+export const MOUSEWHEEL_ACTION_OPTIONS: { value: MousewheelAction; label: string }[] = [
+  { value: 'move', label: 'Pan canvas (Ctrl + wheel to zoom)' },
+  { value: 'zoom', label: 'Zoom in / out directly' },
+];
+
+export const ZOOM_STEP_OPTIONS: { value: ZoomStep; label: string }[] = [
+  { value: 0.1, label: 'Fine (10%)' },
+  { value: 0.15, label: 'Standard (15%)' },
+  { value: 0.25, label: 'Fast (25%)' },
+];
+
+export const DEFAULT_EXPORT_FORMAT_OPTIONS: { value: DefaultExportFormat; label: string }[] = [
+  { value: 'png', label: 'PNG Image (.png)' },
+  { value: 'svg', label: 'SVG Vector (.svg)' },
+  { value: 'pdf', label: 'PDF Document (.pdf)' },
+  { value: 'xmind', label: 'XMind Archive (.xmind)' },
+  { value: 'zenmind', label: 'ZenMind Native (.zenmind)' },
+  { value: 'md', label: 'Markdown Outline (.md)' },
+  { value: 'opml', label: 'OPML 2.0 (.opml)' },
+  { value: 'mm', label: 'FreeMind (.mm)' },
+  { value: 'json', label: 'JSON Tree (.json)' },
+];
 
 export const AUTO_LOCK_OPTIONS: { value: AutoLockMinutes; label: string }[] = [
   { value: 0, label: 'Never (until tab closes)' },
@@ -84,16 +110,22 @@ export interface AppSettings {
   showInspectorOnStart: boolean;
   showOutlineOnStart: boolean;
   showMiniMapOnStart: boolean;
+  mousewheelAction: MousewheelAction;
+  zoomStep: ZoomStep;
+  reverseScrollZoom: boolean;
 
   // Keyboard & Editing
   vimMode: boolean;
+  inlineMarkdownEnabled: boolean;
 
   // Security & Encryption
   encryptByDefault: boolean;
   autoLockMinutes: AutoLockMinutes;
   kdfStrength: KdfStrength;
 
-  // Updates (Desktop)
+  // Export & Updates
+  defaultExportFormat: DefaultExportFormat;
+  defaultExportTransparent: boolean;
   autoCheckUpdates: boolean;
 }
 
@@ -118,13 +150,19 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   showInspectorOnStart: true,
   showOutlineOnStart: false,
   showMiniMapOnStart: false,
+  mousewheelAction: 'move',
+  zoomStep: 0.15,
+  reverseScrollZoom: true,
 
   vimMode: false,
+  inlineMarkdownEnabled: true,
 
   encryptByDefault: false,
   autoLockMinutes: 0,
   kdfStrength: 'standard',
 
+  defaultExportFormat: 'png',
+  defaultExportTransparent: false,
   autoCheckUpdates: true,
 };
 
@@ -137,6 +175,9 @@ const VALID_SNAPSHOT_INTERVALS = new Set<number>(AUTO_SNAPSHOT_INTERVAL_OPTIONS.
 const VALID_MAX_SNAPSHOTS = new Set<number>(MAX_SNAPSHOTS_OPTIONS.map((o) => o.value));
 const VALID_AUTO_LOCK_MINUTES = new Set<number>(AUTO_LOCK_OPTIONS.map((o) => o.value));
 const VALID_KDF_STRENGTHS = new Set<string>(KDF_STRENGTH_OPTIONS.map((o) => o.value));
+const VALID_MOUSEWHEEL_ACTIONS = new Set<string>(MOUSEWHEEL_ACTION_OPTIONS.map((o) => o.value));
+const VALID_ZOOM_STEPS = new Set<number>(ZOOM_STEP_OPTIONS.map((o) => o.value));
+const VALID_EXPORT_FORMATS = new Set<string>(DEFAULT_EXPORT_FORMAT_OPTIONS.map((o) => o.value));
 
 type SettingsListener = (settings: AppSettings) => void;
 const listeners = new Set<SettingsListener>();
@@ -202,8 +243,21 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       typeof obj.showOutlineOnStart === 'boolean' ? obj.showOutlineOnStart : DEFAULT_APP_SETTINGS.showOutlineOnStart,
     showMiniMapOnStart:
       typeof obj.showMiniMapOnStart === 'boolean' ? obj.showMiniMapOnStart : DEFAULT_APP_SETTINGS.showMiniMapOnStart,
+    mousewheelAction:
+      typeof obj.mousewheelAction === 'string' && VALID_MOUSEWHEEL_ACTIONS.has(obj.mousewheelAction)
+        ? (obj.mousewheelAction as MousewheelAction)
+        : DEFAULT_APP_SETTINGS.mousewheelAction,
+    zoomStep: VALID_ZOOM_STEPS.has(Number(obj.zoomStep))
+      ? (Number(obj.zoomStep) as ZoomStep)
+      : DEFAULT_APP_SETTINGS.zoomStep,
+    reverseScrollZoom:
+      typeof obj.reverseScrollZoom === 'boolean' ? obj.reverseScrollZoom : DEFAULT_APP_SETTINGS.reverseScrollZoom,
 
     vimMode: typeof obj.vimMode === 'boolean' ? obj.vimMode : DEFAULT_APP_SETTINGS.vimMode,
+    inlineMarkdownEnabled:
+      typeof obj.inlineMarkdownEnabled === 'boolean'
+        ? obj.inlineMarkdownEnabled
+        : DEFAULT_APP_SETTINGS.inlineMarkdownEnabled,
     encryptByDefault:
       typeof obj.encryptByDefault === 'boolean' ? obj.encryptByDefault : DEFAULT_APP_SETTINGS.encryptByDefault,
     autoLockMinutes: VALID_AUTO_LOCK_MINUTES.has(Number(obj.autoLockMinutes))
@@ -213,6 +267,14 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       typeof obj.kdfStrength === 'string' && VALID_KDF_STRENGTHS.has(obj.kdfStrength)
         ? (obj.kdfStrength as KdfStrength)
         : DEFAULT_APP_SETTINGS.kdfStrength,
+    defaultExportFormat:
+      typeof obj.defaultExportFormat === 'string' && VALID_EXPORT_FORMATS.has(obj.defaultExportFormat)
+        ? (obj.defaultExportFormat as DefaultExportFormat)
+        : DEFAULT_APP_SETTINGS.defaultExportFormat,
+    defaultExportTransparent:
+      typeof obj.defaultExportTransparent === 'boolean'
+        ? obj.defaultExportTransparent
+        : DEFAULT_APP_SETTINGS.defaultExportTransparent,
     autoCheckUpdates:
       typeof obj.autoCheckUpdates === 'boolean' ? obj.autoCheckUpdates : DEFAULT_APP_SETTINGS.autoCheckUpdates,
   };
@@ -359,19 +421,77 @@ export function saveLastViewMode(viewMode: WorkspaceViewMode): void {
   }
 }
 
-export function estimateZenMindStorageBytes(): number {
-  if (typeof localStorage === 'undefined') return 0;
-  let total = 0;
+export interface StorageBreakdown {
+  totalBytes: number;
+  snapshotsBytes: number;
+  sessionBytes: number;
+  templatesBytes: number;
+  settingsAndOtherBytes: number;
+}
+
+export function getZenMindStorageBreakdown(): StorageBreakdown {
+  const breakdown: StorageBreakdown = {
+    totalBytes: 0,
+    snapshotsBytes: 0,
+    sessionBytes: 0,
+    templatesBytes: 0,
+    settingsAndOtherBytes: 0,
+  };
+  if (typeof localStorage === 'undefined') return breakdown;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith('zenmind_')) continue;
       const val = localStorage.getItem(key) ?? '';
-      // UTF-16 code units * 2 gives a reasonable byte estimate
-      total += (key.length + val.length) * 2;
+      const bytes = (key.length + val.length) * 2;
+      breakdown.totalBytes += bytes;
+      if (key === 'zenmind_snapshots_v1') breakdown.snapshotsBytes += bytes;
+      else if (key === 'zenmind_session_v1') breakdown.sessionBytes += bytes;
+      else if (key === 'zenmind_custom_templates_v1') breakdown.templatesBytes += bytes;
+      else breakdown.settingsAndOtherBytes += bytes;
     }
   } catch {
-    return 0;
+    return breakdown;
   }
-  return total;
+  return breakdown;
+}
+
+export function estimateZenMindStorageBytes(): number {
+  return getZenMindStorageBreakdown().totalBytes;
+}
+
+/** Serialize settings for JSON backup/transfer (never includes AI API keys or passphrases). */
+export function serializeSettingsExport(settings: AppSettings): string {
+  return JSON.stringify(
+    {
+      schema: 'zenmind-settings',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettings(settings),
+    },
+    null,
+    2
+  );
+}
+
+/** Parse and sanitize an exported settings JSON file (accepts wrapped or raw AppSettings object). */
+export function parseSettingsImport(raw: string): { success: true; settings: AppSettings } | { success: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { success: false, error: 'Settings file must contain a JSON object.' };
+    }
+    const candidate =
+      parsed.schema === 'zenmind-settings' && parsed.settings && typeof parsed.settings === 'object'
+        ? parsed.settings
+        : parsed;
+    const knownKeys = Object.keys(DEFAULT_APP_SETTINGS);
+    const hasRecognizedKey = knownKeys.some((k) => k in candidate);
+    if (!hasRecognizedKey) {
+      return { success: false, error: 'No recognized ZenMind settings were found in this file.' };
+    }
+    return { success: true, settings: sanitizeSettings(candidate) };
+  } catch {
+    return { success: false, error: 'Invalid JSON file.' };
+  }
 }

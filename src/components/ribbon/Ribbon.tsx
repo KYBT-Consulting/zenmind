@@ -288,7 +288,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   /** Quick-export buttons: report failures the same way the Export dialog does. */
   const runExport = async (format: 'png' | 'svg' | 'pdf' | 'md' | 'json') => {
     try {
-      const result = await engine?.export(format, docTitle || 'mind-map');
+      const transparent = format === 'png' || format === 'pdf' ? settings.defaultExportTransparent : false;
+      const result = await engine?.export(format, docTitle || 'mind-map', transparent);
       if (result?.filePath) onExported?.(result.filePath);
     } catch (err) {
       console.error('Export failed:', err);

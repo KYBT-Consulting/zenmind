@@ -917,6 +917,17 @@ export default function App() {
     Object.values(engines).forEach((eng) => eng.setTagVisibility(tagVisibility));
   }, [engines, tagVisibility]);
 
+  // Apply canvas scroll/zoom interaction preferences live to every open map
+  useEffect(() => {
+    Object.values(engines).forEach((eng) =>
+      eng.setCanvasInteraction({
+        mousewheelAction: settings.mousewheelAction,
+        zoomStep: settings.zoomStep,
+        reverseScrollZoom: settings.reverseScrollZoom,
+      })
+    );
+  }, [engines, settings.mousewheelAction, settings.zoomStep, settings.reverseScrollZoom]);
+
   const handleTagVisibilityChange = useCallback(
     (next: TagVisibility) => {
       patchSettings({ tagVisibility: next });

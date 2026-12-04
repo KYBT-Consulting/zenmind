@@ -3,12 +3,15 @@ import {
   buildBlankMapData,
   DEFAULT_APP_SETTINGS,
   estimateZenMindStorageBytes,
+  getZenMindStorageBreakdown,
   LAST_VIEW_STORAGE_KEY,
   loadInitialViewMode,
   loadSettings,
+  parseSettingsImport,
   resetSettings,
   saveLastViewMode,
   saveSettings,
+  serializeSettingsExport,
   SETTINGS_STORAGE_KEY,
   subscribeSettings,
   updateSettings,
@@ -86,6 +89,9 @@ describe('settings store', () => {
         maxSnapshotsPerDoc: 999,
         autoLockMinutes: 999,
         kdfStrength: 'quantum',
+        mousewheelAction: 'teleport',
+        zoomStep: 5,
+        defaultExportFormat: 'bmp',
       })
     );
     const loaded = loadSettings();
@@ -97,6 +103,9 @@ describe('settings store', () => {
     expect(loaded.maxSnapshotsPerDoc).toBe(DEFAULT_APP_SETTINGS.maxSnapshotsPerDoc);
     expect(loaded.autoLockMinutes).toBe(DEFAULT_APP_SETTINGS.autoLockMinutes);
     expect(loaded.kdfStrength).toBe(DEFAULT_APP_SETTINGS.kdfStrength);
+    expect(loaded.mousewheelAction).toBe(DEFAULT_APP_SETTINGS.mousewheelAction);
+    expect(loaded.zoomStep).toBe(DEFAULT_APP_SETTINGS.zoomStep);
+    expect(loaded.defaultExportFormat).toBe(DEFAULT_APP_SETTINGS.defaultExportFormat);
   });
 
   it('resets all settings back to defaults', () => {
@@ -138,9 +147,47 @@ describe('settings store', () => {
     expect(loadInitialViewMode({ ...DEFAULT_APP_SETTINGS, startupView: 'remember' })).toBe('mindmap');
   });
 
-  it('estimates ZenMind localStorage byte usage', () => {
+  it('estimates ZenMind localStorage byte usage and breakdown by category', () => {
     expect(estimateZenMindStorageBytes()).toBe(0);
     updateSettings({ autoSaveEnabled: true });
-    expect(estimateZenMindStorageBytes()).toBeGreaterThan(0);
+    localStorage.setItem('zenmind_snapshots_v1', JSON.stringify([{ id: '1' }]));
+    localStorage.setItem('zenmind_session_v1', JSON.stringify({ tabs: [] }));
+    localStorage.setItem('zenmind_custom_templates_v1', JSON.stringify([]));
+
+    const breakdown = getZenMindStorageBreakdown();
+    expect(breakdown.snapshotsBytes).toBeGreaterThan(0);
+    expect(breakdown.sessionBytes).toBeGreaterThan(0);
+    expect(breakdown.templatesBytes).toBeGreaterThan(0);
+    expect(breakdown.settingsAndOtherBytes).toBeGreaterThan(0);
+    expect(breakdown.totalBytes).toBe(
+      breakdown.snapshotsBytes +
+        breakdown.sessionBytes +
+        breakdown.templatesBytes +
+        breakdown.settingsAndOtherBytes
+    );
+  });
+
+  it('exports and imports settings JSON safely without leaking unrelated fields', () => {
+    const exported = serializeSettingsExport({
+      ...DEFAULT_APP_SETTINGS,
+      mousewheelAction: 'zoom',
+      zoomStep: 0.25,
+      inlineMarkdownEnabled: false,
+      defaultExportFormat: 'svg',
+      defaultExportTransparent: true,
+    });
+
+    const parsed = parseSettingsImport(exported);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.settings.mousewheelAction).toBe('zoom');
+      expect(parsed.settings.zoomStep).toBe(0.25);
+      expect(parsed.settings.inlineMarkdownEnabled).toBe(false);
+      expect(parsed.settings.defaultExportFormat).toBe('svg');
+      expect(parsed.settings.defaultExportTransparent).toBe(true);
+    }
+
+    expect(parseSettingsImport('not json').success).toBe(false);
+    expect(parseSettingsImport('{"unrelated": 123}').success).toBe(false);
   });
 });

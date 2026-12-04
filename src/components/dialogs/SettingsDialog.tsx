@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   X,
   Settings,
@@ -18,22 +18,33 @@ import {
   LockOpen,
   KeyRound,
   ShieldCheck,
+  Download,
+  Upload,
 } from 'lucide-react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
 import {
   AUTO_LOCK_OPTIONS,
   AUTO_SAVE_DELAY_OPTIONS,
   AUTO_SNAPSHOT_INTERVAL_OPTIONS,
-  estimateZenMindStorageBytes,
+  DEFAULT_EXPORT_FORMAT_OPTIONS,
+  getZenMindStorageBreakdown,
   KDF_STRENGTH_OPTIONS,
   MAX_SNAPSHOTS_OPTIONS,
+  MOUSEWHEEL_ACTION_OPTIONS,
+  parseSettingsImport,
   resetSettings,
+  saveSettings,
+  serializeSettingsExport,
+  ZOOM_STEP_OPTIONS,
   type AppSettings,
   type AutoLockMinutes,
   type AutoSaveDelayMs,
   type AutoSnapshotIntervalMs,
+  type DefaultExportFormat,
   type MaxSnapshotsPerDoc,
+  type MousewheelAction,
   type StartupViewPreference,
+  type ZoomStep,
 } from '../../lib/settings';
 import type { KdfStrength } from '../../lib/fileCrypto';
 import {
@@ -74,9 +85,9 @@ const SECTIONS: { id: SettingsSection; label: string; icon: React.ComponentType<
   { id: 'security', label: 'Security & Encryption', icon: Lock },
   { id: 'defaults', label: 'New Map Defaults', icon: SlidersHorizontal },
   { id: 'workspace', label: 'Workspace & Canvas', icon: Eye },
-  { id: 'keyboard', label: 'Keyboard', icon: Keyboard },
+  { id: 'keyboard', label: 'Keyboard & Editing', icon: Keyboard },
   { id: 'ai', label: 'AI Copilot', icon: Sparkles },
-  { id: 'data', label: 'Updates & Data', icon: Database },
+  { id: 'data', label: 'Export, Updates & Data', icon: Database },
 ];
 
 const STARTUP_VIEW_OPTIONS: { value: StartupViewPreference; label: string }[] = [
@@ -166,23 +177,33 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   onNotify,
 }) => {
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [section, setSection] = useState<SettingsSection>(initialSection);
-
-  React.useEffect(() => {
-    if (isOpen) setSection(initialSection);
-  }, [isOpen, initialSection]);
   const [storageVersion, setStorageVersion] = useState(0);
   const [updateStatus, setUpdateStatus] = useState<
     { kind: 'idle' } | { kind: 'checking' } | { kind: 'current' } | { kind: 'found'; version: string } | { kind: 'error'; message: string }
   >({ kind: 'idle' });
 
+  React.useEffect(() => {
+    if (isOpen) setSection(initialSection);
+  }, [isOpen, initialSection]);
+
   const isDesktop = DesktopFileService.isTauri();
 
   const storageStats = useMemo(() => {
     void storageVersion;
-    if (!isOpen) return { bytes: 0, snapshotCount: 0 };
+    if (!isOpen) {
+      return {
+        totalBytes: 0,
+        snapshotsBytes: 0,
+        sessionBytes: 0,
+        templatesBytes: 0,
+        settingsAndOtherBytes: 0,
+        snapshotCount: 0,
+      };
+    }
     return {
-      bytes: estimateZenMindStorageBytes(),
+      ...getZenMindStorageBreakdown(),
       snapshotCount: SnapshotService.getAllSnapshots().length,
     };
   }, [isOpen, storageVersion]);
@@ -190,6 +211,53 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   const aiConfig = useMemo(() => (isOpen ? AIService.getConfig() : null), [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleExportSettings = async () => {
+    try {
+      const content = serializeSettingsExport(settings);
+      const res = await DesktopFileService.saveExport(content, 'zenmind-settings', 'json');
+      if (res.success) {
+        onNotify?.(res.filePath ? `Exported settings to ${res.filePath}` : 'Exported zenmind-settings.json');
+      }
+    } catch (err: any) {
+      onNotify?.('Could not export settings: ' + (err?.message || String(err)));
+    }
+  };
+
+  const handleImportSettingsFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseSettingsImport(text);
+      if (!parsed.success) {
+        onNotify?.(`Could not import settings: ${parsed.error}`);
+        return;
+      }
+      saveSettings(parsed.settings);
+      setStorageVersion((v) => v + 1);
+      onNotify?.('Imported ZenMind settings successfully');
+    } catch (err: any) {
+      onNotify?.('Could not read settings file: ' + (err?.message || String(err)));
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleClearSessionCache = async () => {
+    if (storageStats.sessionBytes === 0) return;
+    const confirmed = await DesktopFileService.confirm(
+      'Clear the cached session recovery data? Open tabs right now will not be closed, and your saved files on disk will not be affected.'
+    );
+    if (!confirmed) return;
+    try {
+      localStorage.removeItem('zenmind_session_v1');
+    } catch {
+      // ignore storage errors
+    }
+    setStorageVersion((v) => v + 1);
+    onNotify?.('Cleared local session recovery cache');
+  };
 
   const handleCheckForUpdates = async () => {
     setUpdateStatus({ kind: 'checking' });
@@ -867,6 +935,71 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     />
                   </div>
                 </div>
+
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Canvas Navigation
+                  </h4>
+                  <div className="rounded-xl border border-slate-200 bg-white px-4">
+                    <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+                      <div>
+                        <label htmlFor="setting-mousewheel-action" className="text-xs font-semibold text-slate-800 block">
+                          Mouse wheel behavior
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Applies immediately to all open maps.
+                        </p>
+                      </div>
+                      <select
+                        id="setting-mousewheel-action"
+                        value={settings.mousewheelAction}
+                        onChange={(e) =>
+                          onUpdateSettings({ mousewheelAction: e.target.value as MousewheelAction })
+                        }
+                        className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {MOUSEWHEEL_ACTION_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+                      <div>
+                        <label htmlFor="setting-zoom-step" className="text-xs font-semibold text-slate-800 block">
+                          Zoom step sensitivity
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Amount to zoom per wheel notch or +/- click.
+                        </p>
+                      </div>
+                      <select
+                        id="setting-zoom-step"
+                        value={settings.zoomStep}
+                        onChange={(e) =>
+                          onUpdateSettings({ zoomStep: Number(e.target.value) as ZoomStep })
+                        }
+                        className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {ZOOM_STEP_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <ToggleRow
+                      id="setting-reverse-scroll-zoom"
+                      label="Scroll up to zoom in"
+                      description="Invert scroll-to-zoom direction when zooming with the mouse wheel or Ctrl+scroll."
+                      checked={settings.reverseScrollZoom}
+                      onChange={(reverseScrollZoom) => onUpdateSettings({ reverseScrollZoom })}
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -874,7 +1007,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
               <div className="space-y-4">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Keyboard Navigation
+                    Keyboard &amp; Text Editing
                   </h4>
                   <div className="rounded-xl border border-slate-200 bg-white px-4">
                     <ToggleRow
@@ -883,6 +1016,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                       description="Use h/j/k/l to navigate topics, o/O to insert child or sibling nodes, i/e to edit, x to delete, u to undo, and f to fit."
                       checked={settings.vimMode}
                       onChange={(vimMode) => onUpdateSettings({ vimMode })}
+                    />
+                    <ToggleRow
+                      id="setting-inline-markdown"
+                      label="Inline Markdown auto-formatting"
+                      description="Automatically convert **bold**, *italic*, ~~strike~~, and `code` syntax when you finish editing a topic."
+                      checked={settings.inlineMarkdownEnabled}
+                      onChange={(inlineMarkdownEnabled) => onUpdateSettings({ inlineMarkdownEnabled })}
                     />
                   </div>
                 </div>
@@ -973,6 +1113,46 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
             {section === 'data' && (
               <div className="space-y-4">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Export Defaults
+                  </h4>
+                  <div className="rounded-xl border border-slate-200 bg-white px-4">
+                    <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+                      <div>
+                        <label htmlFor="setting-export-format" className="text-xs font-semibold text-slate-800 block">
+                          Default export format
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Pre-selected format when opening the Export dialog.
+                        </p>
+                      </div>
+                      <select
+                        id="setting-export-format"
+                        value={settings.defaultExportFormat}
+                        onChange={(e) =>
+                          onUpdateSettings({ defaultExportFormat: e.target.value as DefaultExportFormat })
+                        }
+                        className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {DEFAULT_EXPORT_FORMAT_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <ToggleRow
+                      id="setting-export-transparent"
+                      label="Transparent background by default (PNG / PDF)"
+                      description="Use a transparent canvas background for PNG and PDF exports when supported."
+                      checked={settings.defaultExportTransparent}
+                      onChange={(defaultExportTransparent) => onUpdateSettings({ defaultExportTransparent })}
+                    />
+                  </div>
+                </div>
+
                 {UpdateService.isSupported() && (
                   <div>
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -1018,41 +1198,99 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Local Storage &amp; Snapshots
+                    Settings Backup
+                  </h4>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-[11px] text-slate-500 max-w-sm">
+                      Transfer your ZenMind preferences between machines. Exported JSON excludes AI API keys and
+                      passphrases.
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <input
+                        ref={importInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={handleImportSettingsFile}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleExportSettings}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer"
+                      >
+                        <Download size={12} />
+                        <span>Export JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => importInputRef.current?.click()}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer"
+                      >
+                        <Upload size={12} />
+                        <span>Import JSON</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Local Storage &amp; Cache
                   </h4>
                   <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          App Storage Used
-                        </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total</div>
                         <div className="text-sm font-mono font-bold text-slate-800 mt-0.5">
-                          {formatBytes(storageStats.bytes)}
+                          {formatBytes(storageStats.totalBytes)}
                         </div>
                       </div>
-                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Saved Snapshots
+                          Snapshots ({storageStats.snapshotCount})
                         </div>
                         <div className="text-sm font-mono font-bold text-slate-800 mt-0.5">
-                          {storageStats.snapshotCount}
+                          {formatBytes(storageStats.snapshotsBytes)}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Session</div>
+                        <div className="text-sm font-mono font-bold text-slate-800 mt-0.5">
+                          {formatBytes(storageStats.sessionBytes)}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Templates</div>
+                        <div className="text-sm font-mono font-bold text-slate-800 mt-0.5">
+                          {formatBytes(storageStats.templatesBytes)}
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-slate-500">
-                        Remove cached version history snapshots from local storage. Files on disk are untouched.
+                        Clear cached data from local storage. Your saved mind map files on disk are never modified.
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleClearSnapshots}
-                        disabled={storageStats.snapshotCount === 0}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Trash2 size={12} />
-                        <span>Clear Snapshots</span>
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleClearSessionCache}
+                          disabled={storageStats.sessionBytes === 0}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-amber-300 hover:text-amber-700 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 size={12} />
+                          <span>Clear Session</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearSnapshots}
+                          disabled={storageStats.snapshotCount === 0}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 size={12} />
+                          <span>Clear Snapshots</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
