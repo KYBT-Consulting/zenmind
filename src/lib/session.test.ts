@@ -43,6 +43,20 @@ describe('toPersistedTab (what is written on exit)', () => {
   it('forgets a clean map that has no file', () => {
     expect(toPersistedTab(tab({ filePath: undefined }), () => MAP)).toBeNull();
   });
+
+  it('never caches decrypted plaintext content for encrypted tabs even when dirty', () => {
+    const getData = vi.fn(() => MAP);
+    expect(toPersistedTab(tab({ dirty: true, encrypted: true }), getData)).toEqual({
+      title: 'Plan',
+      savedTitle: 'Plan',
+      filePath: '/home/me/plan.zenmind',
+    });
+    expect(getData).not.toHaveBeenCalled();
+
+    // Unsaved encrypted tab with no file path is dropped rather than leaking plaintext
+    expect(toPersistedTab(tab({ filePath: undefined, dirty: true, encrypted: true }), getData)).toBeNull();
+    expect(getData).not.toHaveBeenCalled();
+  });
 });
 
 describe('planRestore (what happens on launch)', () => {

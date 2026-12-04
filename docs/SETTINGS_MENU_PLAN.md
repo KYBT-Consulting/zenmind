@@ -95,9 +95,9 @@ This document outlines the design and phased rollout for a centralized **Setting
 Aligned with [`docs/POST_QUANTUM_CRYPTO_REVIEW.md`](POST_QUANTUM_CRYPTO_REVIEW.md) (Section 3, trigger #3):
 
 ### Cryptographic Primitives
-- **Cipher:** **AES-256-GCM** (authenticated encryption via standard Web Crypto API `crypto.subtle` — works identically in Web and Tauri desktop with zero native crypto dependencies, and provides a 128-bit post-quantum security margin under Grover's algorithm).
-- **Key derivation (KDF):** **Argon2id** (recommended; e.g., via `@noble/hashes` or a Rust Tauri command / WASM build, defaulting to ~64 MiB memory, `t=3`, `p=1`). Storing the KDF name and parameters in the file header allows tuning parameters or migrating cleanly in the future without breaking old files.
-- **Nonce / Salt hygiene:** Generate a fresh cryptographically random **128-bit salt** and **96-bit IV** via `crypto.getRandomValues` on **every save**. Never reuse an IV across auto-saves.
+- **Cipher:** **AES-256-GCM** (authenticated encryption via standard Web Crypto API `crypto.subtle` — works identically in Web and Tauri desktop with zero external crypto dependencies, and provides a 128-bit post-quantum security margin under Grover's algorithm).
+- **Key derivation (KDF):** **PBKDF2-HMAC-SHA-512** via standard Web Crypto API (`600,000` iterations for Standard, `1,200,000` iterations for High; OWASP recommends 210,000+ for PBKDF2-SHA-512), with bounded iteration validation (`100,000`–`5,000,000`) on decrypt. Storing the KDF name, hash, salt, and iteration count in the file header allows tuning parameters or migrating cleanly in the future without breaking old files.
+- **Nonce / Salt hygiene:** Generate a fresh cryptographically random **128-bit salt** on key derivation and a fresh **96-bit IV** via `crypto.getRandomValues` on **every save**. Never reuse an IV across auto-saves.
 - **Header authentication (AAD):** Pass the canonical header metadata (`version`, `kdf`, `cipher`) as AES-GCM Additional Authenticated Data (AAD) so tampering with KDF parameters or cipher metadata fails decryption.
 
 ### `.zenmind` Encrypted File Format
@@ -108,11 +108,10 @@ Keep the `.zenmind` file extension as valid JSON with an explicit envelope so Ze
   "version": "1.0.0",
   "encrypted": true,
   "kdf": {
-    "name": "argon2id",
+    "name": "PBKDF2",
+    "hash": "SHA-512",
     "salt": "<base64-16-bytes>",
-    "m": 65536,
-    "t": 3,
-    "p": 1
+    "iterations": 600000
   },
   "cipher": {
     "name": "AES-256-GCM",
@@ -168,7 +167,7 @@ When decrypted, `ciphertext` yields the exact standard `.zenmind` JSON payload (
   - New-map defaults (layout, theme, branch style)
   - Unifying existing toggles (Vim, Updates, Tag visibility, Ribbon collapsed, AI config link)
 - **Phase 2 — Password-Protected File Encryption:**
-  - `src/lib/fileCrypto.ts` (AES-256-GCM + Argon2id envelope)
+  - `src/lib/fileCrypto.ts` (WebCrypto AES-256-GCM + PBKDF2-SHA-512 envelope)
   - `PasswordDialog.tsx` (unlock, encrypt, change/remove password)
   - Security & Encryption section in `SettingsDialog.tsx` (default encryption, auto-lock timeout, KDF strength)
   - Plaintext-leak guards for `zenmind_session_v1` and `zenmind_snapshots_v1`, plus auto-save integration with in-memory `CryptoKey`

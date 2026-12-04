@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   Loader2,
   SlidersHorizontal,
+  Lock,
 } from 'lucide-react';
 import { APP_VERSION } from '../dialogs/AboutDialog';
 import { MindMapEngine } from '../../engine/MindMapEngine';
@@ -37,6 +38,9 @@ interface StatusBarProps {
   onOpenAIDialog: () => void;
   vimMode?: boolean;
   autoSaveStatus?: AutoSaveStatus;
+  isEncrypted?: boolean;
+  isLocked?: boolean;
+  onOpenEncryption?: () => void;
   onOpenSettings?: () => void;
   onOpenShortcuts?: () => void;
   onOpenAbout?: () => void;
@@ -54,6 +58,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   onOpenAIDialog,
   vimMode = false,
   autoSaveStatus = 'off',
+  isEncrypted = false,
+  isLocked = false,
+  onOpenEncryption,
   onOpenSettings,
   onOpenShortcuts,
   onOpenAbout,
@@ -86,6 +93,29 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           <Sparkles size={11} />
           <span>AI Assisted</span>
         </button>
+
+        {isEncrypted && (
+          <>
+            <span className="h-3 w-px bg-slate-200" />
+            <button
+              onClick={onOpenEncryption}
+              title={
+                isLocked
+                  ? 'Encrypted and locked — click to unlock'
+                  : 'Password-protected (AES-256-GCM) — click to manage encryption'
+              }
+              className={cn(
+                'flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer',
+                isLocked
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+              )}
+            >
+              <Lock size={10} />
+              <span>{isLocked ? 'Locked' : 'Encrypted'}</span>
+            </button>
+          </>
+        )}
 
         {autoSaveStatus !== 'off' && (
           <>

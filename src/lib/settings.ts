@@ -12,6 +12,7 @@ import {
   saveTagVisibility,
   type TagVisibility,
 } from './tagVisibility';
+import type { KdfStrength } from './fileCrypto';
 
 export const SETTINGS_STORAGE_KEY = 'zenmind_settings_v1';
 export const LAST_VIEW_STORAGE_KEY = 'zenmind_last_view_v1';
@@ -24,7 +25,20 @@ const LEGACY_RIBBON_COLLAPSED_KEY = 'zenmind_ribbon_collapsed';
 export type AutoSaveDelayMs = 2000 | 5000 | 15000 | 30000;
 export type AutoSnapshotIntervalMs = 15000 | 30000 | 60000 | 300000;
 export type MaxSnapshotsPerDoc = 10 | 20 | 50;
+export type AutoLockMinutes = 0 | 15 | 30 | 60;
 export type StartupViewPreference = WorkspaceViewMode | 'remember';
+
+export const AUTO_LOCK_OPTIONS: { value: AutoLockMinutes; label: string }[] = [
+  { value: 0, label: 'Never (until tab closes)' },
+  { value: 15, label: 'After 15 minutes' },
+  { value: 30, label: 'After 30 minutes' },
+  { value: 60, label: 'After 60 minutes' },
+];
+
+export const KDF_STRENGTH_OPTIONS: { value: KdfStrength; label: string }[] = [
+  { value: 'standard', label: 'Standard (600,000 PBKDF2-SHA-512)' },
+  { value: 'high', label: 'High (1,200,000 PBKDF2-SHA-512)' },
+];
 
 export const AUTO_SAVE_DELAY_OPTIONS: { value: AutoSaveDelayMs; label: string }[] = [
   { value: 2000, label: '2 seconds' },
@@ -74,6 +88,11 @@ export interface AppSettings {
   // Keyboard & Editing
   vimMode: boolean;
 
+  // Security & Encryption
+  encryptByDefault: boolean;
+  autoLockMinutes: AutoLockMinutes;
+  kdfStrength: KdfStrength;
+
   // Updates (Desktop)
   autoCheckUpdates: boolean;
 }
@@ -102,6 +121,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 
   vimMode: false,
 
+  encryptByDefault: false,
+  autoLockMinutes: 0,
+  kdfStrength: 'standard',
+
   autoCheckUpdates: true,
 };
 
@@ -112,6 +135,8 @@ const VALID_VIEWS = new Set<string>(['mindmap', 'kanban', 'matrix', 'planner', '
 const VALID_AUTOSAVE_DELAYS = new Set<number>(AUTO_SAVE_DELAY_OPTIONS.map((o) => o.value));
 const VALID_SNAPSHOT_INTERVALS = new Set<number>(AUTO_SNAPSHOT_INTERVAL_OPTIONS.map((o) => o.value));
 const VALID_MAX_SNAPSHOTS = new Set<number>(MAX_SNAPSHOTS_OPTIONS.map((o) => o.value));
+const VALID_AUTO_LOCK_MINUTES = new Set<number>(AUTO_LOCK_OPTIONS.map((o) => o.value));
+const VALID_KDF_STRENGTHS = new Set<string>(KDF_STRENGTH_OPTIONS.map((o) => o.value));
 
 type SettingsListener = (settings: AppSettings) => void;
 const listeners = new Set<SettingsListener>();
@@ -179,6 +204,15 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       typeof obj.showMiniMapOnStart === 'boolean' ? obj.showMiniMapOnStart : DEFAULT_APP_SETTINGS.showMiniMapOnStart,
 
     vimMode: typeof obj.vimMode === 'boolean' ? obj.vimMode : DEFAULT_APP_SETTINGS.vimMode,
+    encryptByDefault:
+      typeof obj.encryptByDefault === 'boolean' ? obj.encryptByDefault : DEFAULT_APP_SETTINGS.encryptByDefault,
+    autoLockMinutes: VALID_AUTO_LOCK_MINUTES.has(Number(obj.autoLockMinutes))
+      ? (Number(obj.autoLockMinutes) as AutoLockMinutes)
+      : DEFAULT_APP_SETTINGS.autoLockMinutes,
+    kdfStrength:
+      typeof obj.kdfStrength === 'string' && VALID_KDF_STRENGTHS.has(obj.kdfStrength)
+        ? (obj.kdfStrength as KdfStrength)
+        : DEFAULT_APP_SETTINGS.kdfStrength,
     autoCheckUpdates:
       typeof obj.autoCheckUpdates === 'boolean' ? obj.autoCheckUpdates : DEFAULT_APP_SETTINGS.autoCheckUpdates,
   };

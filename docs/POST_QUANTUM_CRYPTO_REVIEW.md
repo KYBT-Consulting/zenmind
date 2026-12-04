@@ -2,16 +2,17 @@
 
 Reviewed 2026-12-04 (`main` at `85add24`, v0.6.0). Scope: `src/` (including vendored `src/vendor/simple-mind-map`), `src-tauri/` (`Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, Rust sources), `.github/workflows/`, `nginx.conf`, and `Dockerfile`.
 
-**Verdict: No application-level encryption exists in ZenMind, so no code changes are required today.** The only cryptographic primitives present in the build are transport TLS (managed by the browser/OS WebView or `rustls`) and upstream Tauri update signatures (`minisign` / Ed25519).
+**Verdict: No post-quantum migration is required today.** Optional password-protected `.zenmind` file encryption uses WebCrypto **AES-256-GCM** (which already provides a 128-bit post-quantum security margin under Grover's algorithm) with **PBKDF2-SHA-512**. All other cryptographic primitives in the build are transport TLS (managed by the browser/OS WebView or `rustls`) and upstream Tauri update signatures (`minisign` / Ed25519).
 
 ## Summary
 
 | Area | Location | Current Cryptography | Quantum Exposure | Action Needed |
 |---|---|---|---|---|
+| Password-protected `.zenmind` files (optional) | `src/lib/fileCrypto.ts`, `src/services/desktopFileService.ts` | WebCrypto AES-256-GCM + PBKDF2-HMAC-SHA-512 (600k / 1.2M iterations), AAD header binding, fresh 96-bit IV per save | Quantum-resistant symmetric cipher (128-bit post-quantum margin under Grover's algorithm) | None — already meets PQC symmetric guidance |
 | Desktop updater signatures | `src-tauri/tauri.conf.json`, `src-tauri/Cargo.lock` (`minisign-verify` 0.3.0) | Ed25519 (minisign) | Shor's algorithm (forgery only once a CRQC exists; not HNDL) | None today — track upstream Tauri PQC/hybrid signing |
 | Desktop updater TLS | `src-tauri/Cargo.toml` (`tauri-plugin-updater` `rustls-tls`), `Cargo.lock` (`rustls` 0.23.46 + `ring` 0.17.14) | Classical TLS key exchange (X25519 / ECDHE) | Classical KEX only (`ring` lacks `X25519MLKEM768`) | None required — updater fetches public GitHub Releases only |
 | AI provider HTTPS calls | `src/services/aiService.ts` | Browser / OS WebView TLS | HNDL applies to prompts and API keys in transit | None in app code — relies on browser / OS WebView TLS stack |
-| Local files & browser storage | `src/services/desktopFileService.ts`, `src/services/aiService.ts`, `src/services/snapshotService.ts` | None (plaintext) | N/A | N/A for PQC (see note on API key storage below) |
+| Unencrypted files & browser storage | `src/services/desktopFileService.ts`, `src/services/aiService.ts`, `src/services/snapshotService.ts` | None (plaintext; encrypted tabs are excluded from `localStorage` cache & snapshots) | N/A | N/A for PQC (see note on API key storage below) |
 | Change / dirty detection | `src/lib/fingerprint.ts`, `src/lib/contentSignature.ts` | Non-cryptographic (`cyrb53`, `JSON.stringify`) | N/A | None |
 | Peer-to-peer collaboration | `package.json` (`y-webrtc`, `yjs`), `src/vendor/simple-mind-map/src/plugins/Cooperate.js` | Unused / not registered | N/A while unused | Re-review if collaboration is ever enabled |
 | Web container | `nginx.conf`, `Dockerfile` | Plain HTTP (port 80) | N/A (delegated to reverse proxy / host) | Configure PQC TLS at the terminating proxy if self-hosting |
@@ -19,6 +20,12 @@ Reviewed 2026-12-04 (`main` at `85add24`, v0.6.0). Scope: `src/` (including vend
 ---
 
 ## 1. Active Cryptography in the Build
+
+### Password-protected `.zenmind` file encryption (WebCrypto AES-256-GCM + PBKDF2-SHA-512)
+
+- **Where:** `src/lib/fileCrypto.ts`, `src/services/desktopFileService.ts`, `src/services/mindMapFormatService.ts`, `src/components/dialogs/PasswordDialog.tsx`, and `src/App.tsx`.
+- **What it does:** Optionally encrypts `.zenmind` files with a user passphrase using native Web Crypto API (`crypto.subtle`): AES-256-GCM with a fresh random 96-bit IV on every save/auto-save, PBKDF2-HMAC-SHA-512 (`600,000` or `1,200,000` iterations) with a 128-bit random salt, canonical header AAD binding, and a non-extractable in-memory `CryptoKey` per unlocked tab. Decrypted contents of encrypted tabs are never cached in plaintext `localStorage` (`zenmind_session_v1` or `zenmind_snapshots_v1`).
+- **Post-quantum assessment:** Symmetric AES-256-GCM and SHA-512 are quantum-resistant (Grover's algorithm reduces effective symmetric strength at most quadratically, leaving a 128-bit post-quantum security margin). No migration needed.
 
 ### Desktop self-updater signatures (`minisign` / Ed25519)
 
@@ -45,7 +52,7 @@ Reviewed 2026-12-04 (`main` at `85add24`, v0.6.0). Scope: `src/` (including vend
 
 ## 2. Non-Issues and Unreachable Code
 
-- **No encryption at rest:** Mind map files (`.zenmind`, `.json`, `.md`, `.opml`, `.mm`, `.xmind`), snapshots, templates, and AI configuration are stored unencrypted on disk or in `localStorage`. *(Unrelated to PQC: AI API keys in `src/services/aiService.ts` are persisted in plaintext `localStorage`. Moving them to an OS keychain plugin on desktop is a separate general hardening option if desired.)*
+- **Default unencrypted storage:** Unless a map is explicitly encrypted, mind map files (`.zenmind`, `.json`, `.md`, `.opml`, `.mm`, `.xmind`), snapshots, templates, and AI configuration are stored unencrypted on disk or in `localStorage`. *(Unrelated to PQC: AI API keys in `src/services/aiService.ts` are persisted in plaintext `localStorage`. Moving them to an OS keychain plugin on desktop is a separate general hardening option if desired.)*
 - **Non-cryptographic hashes/signatures:** `src/lib/fingerprint.ts` (`cyrb53`, 53-bit non-cryptographic hash) and `src/lib/contentSignature.ts` (`JSON.stringify` normalizer) are used solely for local dirty/external-edit detection and carry no security requirements.
 - **Unused WebRTC collaboration plugin:** `package.json` includes `y-webrtc` and `yjs`, and vendored `src/vendor/simple-mind-map/src/plugins/Cooperate.js` imports `WebrtcProvider`, but `src/vendor/simple-mind-map/full.js` never imports or registers `Cooperate`. No WebRTC or `y-webrtc` encryption code runs in the app. If real-time collaboration is enabled in the future, review WebRTC DTLS key exchange and `y-webrtc`'s optional room-password encryption (PBKDF2 + AES-GCM).
 - **Static web container (`nginx.conf`):** Serves plain HTTP on port 80 with no TLS configuration. TLS termination (and any hybrid PQC key-exchange support such as `X25519MLKEM768`) is the responsibility of the upstream host or reverse proxy (e.g., GitHub Pages, Cloudflare, or a self-hosted proxy).
@@ -56,4 +63,4 @@ Reviewed 2026-12-04 (`main` at `85add24`, v0.6.0). Scope: `src/` (including vend
 
 1. **Tauri updater adds PQC/hybrid signing** — rotate the updater key pair and update `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` and the CI signing secret.
 2. **Real-time collaboration (`Cooperate` / `y-webrtc`) or cloud sync is enabled** — review peer-to-peer / sync encryption, key derivation, and key exchange.
-3. **Encrypted mind map files or password-protected exports (e.g., encrypted PDF/ZIP/custom format) are added** — use AES-256-GCM (quantum-resistant symmetric encryption with 128-bit post-quantum security margin under Grover's algorithm) and Argon2id for password-based key derivation.
+3. **Other encrypted export formats (e.g., encrypted PDF/ZIP) are added** — follow the same AES-256-GCM / strong KDF baseline established in `src/lib/fileCrypto.ts`.

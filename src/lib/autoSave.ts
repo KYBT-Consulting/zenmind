@@ -10,6 +10,7 @@ export interface AutoSaveTabLike {
   filePath?: string;
   dirty: boolean;
   loading?: boolean;
+  locked?: boolean;
   diskFingerprint?: string;
 }
 
@@ -19,7 +20,7 @@ export interface AutoSaveTabLike {
  * silently overwritten or forced into a Save As dialog.
  */
 export function canAutoSaveTab(tab: AutoSaveTabLike | undefined | null): boolean {
-  if (!tab || tab.loading) return false;
+  if (!tab || tab.loading || tab.locked) return false;
   if (!tab.filePath || !isZenMindPath(tab.filePath)) return false;
   return tab.dirty || tab.title !== tab.savedTitle;
 }

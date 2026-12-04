@@ -3,6 +3,7 @@ import { readFile, readTextFile, rename, writeFile, writeTextFile } from '@tauri
 import { exportContentToBytes, exportFileType, toSafeFilename } from '../lib/exportFile';
 import { fileFingerprint } from '../lib/fingerprint';
 import { extensionOf, isZenMindPath, siblingPath } from '../lib/filePaths';
+import { encryptWithSession, type TabEncryptionSession } from '../lib/fileCrypto';
 
 export interface FileSaveResult {
   success: boolean;
@@ -78,9 +79,9 @@ export class DesktopFileService {
     data: any,
     suggestedName: string = 'Untitled',
     existingFilePath?: string,
-    options: { saveAs?: boolean } = {}
+    options: { saveAs?: boolean; encryptionSession?: TabEncryptionSession } = {}
   ): Promise<FileSaveResult> {
-    const payload = JSON.stringify(
+    const plaintextPayload = JSON.stringify(
       {
         version: '1.0.0',
         title: suggestedName,
@@ -90,6 +91,9 @@ export class DesktopFileService {
       null,
       2
     );
+    const payload = options.encryptionSession
+      ? JSON.stringify(await encryptWithSession(plaintextPayload, options.encryptionSession), null, 2)
+      : plaintextPayload;
 
     if (this.isTauri()) {
       try {

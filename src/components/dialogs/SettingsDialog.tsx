@@ -14,20 +14,28 @@ import {
   ExternalLink,
   Check,
   ShieldAlert,
+  Lock,
+  LockOpen,
+  KeyRound,
+  ShieldCheck,
 } from 'lucide-react';
 import { useDialogA11y } from '../../lib/useDialogA11y';
 import {
+  AUTO_LOCK_OPTIONS,
   AUTO_SAVE_DELAY_OPTIONS,
   AUTO_SNAPSHOT_INTERVAL_OPTIONS,
   estimateZenMindStorageBytes,
+  KDF_STRENGTH_OPTIONS,
   MAX_SNAPSHOTS_OPTIONS,
   resetSettings,
   type AppSettings,
+  type AutoLockMinutes,
   type AutoSaveDelayMs,
   type AutoSnapshotIntervalMs,
   type MaxSnapshotsPerDoc,
   type StartupViewPreference,
 } from '../../lib/settings';
+import type { KdfStrength } from '../../lib/fileCrypto';
 import {
   BranchLineStyle,
   LAYOUT_OPTIONS,
@@ -42,20 +50,28 @@ import { UPDATE_FOUND_EVENT } from '../floating/UpdateBanner';
 import { APP_VERSION } from './AboutDialog';
 import { cn } from '../../lib/utils';
 
-type SettingsSection = 'saving' | 'defaults' | 'workspace' | 'keyboard' | 'ai' | 'data';
+export type SettingsSection = 'saving' | 'security' | 'defaults' | 'workspace' | 'keyboard' | 'ai' | 'data';
 
 interface SettingsDialogProps {
   isOpen: boolean;
+  initialSection?: SettingsSection;
   settings: AppSettings;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onOpenShortcuts: () => void;
   onOpenAIDialog: () => void;
+  activeTabEncrypted?: boolean;
+  activeTabLocked?: boolean;
+  onEncryptActiveTab?: () => void;
+  onChangePasswordActiveTab?: () => void;
+  onRemovePasswordActiveTab?: () => void;
+  onLockActiveTab?: () => void;
   onClose: () => void;
   onNotify?: (message: string) => void;
 }
 
 const SECTIONS: { id: SettingsSection; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
   { id: 'saving', label: 'Saving & Backup', icon: Save },
+  { id: 'security', label: 'Security & Encryption', icon: Lock },
   { id: 'defaults', label: 'New Map Defaults', icon: SlidersHorizontal },
   { id: 'workspace', label: 'Workspace & Canvas', icon: Eye },
   { id: 'keyboard', label: 'Keyboard', icon: Keyboard },
@@ -135,15 +151,26 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   isOpen,
+  initialSection = 'saving',
   settings,
   onUpdateSettings,
   onOpenShortcuts,
   onOpenAIDialog,
+  activeTabEncrypted = false,
+  activeTabLocked = false,
+  onEncryptActiveTab,
+  onChangePasswordActiveTab,
+  onRemovePasswordActiveTab,
+  onLockActiveTab,
   onClose,
   onNotify,
 }) => {
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
-  const [section, setSection] = useState<SettingsSection>('saving');
+  const [section, setSection] = useState<SettingsSection>(initialSection);
+
+  React.useEffect(() => {
+    if (isOpen) setSection(initialSection);
+  }, [isOpen, initialSection]);
   const [storageVersion, setStorageVersion] = useState(0);
   const [updateStatus, setUpdateStatus] = useState<
     { kind: 'idle' } | { kind: 'checking' } | { kind: 'current' } | { kind: 'found'; version: string } | { kind: 'error'; message: string }
@@ -430,6 +457,183 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                         ))}
                       </select>
                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {section === 'security' && (
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Current Mind Map
+                  </h4>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <div
+                          className={cn(
+                            'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
+                            activeTabEncrypted
+                              ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-500 border border-slate-200'
+                          )}
+                        >
+                          {activeTabEncrypted ? <Lock size={15} /> : <LockOpen size={15} />}
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-slate-800">
+                            {activeTabEncrypted
+                              ? activeTabLocked
+                                ? 'Encrypted & Locked'
+                                : 'Password-Protected (.zenmind)'
+                              : 'Not Encrypted'}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                            {activeTabEncrypted
+                              ? 'Saves and auto-saves for this tab are encrypted with AES-256-GCM using a fresh IV on every write.'
+                              : 'Add a passphrase to encrypt this mind map whenever it is saved as a .zenmind file.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                      {!activeTabEncrypted ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onEncryptActiveTab?.();
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+                        >
+                          <Lock size={12} />
+                          <span>Encrypt This Map…</span>
+                        </button>
+                      ) : (
+                        <>
+                          {!activeTabLocked && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onChangePasswordActiveTab?.();
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer"
+                              >
+                                <KeyRound size={12} />
+                                <span>Change Password…</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onLockActiveTab?.();
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-amber-300 hover:text-amber-700 transition-colors cursor-pointer"
+                              >
+                                <Lock size={12} />
+                                <span>Lock Tab Now</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onRemovePasswordActiveTab?.();
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              >
+                                <LockOpen size={12} />
+                                <span>Remove Encryption…</span>
+                              </button>
+                            </>
+                          )}
+                          {activeTabLocked && (
+                            <span className="text-[11px] text-slate-500">
+                              Unlock this tab on the canvas to change or remove its password.
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    Encryption Preferences
+                  </h4>
+                  <div className="rounded-xl border border-slate-200 bg-white px-4">
+                    <ToggleRow
+                      id="setting-encrypt-default"
+                      label="Encrypt new maps by default"
+                      description="Prompt for a passphrase when saving an unencrypted map as .zenmind so new files are protected automatically."
+                      checked={settings.encryptByDefault}
+                      onChange={(encryptByDefault) => onUpdateSettings({ encryptByDefault })}
+                    />
+
+                    <div className="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+                      <div>
+                        <label htmlFor="setting-autolock" className="text-xs font-semibold text-slate-800 block">
+                          Auto-lock encrypted tabs
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Clear the in-memory decryption key after inactivity and require passphrase re-entry.
+                        </p>
+                      </div>
+                      <select
+                        id="setting-autolock"
+                        value={settings.autoLockMinutes}
+                        onChange={(e) =>
+                          onUpdateSettings({ autoLockMinutes: Number(e.target.value) as AutoLockMinutes })
+                        }
+                        className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {AUTO_LOCK_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 py-3">
+                      <div>
+                        <label htmlFor="setting-kdf-strength" className="text-xs font-semibold text-slate-800 block">
+                          Key derivation strength
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Applied when creating or changing a map&apos;s password. Higher iterations slow offline guessing.
+                        </p>
+                      </div>
+                      <select
+                        id="setting-kdf-strength"
+                        value={settings.kdfStrength}
+                        onChange={(e) => onUpdateSettings({ kdfStrength: e.target.value as KdfStrength })}
+                        className="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {KDF_STRENGTH_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-[11px] text-emerald-900 flex items-start gap-2.5">
+                  <ShieldCheck size={15} className="text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 leading-relaxed">
+                    <div className="font-semibold">Zero-plaintext local storage &amp; post-quantum symmetric cipher</div>
+                    <p className="text-emerald-800/90">
+                      Encrypted files use native WebCrypto <strong>AES-256-GCM</strong> (128-bit post-quantum security
+                      margin) with <strong>PBKDF2-SHA-512</strong>, authenticated header metadata (AAD), and a fresh
+                      96-bit IV on every save. Decrypted contents of encrypted tabs are never written in plaintext to
+                      browser session recovery or version snapshots.
+                    </p>
                   </div>
                 </div>
               </div>

@@ -67,6 +67,18 @@ describe('autoSave helpers', () => {
         loading: true,
       })
     ).toBe(false);
+
+    // Locked encrypted tab
+    expect(
+      canAutoSaveTab({
+        id: 't1',
+        title: 'Secret',
+        savedTitle: 'Secret',
+        filePath: '/docs/secret.zenmind',
+        dirty: true,
+        locked: true,
+      })
+    ).toBe(false);
   });
 
   it('detects unchanged, conflicting, and missing files before auto-save', async () => {

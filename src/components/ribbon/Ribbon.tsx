@@ -52,6 +52,7 @@ import {
   ChevronUp,
   Pin,
   Settings,
+  Lock,
 } from 'lucide-react';
 import { APP_VERSION } from '../dialogs/AboutDialog';
 import { PlannerCounts, ViewSwitcher } from './ViewSwitcher';
@@ -112,6 +113,8 @@ interface RibbonProps {
   onOpenHistory?: () => void;
   onOpenShortcuts?: () => void;
   onOpenSettings?: () => void;
+  onOpenEncryption?: () => void;
+  isEncrypted?: boolean;
   onOpenAbout?: () => void;
   viewMode?: WorkspaceViewMode;
   onViewModeChange?: (mode: WorkspaceViewMode) => void;
@@ -168,6 +171,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenHistory,
   onOpenShortcuts,
   onOpenSettings,
+  onOpenEncryption,
+  isEncrypted = false,
   onOpenAbout,
   viewMode = 'mindmap',
   onViewModeChange,
@@ -567,6 +572,16 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   onClick: onRenameFile,
                   disabled: !canRenameFile,
                   title: canRenameFile ? 'Rename or move the file on disk' : 'Save the map to a file first',
+                },
+                {
+                  label: isEncrypted ? 'Encrypted' : 'Encrypt',
+                  hint: '',
+                  icon: Lock,
+                  color: isEncrypted ? 'text-emerald-600' : 'text-slate-600',
+                  onClick: onOpenEncryption,
+                  title: isEncrypted
+                    ? 'Manage password protection for this map'
+                    : 'Encrypt this map with a password',
                 },
               ],
               [

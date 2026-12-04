@@ -22,7 +22,8 @@ import { HyperlinkDialog } from './components/dialogs/HyperlinkDialog';
 import { TemplateGalleryDialog } from './components/dialogs/TemplateGalleryDialog';
 import { HistorySnapshotsDialog } from './components/dialogs/HistorySnapshotsDialog';
 import { ShortcutsDialog } from './components/dialogs/ShortcutsDialog';
-import { SettingsDialog } from './components/dialogs/SettingsDialog';
+import { SettingsDialog, type SettingsSection } from './components/dialogs/SettingsDialog';
+import { PasswordDialog, type PasswordDialogMode } from './components/dialogs/PasswordDialog';
 import { AboutDialog } from './components/dialogs/AboutDialog';
 import { SearchBar } from './components/search/SearchBar';
 import { DesktopFileService } from './services/desktopFileService';
@@ -43,10 +44,18 @@ import {
   type AppSettings,
 } from './lib/settings';
 import { canAutoSaveTab, verifySafeToAutoSave, type AutoSaveStatus } from './lib/autoSave';
+import {
+  createEncryptionSession,
+  decryptZenMindEnvelope,
+  encryptWithSession,
+  FileCryptoError,
+  type EncryptedZenMindEnvelope,
+  type TabEncryptionSession,
+} from './lib/fileCrypto';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { TabBar } from './components/tabs/TabBar';
 import { MobileBottomBar } from './components/mobile/MobileBottomBar';
-import { AlertCircle, FolderArchive, SlidersHorizontal, X } from 'lucide-react';
+import { AlertCircle, FolderArchive, Lock, SlidersHorizontal, X } from 'lucide-react';
 
 interface TabInfo {
   id: string;
@@ -63,9 +72,15 @@ interface TabInfo {
   loading?: boolean;
   /** Fingerprint of filePath's contents when last read or written, to spot changes made elsewhere */
   diskFingerprint?: string;
+  /** Whether this map is protected by a password (locked or unlocked with an in-memory CryptoKey) */
+  encrypted?: boolean;
+  /** Present while the tab is locked and awaiting passphrase entry before rendering */
+  lockedEnvelope?: EncryptedZenMindEnvelope;
+  /** Remember whether the tab had unsaved edits when locked in-place */
+  lockedDirty?: boolean;
 }
 
-const isDirty = (t: TabInfo) => t.dirty || t.title !== t.savedTitle;
+const isDirty = (t: TabInfo) => t.dirty || !!t.lockedDirty || t.title !== t.savedTitle;
 
 interface TabView {
   activeNode: ActiveNodeInfo | null;
@@ -160,11 +175,21 @@ export default function App() {
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [showShortcutsDialog, setShowShortcutsDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [settingsInitialSection, setSettingsInitialSection] = useState<SettingsSection>('saving');
   const [showAboutDialog, setShowAboutDialog] = useState(false);
+  const [passwordDialog, setPasswordDialog] = useState<{
+    isOpen: boolean;
+    mode: PasswordDialogMode;
+    tabId: string;
+    allowSkipEncrypt?: boolean;
+    pendingSaveOptions?: { saveAs?: boolean; title?: string; filePath?: string };
+  }>({ isOpen: false, mode: 'unlock', tabId: '' });
   const [contextMenu, setContextMenu] = useState<ContextMenuEventInfo | null>(null);
   const vimMode = settings.vimMode;
   const tagVisibility = settings.tagVisibility;
   const [autoSaveStates, setAutoSaveStates] = useState<Record<string, AutoSaveStatus>>({});
+  const encryptionSessionsRef = useRef<Record<string, TabEncryptionSession>>({});
+  const lastActivityRef = useRef<number>(Date.now());
   const pausedAutoSaveTabsRef = useRef<Set<string>>(new Set());
   const inFlightAutoSavesRef = useRef<Set<string>>(new Set());
   const savedBadgeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -285,6 +310,7 @@ export default function App() {
   const forgetTab = (id: string) => {
     delete callbacksCache.current[id];
     delete lastActiveNode.current[id];
+    delete encryptionSessionsRef.current[id];
     pausedAutoSaveTabsRef.current.delete(id);
     inFlightAutoSavesRef.current.delete(id);
     if (savedBadgeTimersRef.current[id]) {
@@ -350,6 +376,47 @@ export default function App() {
     setActiveId(tab.id);
   }, []);
 
+  /**
+   * Opens an encrypted `.zenmind` file in a locked tab and optionally prompts immediately
+   * for its passphrase.
+   */
+  const openEncryptedInNewTab = useCallback(
+    (
+      title: string,
+      envelope: EncryptedZenMindEnvelope,
+      filePath?: string,
+      diskFingerprint?: string,
+      promptNow = true
+    ) => {
+      const current = tabsRef.current;
+      const existing = filePath ? current.find((t) => t.filePath === filePath) : undefined;
+      if (existing) {
+        setActiveId(existing.id);
+        if (existing.lockedEnvelope && promptNow) {
+          setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: existing.id });
+        }
+        return;
+      }
+      const tab: TabInfo = {
+        ...makeTab(title, null, filePath),
+        encrypted: true,
+        lockedEnvelope: envelope,
+        diskFingerprint,
+      };
+      const only = current.length === 1 ? current[0] : null;
+      const replace = !!only && !isDirty(only) && !only.filePath && only.title === 'Untitled Mind Map';
+      if (replace) forgetTab(only!.id);
+      const next = replace ? [tab] : [...current, tab];
+      tabsRef.current = next;
+      setTabs(next);
+      setActiveId(tab.id);
+      if (promptNow) {
+        setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: tab.id });
+      }
+    },
+    []
+  );
+
   const handleNewFile = useCallback(() => {
     openInNewTab('Untitled Mind Map', buildBlankMapData(settingsRef.current));
   }, [openInNewTab]);
@@ -385,10 +452,49 @@ export default function App() {
   // File Save / Save As (.zenmind JSON) - Native Desktop & Web. Works on any tab, not just
   // the active one, so the exit prompt can save every tab with unsaved changes.
   const saveTab = useCallback(
-    async (id: string, options: { saveAs?: boolean; title?: string; filePath?: string; silent?: boolean } = {}) => {
+    async (
+      id: string,
+      options: {
+        saveAs?: boolean;
+        title?: string;
+        filePath?: string;
+        silent?: boolean;
+        skipDefaultEncryptPrompt?: boolean;
+        encryptionSessionOverride?: TabEncryptionSession | null;
+      } = {}
+    ) => {
       const tab = tabsRef.current.find((t) => t.id === id);
       const eng = enginesRef.current[id];
-      if (!tab || !eng) return;
+      if (!tab || !eng || tab.lockedEnvelope) return;
+
+      const encryptionSession =
+        options.encryptionSessionOverride !== undefined
+          ? options.encryptionSessionOverride ?? undefined
+          : encryptionSessionsRef.current[id];
+
+      // When "Encrypt new maps by default" is enabled, offer to set a password on the first manual save
+      if (
+        !options.silent &&
+        !options.skipDefaultEncryptPrompt &&
+        !encryptionSession &&
+        !tab.encrypted &&
+        settingsRef.current.encryptByDefault &&
+        (!tab.filePath || options.saveAs || !isZenMindPath(tab.filePath))
+      ) {
+        setPasswordDialog({
+          isOpen: true,
+          mode: 'set',
+          tabId: id,
+          allowSkipEncrypt: true,
+          pendingSaveOptions: {
+            saveAs: options.saveAs,
+            title: options.title,
+            filePath: options.filePath,
+          },
+        });
+        return { success: false, canceled: true };
+      }
+
       const data = eng.getData();
       const savedTree = eng.getContentSignature();
       const titleToSave = options.title ?? tab.title;
@@ -396,7 +502,7 @@ export default function App() {
         data,
         titleToSave,
         options.filePath ?? tab.filePath,
-        { saveAs: options.saveAs }
+        { saveAs: options.saveAs, encryptionSession }
       );
       if (result.success) {
         // Manual or successful save resolves any paused auto-save conflict on this tab
@@ -407,6 +513,8 @@ export default function App() {
           savedTitle: titleToSave,
           ...(options.title ? { title: options.title } : {}),
           dirty: enginesRef.current[id]?.getContentSignature() !== savedTree,
+          lockedDirty: false,
+          encrypted: Boolean(encryptionSession),
           ...(result.filePath ? { filePath: result.filePath } : {}),
           ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
         });
@@ -430,7 +538,9 @@ export default function App() {
       if (!DesktopFileService.isTauri() || !settingsRef.current.autoSaveEnabled) return;
       if (pausedAutoSaveTabsRef.current.has(id) || inFlightAutoSavesRef.current.has(id)) return;
       const tab = tabsRef.current.find((t) => t.id === id);
-      if (!canAutoSaveTab(tab) || !tab?.filePath) return;
+      if (!canAutoSaveTab(tab ? { ...tab, locked: !!tab.lockedEnvelope } : null) || !tab?.filePath) return;
+      // Never auto-save an encrypted tab if its key is not currently unlocked in memory
+      if (tab.encrypted && !encryptionSessionsRef.current[id]) return;
 
       inFlightAutoSavesRef.current.add(id);
       setAutoSaveStates((prev) => ({ ...prev, [id]: 'saving' }));
@@ -512,7 +622,181 @@ export default function App() {
     }
   }, [engine, currentFilePath, docTitle, activeTab.id, saveActiveTab, updateTab]);
 
-  // File Open (.zenmind / .json / .xmind / .md / .opml / .mm) - Native Desktop & Web
+  /**
+   * Lock an unlocked encrypted tab: re-encrypts its current state into an in-memory envelope,
+   * clears the non-extractable CryptoKey, and unmounts its canvas so no plaintext remains in DOM.
+   */
+  const lockTab = useCallback(
+    async (id: string) => {
+      const tab = tabsRef.current.find((t) => t.id === id);
+      const eng = enginesRef.current[id];
+      const session = encryptionSessionsRef.current[id];
+      if (!tab || !eng || !session || tab.lockedEnvelope) return;
+
+      // Flush auto-save before locking if enabled on a desktop .zenmind file
+      if (DesktopFileService.isTauri() && settingsRef.current.autoSaveEnabled && canAutoSaveTab(tab)) {
+        await autoSaveTab(id);
+      }
+
+      const latestTab = tabsRef.current.find((t) => t.id === id) ?? tab;
+      const plaintextPayload = JSON.stringify(
+        {
+          version: '1.0.0',
+          title: latestTab.title,
+          savedAt: new Date().toISOString(),
+          content: eng.getData(),
+        },
+        null,
+        2
+      );
+      const freshEnvelope = await encryptWithSession(plaintextPayload, session);
+      const wasDirty = isDirty(latestTab);
+
+      delete encryptionSessionsRef.current[id];
+      delete callbacksCache.current[id];
+      delete lastActiveNode.current[id];
+      setEngines((prev) => {
+        const { [id]: _gone, ...rest } = prev;
+        return rest;
+      });
+      setViews((prev) => {
+        const { [id]: _gone, ...rest } = prev;
+        return rest;
+      });
+      updateTab(id, {
+        initialData: null,
+        savedJson: null,
+        dirty: false,
+        lockedDirty: wasDirty,
+        encrypted: true,
+        lockedEnvelope: freshEnvelope,
+      });
+    },
+    [autoSaveTab, updateTab]
+  );
+
+  const handleOpenEncryptionForActiveTab = useCallback(() => {
+    const tab = tabsRef.current.find((t) => t.id === activeIdRef.current);
+    if (!tab) return;
+    if (tab.lockedEnvelope) {
+      setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: tab.id });
+    } else if (tab.encrypted) {
+      setSettingsInitialSection('security');
+      setShowSettingsDialog(true);
+    } else {
+      setPasswordDialog({ isOpen: true, mode: 'set', tabId: tab.id });
+    }
+  }, []);
+
+  const handlePasswordDialogSubmit = useCallback(
+    async (password: string): Promise<string | null> => {
+      const { mode, tabId, pendingSaveOptions } = passwordDialog;
+      const tab = tabsRef.current.find((t) => t.id === tabId);
+      if (!tab) {
+        setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+        return null;
+      }
+
+      if (mode === 'unlock') {
+        if (!tab.lockedEnvelope) return 'This tab is not locked.';
+        try {
+          const { plaintext, session } = await decryptZenMindEnvelope(tab.lockedEnvelope, password);
+          const parsed = await MindMapFormatService.parseText(plaintext, tab.filePath || `${tab.title}.zenmind`);
+          if (!parsed.success || !parsed.data) {
+            return parsed.error || 'Decrypted file did not contain a valid mind map.';
+          }
+          encryptionSessionsRef.current[tabId] = session;
+          const preserveDirty = !!tab.lockedDirty;
+          updateTab(tabId, {
+            initialData: sanitizeMapData(parsed.data),
+            title: parsed.title || tab.title,
+            savedTitle: preserveDirty ? tab.savedTitle : parsed.title || tab.title,
+            savedJson: null,
+            dirty: preserveDirty,
+            lockedDirty: false,
+            encrypted: true,
+            lockedEnvelope: undefined,
+          });
+          setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+          return null;
+        } catch (err: any) {
+          if (err instanceof FileCryptoError) return err.message;
+          return err?.message || 'Could not decrypt this file.';
+        }
+      }
+
+      if (mode === 'set') {
+        const session = await createEncryptionSession(password, settingsRef.current.kdfStrength);
+        encryptionSessionsRef.current[tabId] = session;
+        updateTab(tabId, { encrypted: true });
+        setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+        const saved = await saveTab(tabId, {
+          ...pendingSaveOptions,
+          skipDefaultEncryptPrompt: true,
+          encryptionSessionOverride: session,
+        });
+        if (saved?.success) {
+          setToastMessage(`Saved encrypted map "${tab.title}"`);
+        } else {
+          // Keep encrypted flag active for next save even if user canceled Save As
+          updateTab(tabId, { encrypted: true, dirty: true });
+        }
+        return null;
+      }
+
+      if (mode === 'change') {
+        const session = await createEncryptionSession(password, settingsRef.current.kdfStrength);
+        encryptionSessionsRef.current[tabId] = session;
+        setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+        if (tab.filePath && DesktopFileService.isTauri() && isZenMindPath(tab.filePath)) {
+          const saved = await saveTab(tabId, {
+            skipDefaultEncryptPrompt: true,
+            encryptionSessionOverride: session,
+          });
+          if (saved?.success) {
+            setToastMessage(`Password updated and re-encrypted "${tab.title}"`);
+          }
+        } else {
+          updateTab(tabId, { dirty: true });
+          setToastMessage(`Password updated for "${tab.title}". Save to write the re-encrypted file.`);
+        }
+        return null;
+      }
+
+      if (mode === 'remove') {
+        delete encryptionSessionsRef.current[tabId];
+        updateTab(tabId, { encrypted: false });
+        setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+        if (tab.filePath && DesktopFileService.isTauri() && isZenMindPath(tab.filePath)) {
+          const saved = await saveTab(tabId, {
+            skipDefaultEncryptPrompt: true,
+            encryptionSessionOverride: null,
+          });
+          if (saved?.success) {
+            setToastMessage(`Removed encryption and saved "${tab.title}" in plaintext`);
+          }
+        } else {
+          updateTab(tabId, { dirty: true });
+          setToastMessage(`Encryption removed from "${tab.title}". Save to write unencrypted .zenmind.`);
+        }
+        return null;
+      }
+
+      return null;
+    },
+    [passwordDialog, saveTab, updateTab]
+  );
+
+  const handleSkipEncryptOnSave = useCallback(() => {
+    const { tabId, pendingSaveOptions } = passwordDialog;
+    setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
+    void saveTab(tabId, {
+      ...pendingSaveOptions,
+      skipDefaultEncryptPrompt: true,
+      encryptionSessionOverride: null,
+    });
+  }, [passwordDialog, saveTab]);
+
   const handleOpenFile = useCallback(async () => {
     if (DesktopFileService.isTauri()) {
       const result = await DesktopFileService.openZenMindFile();
@@ -531,7 +815,9 @@ export default function App() {
           : result.content != null
             ? await MindMapFormatService.parseText(result.content, result.filePath || '')
             : null;
-        if (parsed?.success && parsed.data) {
+        if (parsed?.success && parsed.encryptedEnvelope) {
+          openEncryptedInNewTab(parsed.title || baseName, parsed.encryptedEnvelope, result.filePath, result.fingerprint, true);
+        } else if (parsed?.success && parsed.data) {
           openInNewTab(parsed.title || baseName, parsed.data, result.filePath, result.fingerprint);
         } else {
           setToastMessage(parsed?.error || 'Could not parse mind map file.');
@@ -544,7 +830,7 @@ export default function App() {
     }
     // Web fallback
     fileInputRef.current?.click();
-  }, [openInNewTab]);
+  }, [openInNewTab, openEncryptedInNewTab]);
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -552,7 +838,9 @@ export default function App() {
 
     try {
       const res = await MindMapFormatService.parseFile(file);
-      if (res.success && res.data) {
+      if (res.success && res.encryptedEnvelope) {
+        openEncryptedInNewTab(res.title || file.name.replace(/\.[^.]+$/, ''), res.encryptedEnvelope, undefined, undefined, true);
+      } else if (res.success && res.data) {
         openInNewTab(res.title || file.name.replace(/\.[^.]+$/, ''), res.data);
       } else {
         setToastMessage(res.error || 'Could not parse mind map file.');
@@ -585,7 +873,9 @@ export default function App() {
     for (const file of files) {
       try {
         const res = await MindMapFormatService.parseFile(file);
-        if (res.success && res.data) {
+        if (res.success && res.encryptedEnvelope) {
+          openEncryptedInNewTab(res.title || file.name.replace(/\.[^.]+$/, ''), res.encryptedEnvelope, undefined, undefined, true);
+        } else if (res.success && res.data) {
           openInNewTab(res.title || file.name.replace(/\.[^.]+$/, ''), res.data);
         } else {
           setToastMessage(res.error || 'Could not parse dropped file.');
@@ -677,6 +967,13 @@ export default function App() {
         const parsed = file.bytes
           ? await MindMapFormatService.parseFile(new File([file.bytes as BlobPart], fileName))
           : await MindMapFormatService.parseText(file.content ?? '', path);
+        if (parsed.success && parsed.encryptedEnvelope) {
+          return {
+            encryptedEnvelope: parsed.encryptedEnvelope,
+            title: parsed.title || fileName.replace(/\.[^.]+$/, ''),
+            fingerprint: file.fingerprint ?? null,
+          };
+        }
         if (parsed.success && parsed.data) {
           return {
             data: parsed.data,
@@ -705,6 +1002,23 @@ export default function App() {
         if (!disk) {
           missing.push(tab.title);
           replacements.set(tab.id, []); // moved, deleted, or unreadable: drop the tab
+          continue;
+        }
+        if (disk.encryptedEnvelope) {
+          replacements.set(tab.id, [
+            {
+              ...tab,
+              initialData: null,
+              title: disk.title,
+              savedTitle: disk.title,
+              savedJson: null,
+              dirty: false,
+              loading: false,
+              encrypted: true,
+              lockedEnvelope: disk.encryptedEnvelope,
+              diskFingerprint: disk.fingerprint ?? undefined,
+            },
+          ]);
           continue;
         }
         replacements.set(tab.id, [
@@ -737,10 +1051,17 @@ export default function App() {
           replacements.set(tab.id, [asRecovered]);
           continue;
         }
-        const fromDisk: TabInfo = {
-          ...makeTab(disk.title, sanitizeMapData(disk.data), tab.filePath),
-          diskFingerprint: disk.fingerprint ?? undefined,
-        };
+        const fromDisk: TabInfo = disk.encryptedEnvelope
+          ? {
+              ...makeTab(disk.title, null, tab.filePath),
+              encrypted: true,
+              lockedEnvelope: disk.encryptedEnvelope,
+              diskFingerprint: disk.fingerprint ?? undefined,
+            }
+          : {
+              ...makeTab(disk.title, sanitizeMapData(disk.data), tab.filePath),
+              diskFingerprint: disk.fingerprint ?? undefined,
+            };
         replacements.set(tab.id, [fromDisk, asRecovered]);
       }
 
@@ -864,7 +1185,7 @@ export default function App() {
   // Desktop auto-save (debounced after edits settle on saved .zenmind files)
   useEffect(() => {
     if (!DesktopFileService.isTauri() || !settings.autoSaveEnabled) return;
-    if (!canAutoSaveTab(activeTab)) return;
+    if (!canAutoSaveTab({ ...activeTab, locked: !!activeTab.lockedEnvelope })) return;
     const timer = setTimeout(() => {
       void autoSaveTab(activeTab.id);
     }, settings.autoSaveDelayMs);
@@ -876,6 +1197,7 @@ export default function App() {
     activeTab.dirty,
     activeTab.title,
     activeTab.filePath,
+    activeTab.lockedEnvelope,
     mindMapData,
     autoSaveTab,
   ]);
@@ -885,16 +1207,43 @@ export default function App() {
     if (!DesktopFileService.isTauri() || !settings.autoSaveEnabled || !settings.autoSaveOnBlur) return;
     const onBlur = () => {
       tabsRef.current.forEach((tab) => {
-        if (canAutoSaveTab(tab)) void autoSaveTab(tab.id);
+        if (canAutoSaveTab({ ...tab, locked: !!tab.lockedEnvelope })) void autoSaveTab(tab.id);
       });
     };
     window.addEventListener('blur', onBlur);
     return () => window.removeEventListener('blur', onBlur);
   }, [settings.autoSaveEnabled, settings.autoSaveOnBlur, autoSaveTab]);
 
-  // Periodic automatic version history snapshot (configurable interval & retention)
+  // Idle auto-lock for unlocked encrypted tabs
   useEffect(() => {
-    if (!settings.autoSnapshotEnabled) return;
+    if (settings.autoLockMinutes <= 0) return;
+    const bump = () => {
+      lastActivityRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', bump, { passive: true });
+    window.addEventListener('keydown', bump, { passive: true });
+
+    const interval = setInterval(() => {
+      const idleMs = Date.now() - lastActivityRef.current;
+      if (idleMs < settings.autoLockMinutes * 60_000) return;
+      const unlockedEncrypted = tabsRef.current.filter(
+        (t) => t.encrypted && !t.lockedEnvelope && !!encryptionSessionsRef.current[t.id]
+      );
+      if (unlockedEncrypted.length === 0) return;
+      unlockedEncrypted.forEach((t) => void lockTab(t.id));
+      setToastMessage('Locked encrypted maps after inactivity');
+    }, 30_000);
+
+    return () => {
+      window.removeEventListener('pointerdown', bump);
+      window.removeEventListener('keydown', bump);
+      clearInterval(interval);
+    };
+  }, [settings.autoLockMinutes, lockTab]);
+
+  // Periodic automatic version history snapshot (never records encrypted tabs in plaintext localStorage)
+  useEffect(() => {
+    if (!settings.autoSnapshotEnabled || activeTab.encrypted || activeTab.lockedEnvelope) return;
     const timer = setTimeout(() => {
       const eng = enginesRef.current[activeTab.id];
       if (!eng) return;
@@ -914,6 +1263,8 @@ export default function App() {
     settings.autoSnapshotIntervalMs,
     activeTab.id,
     activeTab.title,
+    activeTab.encrypted,
+    activeTab.lockedEnvelope,
     mindMapData,
   ]);
 
@@ -984,6 +1335,7 @@ export default function App() {
         showImageDialog ||
         showFormulaDialog ||
         showHyperlinkDialog ||
+        passwordDialog.isOpen ||
         aiDialogState.isOpen;
 
       if (e.key === '?') {
@@ -1057,6 +1409,7 @@ export default function App() {
     showImageDialog,
     showFormulaDialog,
     showHyperlinkDialog,
+    passwordDialog.isOpen,
     aiDialogState.isOpen,
   ]);
 
@@ -1111,7 +1464,12 @@ export default function App() {
         onOpenTemplates={() => setShowTemplatesDialog(true)}
         onOpenHistory={() => setShowHistoryDialog(true)}
         onOpenShortcuts={() => setShowShortcutsDialog(true)}
-        onOpenSettings={() => setShowSettingsDialog(true)}
+        onOpenSettings={() => {
+          setSettingsInitialSection('saving');
+          setShowSettingsDialog(true);
+        }}
+        onOpenEncryption={handleOpenEncryptionForActiveTab}
+        isEncrypted={!!activeTab.encrypted}
         onOpenAbout={() => setShowAboutDialog(true)}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -1120,7 +1478,13 @@ export default function App() {
       />
 
       <TabBar
-        tabs={tabs.map((t) => ({ id: t.id, title: t.title, dirty: isDirty(t) }))}
+        tabs={tabs.map((t) => ({
+          id: t.id,
+          title: t.title,
+          dirty: isDirty(t),
+          encrypted: !!t.encrypted,
+          locked: !!t.lockedEnvelope,
+        }))}
         activeId={activeTab.id}
         onSelect={handleSelectTab}
         onClose={handleCloseTab}
@@ -1199,7 +1563,7 @@ export default function App() {
             <div
               key={tab.id}
               className={
-                tab.id === activeId && viewMode === 'mindmap'
+                tab.id === activeId && (viewMode === 'mindmap' || !!tab.lockedEnvelope)
                   ? 'absolute inset-0'
                   : 'absolute inset-0 invisible pointer-events-none'
               }
@@ -1207,6 +1571,28 @@ export default function App() {
               {tab.loading ? (
                 <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">
                   Opening {tab.title}…
+                </div>
+              ) : tab.lockedEnvelope ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-slate-50/95 p-6">
+                  <div className="max-w-sm w-full rounded-2xl bg-white border border-slate-200 shadow-lg p-6 text-center space-y-4">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+                      <Lock size={22} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800 truncate">{tab.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        This mind map is encrypted with AES-256-GCM. Enter its password to unlock and edit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: tab.id })}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer shadow-xs"
+                    >
+                      <Lock size={13} />
+                      <span>Unlock Mind Map</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <ErrorBoundary fallbackTitle="Mind Map Canvas encountered an error">
@@ -1223,7 +1609,7 @@ export default function App() {
           ))}
 
           {/* Kanban Board View */}
-          {viewMode === 'kanban' && (
+          {viewMode === 'kanban' && !activeTab.lockedEnvelope && (
             <div className="absolute inset-0 z-10">
               <KanbanView
                 engine={engine}
@@ -1244,7 +1630,7 @@ export default function App() {
           )}
 
           {/* Stephen Covey Four Quadrant Matrix View */}
-          {viewMode === 'matrix' && (
+          {viewMode === 'matrix' && !activeTab.lockedEnvelope && (
             <div className="absolute inset-0 z-10">
               <CoveyMatrixView
                 engine={engine}
@@ -1265,7 +1651,7 @@ export default function App() {
           )}
 
           {/* Daily Planner View */}
-          {viewMode === 'planner' && (
+          {viewMode === 'planner' && !activeTab.lockedEnvelope && (
             <div className="absolute inset-0 z-10">
               <DailyPlannerView
                 engine={engine}
@@ -1354,13 +1740,19 @@ export default function App() {
           onToggleInspector={() => setShowInspector(!showInspector)}
           onOpenAIDialog={() => setAiDialogState({ isOpen: true, mode: 'generate' })}
           vimMode={vimMode}
+          isEncrypted={!!activeTab.encrypted}
+          isLocked={!!activeTab.lockedEnvelope}
+          onOpenEncryption={handleOpenEncryptionForActiveTab}
           autoSaveStatus={
-            !DesktopFileService.isTauri() || !settings.autoSaveEnabled
+            !DesktopFileService.isTauri() || !settings.autoSaveEnabled || !!activeTab.lockedEnvelope
               ? 'off'
               : autoSaveStates[activeTab.id] ??
                 (activeTab.filePath && isZenMindPath(activeTab.filePath) ? 'idle' : 'off')
           }
-          onOpenSettings={() => setShowSettingsDialog(true)}
+          onOpenSettings={() => {
+            setSettingsInitialSection('saving');
+            setShowSettingsDialog(true);
+          }}
           onOpenShortcuts={() => setShowShortcutsDialog(true)}
           onOpenAbout={() => setShowAboutDialog(true)}
         />
@@ -1442,12 +1834,29 @@ export default function App() {
 
       <SettingsDialog
         isOpen={showSettingsDialog}
+        initialSection={settingsInitialSection}
         settings={settings}
         onUpdateSettings={patchSettings}
         onOpenShortcuts={() => setShowShortcutsDialog(true)}
         onOpenAIDialog={() => setAiDialogState({ isOpen: true, mode: 'generate' })}
+        activeTabEncrypted={!!activeTab.encrypted}
+        activeTabLocked={!!activeTab.lockedEnvelope}
+        onEncryptActiveTab={() => setPasswordDialog({ isOpen: true, mode: 'set', tabId: activeTab.id })}
+        onChangePasswordActiveTab={() => setPasswordDialog({ isOpen: true, mode: 'change', tabId: activeTab.id })}
+        onRemovePasswordActiveTab={() => setPasswordDialog({ isOpen: true, mode: 'remove', tabId: activeTab.id })}
+        onLockActiveTab={() => void lockTab(activeTab.id)}
         onClose={() => setShowSettingsDialog(false)}
         onNotify={(msg) => setToastMessage(msg)}
+      />
+
+      <PasswordDialog
+        isOpen={passwordDialog.isOpen}
+        mode={passwordDialog.mode}
+        docTitle={tabs.find((t) => t.id === passwordDialog.tabId)?.title || docTitle}
+        allowSkipEncrypt={passwordDialog.allowSkipEncrypt}
+        onSubmit={handlePasswordDialogSubmit}
+        onSkipEncrypt={handleSkipEncryptOnSave}
+        onClose={() => setPasswordDialog((prev) => ({ ...prev, isOpen: false }))}
       />
 
       <AboutDialog

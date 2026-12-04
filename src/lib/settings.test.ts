@@ -84,6 +84,8 @@ describe('settings store', () => {
         defaultBranchLineStyle: 'zigzag',
         startupView: 'mars',
         maxSnapshotsPerDoc: 999,
+        autoLockMinutes: 999,
+        kdfStrength: 'quantum',
       })
     );
     const loaded = loadSettings();
@@ -93,6 +95,8 @@ describe('settings store', () => {
     expect(loaded.defaultBranchLineStyle).toBe(DEFAULT_APP_SETTINGS.defaultBranchLineStyle);
     expect(loaded.startupView).toBe(DEFAULT_APP_SETTINGS.startupView);
     expect(loaded.maxSnapshotsPerDoc).toBe(DEFAULT_APP_SETTINGS.maxSnapshotsPerDoc);
+    expect(loaded.autoLockMinutes).toBe(DEFAULT_APP_SETTINGS.autoLockMinutes);
+    expect(loaded.kdfStrength).toBe(DEFAULT_APP_SETTINGS.kdfStrength);
   });
 
   it('resets all settings back to defaults', () => {

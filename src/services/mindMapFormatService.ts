@@ -1,11 +1,14 @@
 import MindMap from 'simple-mind-map';
 import { resolveCoveyAttributes } from '../lib/coveyMatrix';
 import { toPlainText } from '../lib/utils';
+import { isEncryptedZenMindEnvelope, type EncryptedZenMindEnvelope } from '../lib/fileCrypto';
 
 export interface ParseResult {
   success: boolean;
   data?: any;
   title?: string;
+  /** Set when the file is a password-encrypted `.zenmind` envelope awaiting decryption. */
+  encryptedEnvelope?: EncryptedZenMindEnvelope;
   error?: string;
 }
 
@@ -110,6 +113,14 @@ export class MindMapFormatService {
       const parsed = JSON.parse(trimmed);
       if (!parsed || typeof parsed !== 'object') {
         return { success: false, error: 'Not a valid mind map file (expected a JSON object).' };
+      }
+      if (isEncryptedZenMindEnvelope(parsed)) {
+        const baseName = (filenameHint.split(/[\\/]/).pop() || '').replace(/\.[^/.]+$/, '');
+        return {
+          success: true,
+          encryptedEnvelope: parsed,
+          title: baseName || 'Encrypted Mind Map',
+        };
       }
       if (parsed.content && typeof parsed.content === 'object' && (parsed.content.root || parsed.content.data)) {
         return {
