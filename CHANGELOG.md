@@ -4,6 +4,21 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.6.1] - 2026-12-04
+
+### Added
+- **Settings:** All of ZenMind's preferences are now in one place. Open Settings with **Ctrl+,**, the gear button at the top of the ribbon, or **Settings** on the File tab. Its sections cover saving and backup, security and encryption, defaults for new maps, workspace and canvas, keyboard and editing, AI, and export, updates and data. Choices you had already made, such as Vim mode, the tag options, a collapsed ribbon, and automatic update checks, carry over.
+- **Auto-save (desktop app):** Turn on **Auto-save** in Settings → Saving & Backup to save your `.zenmind` files automatically a few seconds after you stop editing (you choose the delay, from 2 to 30 seconds). It can also save when you switch tabs or switch to another window. It only saves maps that already have a `.zenmind` file, so it never opens a Save dialog or overwrites a file you imported from another format. If the file was changed by another program or a sync folder, auto-save pauses and tells you instead of overwriting it. The status bar shows when auto-save is on, saving, done, or paused. Auto-save is off until you turn it on.
+- **Password-protected maps:** Protect a map with a password from **Encrypt** on the File tab. The file is encrypted with AES-256-GCM, so it can't be read without the password. Opening it shows a locked tab until you enter the password. You can change or remove the password, lock a map right away, have maps lock themselves after 15, 30 or 60 minutes without use, and have ZenMind offer a password the first time you save a new map. Protected maps are never stored unencrypted on your device: session recovery remembers only where the file is, and version history snapshots are turned off for them. **There is no password recovery: if you forget the password, the map can't be opened.** Protected files can't be opened by ZenMind versions before 0.6.1.
+- **Defaults for new maps:** Choose the layout, color theme, branch line style and rainbow lines that new blank maps start with, and which view (Mind Map, Kanban, 4 Quadrants, Daily Planner, or the last one you used) and panels ZenMind opens with.
+- **Canvas and editing options:** Choose whether the mouse wheel moves or zooms the map, how big each zoom step is, and which scroll direction zooms in. You can turn off the automatic conversion of `**bold**`, `*italic*` and `` `code` `` when you finish editing a topic.
+- **Version history options:** Turn automatic snapshots on or off, and choose how often they're taken and how many are kept for each map.
+- **Export defaults:** Choose the format the Export dialog starts on, and whether PNG and PDF exports have a transparent background.
+- **Back up your settings:** Export your settings to a file and import them on another computer. Importing changes only the settings in the file. API keys are never included. You can also see how much browser storage ZenMind uses, and clear the session recovery cache or old snapshots.
+
+### Changed
+- **Closing with unsaved changes:** You can now turn off the "unsaved changes" prompt when closing. Unsaved changes to password-protected maps still ask before closing, because they can't be recovered afterwards.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
