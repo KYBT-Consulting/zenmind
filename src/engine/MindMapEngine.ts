@@ -18,6 +18,7 @@ import { stripHtml } from '../lib/utils';
 import { isSafeLink, sanitizeMapData } from '../lib/sanitize';
 import { contentSignature } from '../lib/contentSignature';
 import { loadTagVisibility, sameTagVisibility, type TagVisibility } from '../lib/tagVisibility';
+import { loadSettings, type MousewheelAction, type ZoomStep } from '../lib/settings';
 import { applyNumbering } from '../lib/numbering';
 import {
   applyInlineMarkdown,
@@ -135,6 +136,8 @@ export class MindMapEngine {
       }
     }
 
+    const appSettings = loadSettings();
+
     this.mindMap = new MindMap({
       el: this.container,
       data: treeData,
@@ -147,7 +150,9 @@ export class MindMapEngine {
       defaultAssociativeLineText: 'Relationship',
       defaultOuterFrameText: 'Boundary',
       fitPadding: 60,
-      scaleRatio: 0.15,
+      scaleRatio: appSettings.zoomStep,
+      mousewheelAction: appSettings.mousewheelAction,
+      mousewheelZoomActionReverse: appSettings.reverseScrollZoom,
       minZoomRatio: 20,
       maxZoomRatio: 400,
       textAutoWrapWidth: 400,
@@ -155,7 +160,8 @@ export class MindMapEngine {
       enableCtrlKeyNodeSelection: true,
       enableDragModifyNodeWidth: true,
       enableEditFormulaInRichTextEdit: true,
-      transformRichTextOnExitEdit: (html: string) => applyInlineMarkdown(html),
+      transformRichTextOnExitEdit: (html: string) =>
+        loadSettings().inlineMarkdownEnabled ? applyInlineMarkdown(html) : html,
       // Several engines can be mounted at once (tabs); the library listens for
       // keys on window, so only the active engine may react to shortcuts.
       customCheckEnableShortcut: (e: KeyboardEvent) => {
@@ -741,6 +747,18 @@ export class MindMapEngine {
     if (current && sameTagVisibility(current, visibility)) return;
     this.mindMap.opt.tagVisibility = { ...visibility };
     this.mindMap.reRender();
+  }
+
+  /** Updates live canvas wheel and zoom interaction preferences without re-rendering. */
+  setCanvasInteraction(opts: {
+    mousewheelAction: MousewheelAction;
+    zoomStep: ZoomStep;
+    reverseScrollZoom: boolean;
+  }) {
+    if (!this.mindMap) return;
+    this.mindMap.opt.mousewheelAction = opts.mousewheelAction;
+    this.mindMap.opt.scaleRatio = opts.zoomStep;
+    this.mindMap.opt.mousewheelZoomActionReverse = opts.reverseScrollZoom;
   }
 
   setNodeTags(tags: string[]) {

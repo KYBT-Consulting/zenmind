@@ -92,6 +92,7 @@ export class SnapshotService {
     docTitle: string;
     label?: string;
     isAuto?: boolean;
+    maxPerDoc?: number;
     data: any;
   }): MapSnapshot | null {
     if (!params.data) return null;
@@ -134,10 +135,14 @@ export class SnapshotService {
     };
 
     const otherDocs = all.filter((s) => s.docId !== params.docId);
-    const updatedDocSnapshots = [snapshot, ...docSnapshots].slice(0, MAX_SNAPSHOTS_PER_DOC);
+    const maxPerDoc =
+      typeof params.maxPerDoc === 'number' && params.maxPerDoc > 0
+        ? params.maxPerDoc
+        : MAX_SNAPSHOTS_PER_DOC;
+    const updatedDocSnapshots = [snapshot, ...docSnapshots].slice(0, maxPerDoc);
     const merged = [...updatedDocSnapshots, ...otherDocs]
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, MAX_TOTAL_SNAPSHOTS);
+      .slice(0, Math.max(MAX_TOTAL_SNAPSHOTS, maxPerDoc));
 
     try {
       localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(merged));
@@ -161,6 +166,14 @@ export class SnapshotService {
     const filtered = this.getAllSnapshots().filter((s) => s.docId !== docId);
     try {
       localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(filtered));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  static clearAllSnapshots(): void {
+    try {
+      localStorage.removeItem(SNAPSHOTS_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }

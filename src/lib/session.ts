@@ -15,6 +15,8 @@ export interface SessionTabState {
   savedJson: string | null;
   /** Fingerprint of the file as last read or written; the base the unsaved edits started from */
   diskFingerprint?: string;
+  /** Password-protected tabs must never cache decrypted plaintext in localStorage */
+  encrypted?: boolean;
 }
 
 export interface PersistedTab {
@@ -80,6 +82,14 @@ export function decideReopen(
  * (a saved-to-nowhere tab without edits). `getData` is only called when needed.
  */
 export function toPersistedTab(t: SessionTabState, getData: () => unknown): PersistedTab | null {
+  // Never write decrypted content of an encrypted map into plaintext localStorage.
+  // File-backed encrypted tabs are remembered by path only and reopen locked.
+  if (t.encrypted) {
+    if (t.filePath) {
+      return { title: t.savedTitle || t.title, savedTitle: t.savedTitle || t.title, filePath: t.filePath };
+    }
+    return null;
+  }
   if (hasUnsavedChanges(t)) {
     return {
       title: t.title,

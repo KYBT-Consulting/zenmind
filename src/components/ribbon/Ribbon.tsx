@@ -51,11 +51,14 @@ import {
   Calendar,
   ChevronUp,
   Pin,
+  Settings,
+  Lock,
 } from 'lucide-react';
 import { APP_VERSION } from '../dialogs/AboutDialog';
 import { PlannerCounts, ViewSwitcher } from './ViewSwitcher';
 import { MindMapEngine } from '../../engine/MindMapEngine';
 import { DEFAULT_TAG_VISIBILITY, type TagVisibility } from '../../lib/tagVisibility';
+import { useSettings } from '../../lib/settings';
 import {
   ActiveNodeInfo,
   LAYOUT_OPTIONS,
@@ -109,6 +112,9 @@ interface RibbonProps {
   onOpenTemplates?: () => void;
   onOpenHistory?: () => void;
   onOpenShortcuts?: () => void;
+  onOpenSettings?: () => void;
+  onOpenEncryption?: () => void;
+  isEncrypted?: boolean;
   onOpenAbout?: () => void;
   viewMode?: WorkspaceViewMode;
   onViewModeChange?: (mode: WorkspaceViewMode) => void;
@@ -128,8 +134,6 @@ const TAG_KIND_OPTIONS: { key: keyof TagVisibility; label: string; hint: string 
 
 const setAllTagKinds = (visible: boolean): TagVisibility =>
   Object.fromEntries(TAG_KIND_OPTIONS.map((opt) => [opt.key, visible])) as unknown as TagVisibility;
-
-const RIBBON_COLLAPSED_STORAGE_KEY = 'zenmind_ribbon_collapsed';
 
 export const Ribbon: React.FC<RibbonProps> = ({
   engine,
@@ -166,6 +170,9 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenTemplates,
   onOpenHistory,
   onOpenShortcuts,
+  onOpenSettings,
+  onOpenEncryption,
+  isEncrypted = false,
   onOpenAbout,
   viewMode = 'mindmap',
   onViewModeChange,
@@ -175,13 +182,10 @@ export const Ribbon: React.FC<RibbonProps> = ({
   const [activeTab, setActiveTab] = useState<RibbonTab>('home');
   // Office-style collapsed ribbon: only the tab names show; clicking one shows its
   // commands over the canvas until a command runs or you click elsewhere.
-  const [ribbonCollapsed, setRibbonCollapsed] = useState<boolean>(() => {
-    try {
-      return typeof localStorage !== 'undefined' && localStorage.getItem(RIBBON_COLLAPSED_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [settings, patchSettings] = useSettings();
+  const ribbonCollapsed = settings.ribbonCollapsed;
+  const ribbonCollapsedRef = useRef(ribbonCollapsed);
+  ribbonCollapsedRef.current = ribbonCollapsed;
   const [ribbonPeek, setRibbonPeek] = useState(false);
   const ribbonRef = useRef<HTMLDivElement>(null);
   const [showLayoutMenu, setShowLayoutMenu] = useState(false);
@@ -215,13 +219,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   }, []);
 
   const setCollapsed = (collapsed: boolean) => {
-    setRibbonCollapsed(collapsed);
+    patchSettings({ ribbonCollapsed: collapsed });
     setRibbonPeek(false);
-    try {
-      localStorage.setItem(RIBBON_COLLAPSED_STORAGE_KEY, String(collapsed));
-    } catch {
-      // ignore storage errors
-    }
   };
 
   const closePeek = () => {
@@ -237,21 +236,13 @@ export const Ribbon: React.FC<RibbonProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F1' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        setRibbonCollapsed((prev) => {
-          const next = !prev;
-          try {
-            localStorage.setItem(RIBBON_COLLAPSED_STORAGE_KEY, String(next));
-          } catch {
-            // ignore storage errors
-          }
-          return next;
-        });
+        patchSettings({ ribbonCollapsed: !ribbonCollapsedRef.current });
         setRibbonPeek(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [patchSettings]);
 
   // While peeking, a click outside the ribbon or Escape hides the commands again
   useEffect(() => {
@@ -297,7 +288,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   /** Quick-export buttons: report failures the same way the Export dialog does. */
   const runExport = async (format: 'png' | 'svg' | 'pdf' | 'md' | 'json') => {
     try {
-      const result = await engine?.export(format, docTitle || 'mind-map');
+      const transparent = format === 'png' || format === 'pdf' ? settings.defaultExportTransparent : false;
+      const result = await engine?.export(format, docTitle || 'mind-map', transparent);
       if (result?.filePath) onExported?.(result.filePath);
     } catch (err) {
       console.error('Export failed:', err);
@@ -451,6 +443,14 @@ export const Ribbon: React.FC<RibbonProps> = ({
             <Keyboard size={15} />
           </button>
 
+          <button aria-label="Settings (Ctrl+,)"
+            onClick={() => onOpenSettings?.()}
+            title="Settings & Preferences (Ctrl+,)"
+            className="p-1.5 rounded hover:bg-slate-200 text-slate-600 transition-colors"
+          >
+            <Settings size={15} />
+          </button>
+
           <button aria-label={`About ZenMind v${APP_VERSION}`}
             onClick={() => onOpenAbout?.()}
             title={`About ZenMind v${APP_VERSION}`}
@@ -574,11 +574,22 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   disabled: !canRenameFile,
                   title: canRenameFile ? 'Rename or move the file on disk' : 'Save the map to a file first',
                 },
+                {
+                  label: isEncrypted ? 'Encrypted' : 'Encrypt',
+                  hint: '',
+                  icon: Lock,
+                  color: isEncrypted ? 'text-emerald-600' : 'text-slate-600',
+                  onClick: onOpenEncryption,
+                  title: isEncrypted
+                    ? 'Manage password protection for this map'
+                    : 'Encrypt this map with a password',
+                },
               ],
               [
                 { label: 'Export', hint: '', icon: Download, color: 'text-indigo-600', onClick: onOpenExportDialog, title: 'Export as PNG, SVG, PDF, XMind, Markdown, and more' },
                 { label: 'Templates', hint: '', icon: LayoutTemplate, color: 'text-indigo-600', onClick: onOpenTemplates, title: 'Starter Template Gallery' },
                 { label: 'History', hint: '', icon: History, color: 'text-slate-600', onClick: onOpenHistory, title: 'Version History & Snapshots' },
+                { label: 'Settings', hint: 'Ctrl+,', icon: Settings, color: 'text-slate-600', onClick: onOpenSettings, title: 'Settings & Preferences (Ctrl+,)' },
               ],
             ].map((group, gi, groups) => (
               <div

@@ -14,12 +14,17 @@ import {
   Info,
   UnfoldVertical,
   FoldVertical,
+  Check,
+  AlertTriangle,
+  Loader2,
+  SlidersHorizontal,
+  Lock,
 } from 'lucide-react';
 import { APP_VERSION } from '../dialogs/AboutDialog';
 import { MindMapEngine } from '../../engine/MindMapEngine';
 import { LAYOUT_OPTIONS } from '../../types/mindmap';
 import { cn } from '../../lib/utils';
-import { SlidersHorizontal } from 'lucide-react';
+import type { AutoSaveStatus } from '../../lib/autoSave';
 
 interface StatusBarProps {
   engine: MindMapEngine | null;
@@ -32,6 +37,11 @@ interface StatusBarProps {
   onToggleInspector?: () => void;
   onOpenAIDialog: () => void;
   vimMode?: boolean;
+  autoSaveStatus?: AutoSaveStatus;
+  isEncrypted?: boolean;
+  isLocked?: boolean;
+  onOpenEncryption?: () => void;
+  onOpenSettings?: () => void;
   onOpenShortcuts?: () => void;
   onOpenAbout?: () => void;
 }
@@ -47,6 +57,11 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   onToggleInspector,
   onOpenAIDialog,
   vimMode = false,
+  autoSaveStatus = 'off',
+  isEncrypted = false,
+  isLocked = false,
+  onOpenEncryption,
+  onOpenSettings,
   onOpenShortcuts,
   onOpenAbout,
 }) => {
@@ -78,6 +93,64 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           <Sparkles size={11} />
           <span>AI Assisted</span>
         </button>
+
+        {isEncrypted && (
+          <>
+            <span className="h-3 w-px bg-slate-200" />
+            <button
+              onClick={onOpenEncryption}
+              title={
+                isLocked
+                  ? 'Encrypted and locked — click to unlock'
+                  : 'Password-protected (AES-256-GCM) — click to manage encryption'
+              }
+              className={cn(
+                'flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer',
+                isLocked
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+              )}
+            >
+              <Lock size={10} />
+              <span>{isLocked ? 'Locked' : 'Encrypted'}</span>
+            </button>
+          </>
+        )}
+
+        {autoSaveStatus !== 'off' && (
+          <>
+            <span className="h-3 w-px bg-slate-200" />
+            <button
+              onClick={onOpenSettings}
+              title={
+                autoSaveStatus === 'conflict'
+                  ? 'Auto-save paused: file changed on disk. Save manually (Ctrl+S) or Save As.'
+                  : autoSaveStatus === 'error'
+                  ? 'Auto-save failed. Click to open Settings or save manually (Ctrl+S).'
+                  : 'Auto-save settings (Ctrl+,)'
+              }
+              className={cn(
+                'flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer',
+                autoSaveStatus === 'saving' && 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+                autoSaveStatus === 'saved' && 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                autoSaveStatus === 'conflict' && 'bg-amber-50 text-amber-800 border border-amber-300',
+                autoSaveStatus === 'error' && 'bg-red-50 text-red-700 border border-red-200',
+                autoSaveStatus === 'idle' && 'text-slate-500 hover:bg-slate-100'
+              )}
+            >
+              {autoSaveStatus === 'saving' && <Loader2 size={10} className="animate-spin" />}
+              {autoSaveStatus === 'saved' && <Check size={10} />}
+              {(autoSaveStatus === 'conflict' || autoSaveStatus === 'error') && <AlertTriangle size={10} />}
+              <span>
+                {autoSaveStatus === 'saving' && 'Auto-saving…'}
+                {autoSaveStatus === 'saved' && 'Auto-saved'}
+                {autoSaveStatus === 'conflict' && 'Auto-save paused'}
+                {autoSaveStatus === 'error' && 'Auto-save failed'}
+                {autoSaveStatus === 'idle' && 'Auto-save on'}
+              </span>
+            </button>
+          </>
+        )}
 
         {vimMode && (
           <>

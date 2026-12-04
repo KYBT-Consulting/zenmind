@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, X } from 'lucide-react';
+import { Lock, Plus, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { DesktopFileService } from '../../services/desktopFileService';
 
@@ -7,6 +7,8 @@ export interface TabSummary {
   id: string;
   title: string;
   dirty: boolean;
+  encrypted?: boolean;
+  locked?: boolean;
 }
 
 interface TabBarProps {
@@ -72,6 +74,16 @@ export const TabBar: React.FC<TabBarProps> = ({
                   : 'bg-slate-200/60 border-transparent text-slate-600 hover:bg-slate-200'
               )}
             >
+              {tab.encrypted && (
+                <Lock
+                  size={11}
+                  aria-label={tab.locked ? 'Encrypted and locked' : 'Password-protected'}
+                  className={cn(
+                    'shrink-0',
+                    tab.locked ? 'text-amber-600' : 'text-emerald-600'
+                  )}
+                />
+              )}
               <span className="truncate flex-1">{tab.title || 'Untitled'}</span>
               {tab.dirty && (
                 <span

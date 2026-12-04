@@ -172,4 +172,19 @@ describe('JSON import errors', () => {
     expect(res.success).toBe(true);
     expect(res.title).toBe('Imported Document');
   });
+
+  it('recognizes password-encrypted .zenmind envelopes without treating them as invalid maps', async () => {
+    const envelope = {
+      version: '1.0.0',
+      encrypted: true,
+      kdf: { name: 'PBKDF2', hash: 'SHA-512', salt: 'AAAAAAAAAAAAAAAAAAAAAA==', iterations: 600000 },
+      cipher: { name: 'AES-256-GCM', iv: 'AAAAAAAAAAAAAAAA' },
+      ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+    };
+    const res = await MindMapFormatService.parseText(JSON.stringify(envelope), '/vault/Secret Plan.zenmind');
+    expect(res.success).toBe(true);
+    expect(res.title).toBe('Secret Plan');
+    expect(res.data).toBeUndefined();
+    expect(res.encryptedEnvelope).toEqual(envelope);
+  });
 });
