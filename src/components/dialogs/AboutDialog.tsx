@@ -15,6 +15,7 @@ import { DesktopFileService } from '../../services/desktopFileService';
 import { UpdateService } from '../../services/updateService';
 import { UPDATE_FOUND_EVENT } from '../floating/UpdateBanner';
 import { useDialogA11y } from '../../lib/useDialogA11y';
+import { useSettings } from '../../lib/settings';
 import logoUrl from '../../assets/zenmind-logo.svg';
 
 export const APP_VERSION = pkg.version || '0.6.0';
@@ -38,7 +39,8 @@ const RELEASE_HIGHLIGHTS = [
 export const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [copied, setCopied] = useState(false);
-  const [autoCheck, setAutoCheck] = useState(() => UpdateService.getAutoCheck());
+  const [settings] = useSettings();
+  const autoCheck = settings.autoCheckUpdates;
   const [updateStatus, setUpdateStatus] = useState<
     { kind: 'idle' } | { kind: 'checking' } | { kind: 'current' } | { kind: 'found'; version: string } | { kind: 'error'; message: string }
   >({ kind: 'idle' });
@@ -61,7 +63,6 @@ export const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => 
   };
 
   const handleToggleAutoCheck = (enabled: boolean) => {
-    setAutoCheck(enabled);
     UpdateService.setAutoCheck(enabled);
   };
 

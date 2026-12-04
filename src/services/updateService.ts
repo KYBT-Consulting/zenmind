@@ -2,6 +2,7 @@ import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { DesktopFileService } from './desktopFileService';
+import { loadSettings, updateSettings } from '../lib/settings';
 
 export const RELEASES_URL = 'https://github.com/KYBT-Consulting/zenmind/releases/latest';
 const AUTO_CHECK_KEY = 'zenmind_auto_update_check';
@@ -41,7 +42,7 @@ export class UpdateService {
 
   static getAutoCheck(): boolean {
     try {
-      return localStorage.getItem(AUTO_CHECK_KEY) !== 'false';
+      return loadSettings().autoCheckUpdates;
     } catch {
       return true;
     }
@@ -50,6 +51,7 @@ export class UpdateService {
   static setAutoCheck(enabled: boolean): void {
     try {
       localStorage.setItem(AUTO_CHECK_KEY, String(enabled));
+      updateSettings({ autoCheckUpdates: enabled });
     } catch {
       // storage unavailable: the default (enabled) applies next launch
     }

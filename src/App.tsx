@@ -22,6 +22,7 @@ import { HyperlinkDialog } from './components/dialogs/HyperlinkDialog';
 import { TemplateGalleryDialog } from './components/dialogs/TemplateGalleryDialog';
 import { HistorySnapshotsDialog } from './components/dialogs/HistorySnapshotsDialog';
 import { ShortcutsDialog } from './components/dialogs/ShortcutsDialog';
+import { SettingsDialog } from './components/dialogs/SettingsDialog';
 import { AboutDialog } from './components/dialogs/AboutDialog';
 import { SearchBar } from './components/search/SearchBar';
 import { DesktopFileService } from './services/desktopFileService';
@@ -32,7 +33,16 @@ import { FolderImportService } from './services/folderImportService';
 import { MindMapFormatService } from './services/mindMapFormatService';
 import { SnapshotService } from './services/snapshotService';
 import { sanitizeMapData } from './lib/sanitize';
-import { loadTagVisibility, saveTagVisibility, type TagVisibility } from './lib/tagVisibility';
+import { type TagVisibility } from './lib/tagVisibility';
+import {
+  buildBlankMapData,
+  loadInitialViewMode,
+  loadSettings,
+  saveLastViewMode,
+  useSettings,
+  type AppSettings,
+} from './lib/settings';
+import { canAutoSaveTab, verifySafeToAutoSave, type AutoSaveStatus } from './lib/autoSave';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { TabBar } from './components/tabs/TabBar';
 import { MobileBottomBar } from './components/mobile/MobileBottomBar';
@@ -66,9 +76,7 @@ interface TabView {
 }
 
 const EMPTY_VIEW: TabView = { activeNode: null, canUndo: false, canRedo: false, scale: 100, data: DEFAULT_INITIAL_DATA };
-const BLANK_MAP = () => ({ data: { text: 'Central Topic', expand: true }, children: [] });
 const SESSION_STORAGE_KEY = 'zenmind_session_v1';
-const VIM_MODE_STORAGE_KEY = 'zenmind_vim_mode_v1';
 
 let tabCounter = 0;
 const makeTab = (title: string, initialData: any, filePath?: string): TabInfo => ({
@@ -81,37 +89,39 @@ const makeTab = (title: string, initialData: any, filePath?: string): TabInfo =>
   dirty: false,
 });
 
-function loadInitialSession(): { tabs: TabInfo[]; activeId: string } {
+function loadInitialSession(settings: AppSettings): { tabs: TabInfo[]; activeId: string } {
   let hadSession = false;
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SESSION_STORAGE_KEY) : null;
     if (raw) {
       hadSession = true;
-      const parsed = JSON.parse(raw);
-      // Saved files are reopened from disk (desktop); only unsaved work comes from the cache.
-      // The web build can't reopen files by path, so those entries are skipped there.
-      const canReadDisk = DesktopFileService.isTauri();
-      const loaded: TabInfo[] = planRestore(parsed?.tabs).flatMap((entry): TabInfo[] => {
-        if (entry.kind === 'cache') {
-          return [
-            {
-              id: `tab-${++tabCounter}`,
-              title: entry.title,
-              filePath: entry.filePath,
-              initialData: sanitizeMapData(entry.data),
-              savedJson: entry.savedJson,
-              savedTitle: entry.savedTitle,
-              dirty: entry.dirty,
-              diskFingerprint: entry.diskFingerprint,
-            },
-          ];
+      if (settings.restoreSession) {
+        const parsed = JSON.parse(raw);
+        // Saved files are reopened from disk (desktop); only unsaved work comes from the cache.
+        // The web build can't reopen files by path, so those entries are skipped there.
+        const canReadDisk = DesktopFileService.isTauri();
+        const loaded: TabInfo[] = planRestore(parsed?.tabs).flatMap((entry): TabInfo[] => {
+          if (entry.kind === 'cache') {
+            return [
+              {
+                id: `tab-${++tabCounter}`,
+                title: entry.title,
+                filePath: entry.filePath,
+                initialData: sanitizeMapData(entry.data),
+                savedJson: entry.savedJson,
+                savedTitle: entry.savedTitle,
+                dirty: entry.dirty,
+                diskFingerprint: entry.diskFingerprint,
+              },
+            ];
+          }
+          if (!canReadDisk) return [];
+          return [{ ...makeTab(entry.title, null, entry.filePath), loading: true }];
+        });
+        if (loaded.length > 0) {
+          const idx = typeof parsed?.activeIndex === 'number' && loaded[parsed.activeIndex] ? parsed.activeIndex : 0;
+          return { tabs: loaded, activeId: loaded[idx].id };
         }
-        if (!canReadDisk) return [];
-        return [{ ...makeTab(entry.title, null, entry.filePath), loading: true }];
-      });
-      if (loaded.length > 0) {
-        const idx = typeof parsed?.activeIndex === 'number' && loaded[parsed.activeIndex] ? parsed.activeIndex : 0;
-        return { tabs: loaded, activeId: loaded[idx].id };
       }
     }
   } catch {
@@ -119,25 +129,29 @@ function loadInitialSession(): { tabs: TabInfo[]; activeId: string } {
   }
   // First launch shows the starter map; afterwards, nothing to restore means a blank map
   const first = hadSession
-    ? makeTab('Untitled Mind Map', BLANK_MAP())
+    ? makeTab('Untitled Mind Map', buildBlankMapData(settings))
     : makeTab('ZenMind Project', DEFAULT_INITIAL_DATA);
   return { tabs: [first], activeId: first.id };
 }
 
 export default function App() {
-  const [initialSession] = useState(loadInitialSession);
+  const [settings, patchSettings] = useSettings();
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const [initialSession] = useState(() => loadInitialSession(loadSettings()));
   const [tabs, setTabs] = useState<TabInfo[]>(initialSession.tabs);
   const [activeId, setActiveId] = useState<string>(initialSession.activeId);
   const [engines, setEngines] = useState<Record<string, MindMapEngine>>({});
   const [views, setViews] = useState<Record<string, TabView>>({});
-  const [viewMode, setViewMode] = useState<WorkspaceViewMode>('mindmap');
-  const [showOutline, setShowOutline] = useState(false);
-  const [showInspector, setShowInspector] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
+  const [viewMode, setViewMode] = useState<WorkspaceViewMode>(() => loadInitialViewMode(loadSettings()));
+  const [showOutline, setShowOutline] = useState(() => loadSettings().showOutlineOnStart);
+  const [showInspector, setShowInspector] = useState(() => {
+    const startOpen = loadSettings().showInspectorOnStart;
+    return typeof window !== 'undefined' ? window.innerWidth >= 768 && startOpen : startOpen;
+  });
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('node');
   const [inspectorTabRequest, setInspectorTabRequest] = useState(0);
-  const [showMiniMap, setShowMiniMap] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(() => loadSettings().showMiniMapOnStart);
   const [isFormatPainterActive, setIsFormatPainterActive] = useState(false);
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showFormulaDialog, setShowFormulaDialog] = useState(false);
@@ -145,16 +159,15 @@ export default function App() {
   const [showTemplatesDialog, setShowTemplatesDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [showShortcutsDialog, setShowShortcutsDialog] = useState(false);
+  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [showAboutDialog, setShowAboutDialog] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuEventInfo | null>(null);
-  const [vimMode, setVimMode] = useState<boolean>(() => {
-    try {
-      return typeof localStorage !== 'undefined' && localStorage.getItem(VIM_MODE_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [tagVisibility, setTagVisibility] = useState<TagVisibility>(loadTagVisibility);
+  const vimMode = settings.vimMode;
+  const tagVisibility = settings.tagVisibility;
+  const [autoSaveStates, setAutoSaveStates] = useState<Record<string, AutoSaveStatus>>({});
+  const pausedAutoSaveTabsRef = useRef<Set<string>>(new Set());
+  const inFlightAutoSavesRef = useRef<Set<string>>(new Set());
+  const savedBadgeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showSearch, setShowSearch] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -272,6 +285,17 @@ export default function App() {
   const forgetTab = (id: string) => {
     delete callbacksCache.current[id];
     delete lastActiveNode.current[id];
+    pausedAutoSaveTabsRef.current.delete(id);
+    inFlightAutoSavesRef.current.delete(id);
+    if (savedBadgeTimersRef.current[id]) {
+      clearTimeout(savedBadgeTimersRef.current[id]);
+      delete savedBadgeTimersRef.current[id];
+    }
+    setAutoSaveStates((prev) => {
+      if (!(id in prev)) return prev;
+      const { [id]: _gone, ...rest } = prev;
+      return rest;
+    });
     setEngines((prev) => {
       const { [id]: _gone, ...rest } = prev;
       return rest;
@@ -327,19 +351,15 @@ export default function App() {
   }, []);
 
   const handleNewFile = useCallback(() => {
-    openInNewTab('Untitled Mind Map', BLANK_MAP());
+    openInNewTab('Untitled Mind Map', buildBlankMapData(settingsRef.current));
   }, [openInNewTab]);
-
-  const handleSelectTab = useCallback((id: string) => {
-    setActiveId(id);
-    setIsFormatPainterActive(false);
-  }, []);
 
   const handleCloseTab = useCallback(
     async (id: string) => {
       const tab = tabs.find((t) => t.id === id);
       if (!tab) return;
       if (
+        settingsRef.current.confirmBeforeClose &&
         isDirty(tab) &&
         !(await DesktopFileService.confirm(`"${tab.title}" has unsaved changes. Close it anyway?`))
       ) {
@@ -348,7 +368,7 @@ export default function App() {
       forgetTab(id);
       const remaining = tabs.filter((t) => t.id !== id);
       if (remaining.length === 0) {
-        const fresh = makeTab('Untitled Mind Map', BLANK_MAP());
+        const fresh = makeTab('Untitled Mind Map', buildBlankMapData(settingsRef.current));
         setTabs([fresh]);
         setActiveId(fresh.id);
         return;
@@ -365,7 +385,7 @@ export default function App() {
   // File Save / Save As (.zenmind JSON) - Native Desktop & Web. Works on any tab, not just
   // the active one, so the exit prompt can save every tab with unsaved changes.
   const saveTab = useCallback(
-    async (id: string, options: { saveAs?: boolean; title?: string; filePath?: string } = {}) => {
+    async (id: string, options: { saveAs?: boolean; title?: string; filePath?: string; silent?: boolean } = {}) => {
       const tab = tabsRef.current.find((t) => t.id === id);
       const eng = enginesRef.current[id];
       if (!tab || !eng) return;
@@ -379,6 +399,8 @@ export default function App() {
         { saveAs: options.saveAs }
       );
       if (result.success) {
+        // Manual or successful save resolves any paused auto-save conflict on this tab
+        pausedAutoSaveTabsRef.current.delete(id);
         // Saved state is what was written, not whatever the user typed while the dialog was open
         updateTab(id, {
           savedJson: savedTree,
@@ -388,12 +410,74 @@ export default function App() {
           ...(result.filePath ? { filePath: result.filePath } : {}),
           ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
         });
-      } else if (!result.canceled && result.error) {
+        if (!options.silent) {
+          setAutoSaveStates((prev) => {
+            if (!(id in prev)) return prev;
+            const { [id]: _cleared, ...rest } = prev;
+            return rest;
+          });
+        }
+      } else if (!result.canceled && result.error && !options.silent) {
         setToastMessage('Could not save: ' + ((result.error as any)?.message || result.error));
       }
       return result;
     },
     [updateTab]
+  );
+
+  const autoSaveTab = useCallback(
+    async (id: string) => {
+      if (!DesktopFileService.isTauri() || !settingsRef.current.autoSaveEnabled) return;
+      if (pausedAutoSaveTabsRef.current.has(id) || inFlightAutoSavesRef.current.has(id)) return;
+      const tab = tabsRef.current.find((t) => t.id === id);
+      if (!canAutoSaveTab(tab) || !tab?.filePath) return;
+
+      inFlightAutoSavesRef.current.add(id);
+      setAutoSaveStates((prev) => ({ ...prev, [id]: 'saving' }));
+      try {
+        const safety = await verifySafeToAutoSave(tab.filePath, tab.diskFingerprint, async (path) => {
+          const disk = await DesktopFileService.readMapFile(path);
+          return disk.fingerprint ?? null;
+        });
+        if (safety !== 'ok') {
+          pausedAutoSaveTabsRef.current.add(id);
+          setAutoSaveStates((prev) => ({ ...prev, [id]: 'conflict' }));
+          setToastMessage(
+            `Auto-save paused for "${tab.title}" because the file changed on disk. Use Save (Ctrl+S) or Save As to resolve.`
+          );
+          return;
+        }
+
+        const result = await saveTab(id, { silent: true });
+        if (result?.success) {
+          setAutoSaveStates((prev) => ({ ...prev, [id]: 'saved' }));
+          if (savedBadgeTimersRef.current[id]) clearTimeout(savedBadgeTimersRef.current[id]);
+          savedBadgeTimersRef.current[id] = setTimeout(() => {
+            setAutoSaveStates((prev) => (prev[id] === 'saved' ? { ...prev, [id]: 'idle' } : prev));
+            delete savedBadgeTimersRef.current[id];
+          }, 3000);
+        } else {
+          setAutoSaveStates((prev) => ({ ...prev, [id]: 'error' }));
+        }
+      } catch {
+        setAutoSaveStates((prev) => ({ ...prev, [id]: 'error' }));
+      } finally {
+        inFlightAutoSavesRef.current.delete(id);
+      }
+    },
+    [saveTab]
+  );
+
+  const handleSelectTab = useCallback(
+    (id: string) => {
+      const prevId = activeIdRef.current;
+      if (prevId !== id && settingsRef.current.autoSaveEnabled && settingsRef.current.autoSaveOnBlur) {
+        void autoSaveTab(prevId);
+      }
+      setActiveId(id);
+      setIsFormatPainterActive(false);
+    },
+    [autoSaveTab]
   );
   const saveActiveTab = useCallback(
     (options: { saveAs?: boolean; title?: string; filePath?: string } = {}) => saveTab(activeTab.id, options),
@@ -543,20 +627,25 @@ export default function App() {
     Object.values(engines).forEach((eng) => eng.setTagVisibility(tagVisibility));
   }, [engines, tagVisibility]);
 
-  const handleTagVisibilityChange = useCallback((next: TagVisibility) => {
-    setTagVisibility(next);
-    saveTagVisibility(next);
-  }, []);
+  const handleTagVisibilityChange = useCallback(
+    (next: TagVisibility) => {
+      patchSettings({ tagVisibility: next });
+    },
+    [patchSettings]
+  );
 
-  const handleToggleVimMode = useCallback((enabled: boolean) => {
-    setVimMode(enabled);
-    try {
-      localStorage.setItem(VIM_MODE_STORAGE_KEY, String(enabled));
-    } catch {
-      // ignore storage errors
-    }
-    setToastMessage(enabled ? 'Vim Navigation Mode enabled (h/j/k/l, o/O, i, x, u, f)' : 'Vim Navigation Mode disabled');
-  }, []);
+  const handleToggleVimMode = useCallback(
+    (enabled: boolean) => {
+      patchSettings({ vimMode: enabled });
+      setToastMessage(enabled ? 'Vim Navigation Mode enabled (h/j/k/l, o/O, i, x, u, f)' : 'Vim Navigation Mode disabled');
+    },
+    [patchSettings]
+  );
+
+  // Remember the last active workspace view for startupView: 'remember'
+  useEffect(() => {
+    saveLastViewMode(viewMode);
+  }, [viewMode]);
 
   const handleRestoreSnapshot = useCallback(
     (data: any, label: string) => {
@@ -657,7 +746,7 @@ export default function App() {
 
       setTabs((prev) => {
         const next = prev.flatMap((t) => replacements.get(t.id) ?? [t]);
-        return next.length > 0 ? next : [makeTab('Untitled Mind Map', BLANK_MAP())];
+        return next.length > 0 ? next : [makeTab('Untitled Mind Map', buildBlankMapData(settingsRef.current))];
       });
 
       const notices: string[] = [];
@@ -730,6 +819,7 @@ export default function App() {
     let disposed = false;
     getCurrentWindow()
       .onCloseRequested(async (event) => {
+        if (!settingsRef.current.confirmBeforeClose) return;
         const dirtyTabs = tabsRef.current.filter(isDirty);
         if (dirtyTabs.length === 0) return;
         const names = dirtyTabs.map((t) => `"${t.title}"`).join(', ');
@@ -771,8 +861,40 @@ export default function App() {
     };
   }, [writeSession]);
 
-  // Periodic automatic version history snapshot (every 15s of settled edits per active tab)
+  // Desktop auto-save (debounced after edits settle on saved .zenmind files)
   useEffect(() => {
+    if (!DesktopFileService.isTauri() || !settings.autoSaveEnabled) return;
+    if (!canAutoSaveTab(activeTab)) return;
+    const timer = setTimeout(() => {
+      void autoSaveTab(activeTab.id);
+    }, settings.autoSaveDelayMs);
+    return () => clearTimeout(timer);
+  }, [
+    settings.autoSaveEnabled,
+    settings.autoSaveDelayMs,
+    activeTab.id,
+    activeTab.dirty,
+    activeTab.title,
+    activeTab.filePath,
+    mindMapData,
+    autoSaveTab,
+  ]);
+
+  // Desktop auto-save flush when window loses focus
+  useEffect(() => {
+    if (!DesktopFileService.isTauri() || !settings.autoSaveEnabled || !settings.autoSaveOnBlur) return;
+    const onBlur = () => {
+      tabsRef.current.forEach((tab) => {
+        if (canAutoSaveTab(tab)) void autoSaveTab(tab.id);
+      });
+    };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [settings.autoSaveEnabled, settings.autoSaveOnBlur, autoSaveTab]);
+
+  // Periodic automatic version history snapshot (configurable interval & retention)
+  useEffect(() => {
+    if (!settings.autoSnapshotEnabled) return;
     const timer = setTimeout(() => {
       const eng = enginesRef.current[activeTab.id];
       if (!eng) return;
@@ -782,16 +904,23 @@ export default function App() {
         docId: activeTab.id,
         docTitle: activeTab.title,
         isAuto: true,
+        maxPerDoc: settingsRef.current.maxSnapshotsPerDoc,
         data,
       });
-    }, 15000);
+    }, settings.autoSnapshotIntervalMs);
     return () => clearTimeout(timer);
-  }, [activeTab.id, activeTab.title, mindMapData]);
+  }, [
+    settings.autoSnapshotEnabled,
+    settings.autoSnapshotIntervalMs,
+    activeTab.id,
+    activeTab.title,
+    mindMapData,
+  ]);
 
   // Warn before closing/reloading browser tab if any document has unsaved edits
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (tabsRef.current.some(isDirty)) {
+      if (settingsRef.current.confirmBeforeClose && tabsRef.current.some(isDirty)) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -806,6 +935,12 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setShowSearch(true);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        setShowSettingsDialog((v) => !v);
         return;
       }
 
@@ -843,6 +978,7 @@ export default function App() {
         showTemplatesDialog ||
         showHistoryDialog ||
         showShortcutsDialog ||
+        showSettingsDialog ||
         showAboutDialog ||
         showExportDialog ||
         showImageDialog ||
@@ -915,6 +1051,7 @@ export default function App() {
     showTemplatesDialog,
     showHistoryDialog,
     showShortcutsDialog,
+    showSettingsDialog,
     showAboutDialog,
     showExportDialog,
     showImageDialog,
@@ -974,6 +1111,7 @@ export default function App() {
         onOpenTemplates={() => setShowTemplatesDialog(true)}
         onOpenHistory={() => setShowHistoryDialog(true)}
         onOpenShortcuts={() => setShowShortcutsDialog(true)}
+        onOpenSettings={() => setShowSettingsDialog(true)}
         onOpenAbout={() => setShowAboutDialog(true)}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -1216,6 +1354,13 @@ export default function App() {
           onToggleInspector={() => setShowInspector(!showInspector)}
           onOpenAIDialog={() => setAiDialogState({ isOpen: true, mode: 'generate' })}
           vimMode={vimMode}
+          autoSaveStatus={
+            !DesktopFileService.isTauri() || !settings.autoSaveEnabled
+              ? 'off'
+              : autoSaveStates[activeTab.id] ??
+                (activeTab.filePath && isZenMindPath(activeTab.filePath) ? 'idle' : 'off')
+          }
+          onOpenSettings={() => setShowSettingsDialog(true)}
           onOpenShortcuts={() => setShowShortcutsDialog(true)}
           onOpenAbout={() => setShowAboutDialog(true)}
         />
@@ -1293,6 +1438,16 @@ export default function App() {
         vimMode={vimMode}
         onToggleVimMode={handleToggleVimMode}
         onClose={() => setShowShortcutsDialog(false)}
+      />
+
+      <SettingsDialog
+        isOpen={showSettingsDialog}
+        settings={settings}
+        onUpdateSettings={patchSettings}
+        onOpenShortcuts={() => setShowShortcutsDialog(true)}
+        onOpenAIDialog={() => setAiDialogState({ isOpen: true, mode: 'generate' })}
+        onClose={() => setShowSettingsDialog(false)}
+        onNotify={(msg) => setToastMessage(msg)}
       />
 
       <AboutDialog
