@@ -29,6 +29,7 @@ import { SearchBar } from './components/search/SearchBar';
 import { DesktopFileService } from './services/desktopFileService';
 import { decideReopen, detectConflict, planRestore, recoveredTitle, toPersistedTab } from './lib/session';
 import { baseNameOf, fileNameOf, isZenMindPath } from './lib/filePaths';
+import { fileFingerprint } from './lib/fingerprint';
 import { UpdateBanner } from './components/floating/UpdateBanner';
 import { FolderImportService } from './services/folderImportService';
 import { MindMapFormatService } from './services/mindMapFormatService';
@@ -78,9 +79,22 @@ interface TabInfo {
   lockedEnvelope?: EncryptedZenMindEnvelope;
   /** Remember whether the tab had unsaved edits when locked in-place */
   lockedDirty?: boolean;
+  /**
+   * Hash of the last-saved content signature, kept instead of savedJson while an encrypted tab
+   * is locked (savedJson is plaintext). After unlocking, dirty is checked against this hash so
+   * edits made before the lock stay unsaved until a real save.
+   */
+  savedHash?: string;
 }
 
 const isDirty = (t: TabInfo) => t.dirty || !!t.lockedDirty || t.title !== t.savedTitle;
+
+/** Saved-hash placeholder for content that has never been saved: no signature matches it */
+const NEVER_SAVED_HASH = 'never-saved';
+
+/** Whether a content signature differs from the tab's saved baseline (full signature or its hash). */
+const differsFromSaved = (t: TabInfo, signature: string) =>
+  t.savedJson !== null ? signature !== t.savedJson : fileFingerprint(signature) !== t.savedHash;
 
 interface TabView {
   activeNode: ActiveNodeInfo | null;
@@ -191,7 +205,8 @@ export default function App() {
   const encryptionSessionsRef = useRef<Record<string, TabEncryptionSession>>({});
   const lastActivityRef = useRef<number>(Date.now());
   const pausedAutoSaveTabsRef = useRef<Set<string>>(new Set());
-  const inFlightAutoSavesRef = useRef<Set<string>>(new Set());
+  /** Auto-saves being written, so locking can wait for one to finish */
+  const inFlightAutoSavesRef = useRef<Map<string, Promise<void>>>(new Map());
   const savedBadgeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showSearch, setShowSearch] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -226,9 +241,9 @@ export default function App() {
   const recomputeDirty = (id: string) => {
     setTabs((prev) =>
       prev.map((t) => {
-        if (t.id !== id || t.savedJson === null) return t;
+        if (t.id !== id || (t.savedJson === null && !t.savedHash)) return t;
         const eng = enginesRef.current[id];
-        const dirty = eng ? eng.getContentSignature() !== t.savedJson : t.dirty;
+        const dirty = eng ? differsFromSaved(t, eng.getContentSignature()) : t.dirty;
         return dirty === t.dirty ? t : { ...t, dirty };
       })
     );
@@ -250,7 +265,16 @@ export default function App() {
           const signature = eng.getContentSignature();
           updateView(id, { data: tree });
           setTabs((prev) =>
-            prev.map((t) => (t.id === id && t.savedJson === null ? { ...t, savedJson: signature } : t))
+            prev.map((t) => {
+              if (t.id !== id || t.savedJson !== null) return t;
+              // Unlocked after a lock with unsaved edits: compare with the pre-lock saved hash
+              if (t.savedHash) {
+                return differsFromSaved(t, signature)
+                  ? { ...t, dirty: true }
+                  : { ...t, dirty: false, savedJson: signature, savedHash: undefined };
+              }
+              return { ...t, savedJson: signature };
+            })
           );
         },
         onActiveNodeChange: (activeNode: ActiveNodeInfo | null) => {
@@ -390,19 +414,43 @@ export default function App() {
     ) => {
       const current = tabsRef.current;
       const existing = filePath ? current.find((t) => t.filePath === filePath) : undefined;
-      if (existing) {
-        setActiveId(existing.id);
-        if (existing.lockedEnvelope && promptNow) {
-          setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: existing.id });
-        }
-        return;
-      }
-      const tab: TabInfo = {
+      const makeLockedTab = (): TabInfo => ({
         ...makeTab(title, null, filePath),
         encrypted: true,
         lockedEnvelope: envelope,
         diskFingerprint,
-      };
+      });
+      if (existing) {
+        // Same rules as plaintext reopen: never keep showing a stale copy of a file that changed
+        const action = decideReopen({ ...existing, dirty: isDirty(existing) }, diskFingerprint);
+        if (action === 'focus') {
+          setActiveId(existing.id);
+          if (existing.lockedEnvelope && promptNow) {
+            setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: existing.id });
+          }
+          return;
+        }
+        void (async () => {
+          if (
+            action === 'confirm' &&
+            !(await DesktopFileService.confirm(
+              `"${existing.title}" has unsaved changes, and the file has changed on disk.\n\nReload it from disk and discard your changes?`
+            ))
+          ) {
+            setActiveId(existing.id);
+            return;
+          }
+          const fresh = makeLockedTab();
+          forgetTab(existing.id);
+          const next = tabsRef.current.map((t) => (t.id === existing.id ? fresh : t));
+          tabsRef.current = next;
+          setTabs(next);
+          setActiveId(fresh.id);
+          if (promptNow) setPasswordDialog({ isOpen: true, mode: 'unlock', tabId: fresh.id });
+        })();
+        return;
+      }
+      const tab = makeLockedTab();
       const only = current.length === 1 ? current[0] : null;
       const replace = !!only && !isDirty(only) && !only.filePath && only.title === 'Untitled Mind Map';
       if (replace) forgetTab(only!.id);
@@ -464,8 +512,35 @@ export default function App() {
       } = {}
     ) => {
       const tab = tabsRef.current.find((t) => t.id === id);
+      if (!tab) return;
+
+      // A locked tab has no engine, but its in-memory envelope already holds the latest
+      // (encrypted) content, so it can be written without asking for the password
+      if (tab.lockedEnvelope) {
+        const result = await DesktopFileService.saveEncryptedEnvelope(
+          tab.lockedEnvelope,
+          options.title ?? tab.title,
+          options.filePath ?? tab.filePath,
+          { saveAs: options.saveAs }
+        );
+        if (result.success) {
+          pausedAutoSaveTabsRef.current.delete(id);
+          updateTab(id, {
+            lockedDirty: false,
+            savedHash: undefined,
+            savedTitle: options.title ?? tab.title,
+            ...(options.title ? { title: options.title } : {}),
+            ...(result.filePath ? { filePath: result.filePath } : {}),
+            ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
+          });
+        } else if (!result.canceled && result.error && !options.silent) {
+          setToastMessage('Could not save: ' + ((result.error as any)?.message || result.error));
+        }
+        return result;
+      }
+
       const eng = enginesRef.current[id];
-      if (!tab || !eng || tab.lockedEnvelope) return;
+      if (!eng) return;
 
       const encryptionSession =
         options.encryptionSessionOverride !== undefined
@@ -507,16 +582,26 @@ export default function App() {
       if (result.success) {
         // Manual or successful save resolves any paused auto-save conflict on this tab
         pausedAutoSaveTabsRef.current.delete(id);
+        const fileFields = {
+          ...(result.filePath ? { filePath: result.filePath } : {}),
+          ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
+        };
+        // Locked while the write was in flight: the engine is gone and the lock already
+        // recorded the dirty state, so only note where the file is now
+        if (tabsRef.current.find((t) => t.id === id)?.lockedEnvelope) {
+          updateTab(id, fileFields);
+          return result;
+        }
         // Saved state is what was written, not whatever the user typed while the dialog was open
         updateTab(id, {
+          savedHash: undefined,
           savedJson: savedTree,
           savedTitle: titleToSave,
           ...(options.title ? { title: options.title } : {}),
           dirty: enginesRef.current[id]?.getContentSignature() !== savedTree,
           lockedDirty: false,
           encrypted: Boolean(encryptionSession),
-          ...(result.filePath ? { filePath: result.filePath } : {}),
-          ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
+          ...fileFields,
         });
         if (!options.silent) {
           setAutoSaveStates((prev) => {
@@ -536,44 +621,51 @@ export default function App() {
   const autoSaveTab = useCallback(
     async (id: string) => {
       if (!DesktopFileService.isTauri() || !settingsRef.current.autoSaveEnabled) return;
-      if (pausedAutoSaveTabsRef.current.has(id) || inFlightAutoSavesRef.current.has(id)) return;
+      if (pausedAutoSaveTabsRef.current.has(id)) return;
+      const pending = inFlightAutoSavesRef.current.get(id);
+      if (pending) return pending;
       const tab = tabsRef.current.find((t) => t.id === id);
       if (!canAutoSaveTab(tab ? { ...tab, locked: !!tab.lockedEnvelope } : null) || !tab?.filePath) return;
       // Never auto-save an encrypted tab if its key is not currently unlocked in memory
       if (tab.encrypted && !encryptionSessionsRef.current[id]) return;
 
-      inFlightAutoSavesRef.current.add(id);
+      const filePath = tab.filePath;
       setAutoSaveStates((prev) => ({ ...prev, [id]: 'saving' }));
-      try {
-        const safety = await verifySafeToAutoSave(tab.filePath, tab.diskFingerprint, async (path) => {
-          const disk = await DesktopFileService.readMapFile(path);
-          return disk.fingerprint ?? null;
-        });
-        if (safety !== 'ok') {
-          pausedAutoSaveTabsRef.current.add(id);
-          setAutoSaveStates((prev) => ({ ...prev, [id]: 'conflict' }));
-          setToastMessage(
-            `Auto-save paused for "${tab.title}" because the file changed on disk. Use Save (Ctrl+S) or Save As to resolve.`
-          );
-          return;
-        }
+      const run = async () => {
+        try {
+          const safety = await verifySafeToAutoSave(filePath, tab.diskFingerprint, async (path) => {
+            const disk = await DesktopFileService.readMapFile(path);
+            return disk.fingerprint ?? null;
+          });
+          if (safety !== 'ok') {
+            pausedAutoSaveTabsRef.current.add(id);
+            setAutoSaveStates((prev) => ({ ...prev, [id]: 'conflict' }));
+            setToastMessage(
+              `Auto-save paused for "${tab.title}" because the file changed on disk. Use Save (Ctrl+S) or Save As to resolve.`
+            );
+            return;
+          }
 
-        const result = await saveTab(id, { silent: true });
-        if (result?.success) {
-          setAutoSaveStates((prev) => ({ ...prev, [id]: 'saved' }));
-          if (savedBadgeTimersRef.current[id]) clearTimeout(savedBadgeTimersRef.current[id]);
-          savedBadgeTimersRef.current[id] = setTimeout(() => {
-            setAutoSaveStates((prev) => (prev[id] === 'saved' ? { ...prev, [id]: 'idle' } : prev));
-            delete savedBadgeTimersRef.current[id];
-          }, 3000);
-        } else {
+          const result = await saveTab(id, { silent: true });
+          if (result?.success) {
+            setAutoSaveStates((prev) => ({ ...prev, [id]: 'saved' }));
+            if (savedBadgeTimersRef.current[id]) clearTimeout(savedBadgeTimersRef.current[id]);
+            savedBadgeTimersRef.current[id] = setTimeout(() => {
+              setAutoSaveStates((prev) => (prev[id] === 'saved' ? { ...prev, [id]: 'idle' } : prev));
+              delete savedBadgeTimersRef.current[id];
+            }, 3000);
+          } else {
+            setAutoSaveStates((prev) => ({ ...prev, [id]: 'error' }));
+          }
+        } catch {
           setAutoSaveStates((prev) => ({ ...prev, [id]: 'error' }));
+        } finally {
+          inFlightAutoSavesRef.current.delete(id);
         }
-      } catch {
-        setAutoSaveStates((prev) => ({ ...prev, [id]: 'error' }));
-      } finally {
-        inFlightAutoSavesRef.current.delete(id);
-      }
+      };
+      const promise = run();
+      inFlightAutoSavesRef.current.set(id, promise);
+      return promise;
     },
     [saveTab]
   );
@@ -633,12 +725,18 @@ export default function App() {
       const session = encryptionSessionsRef.current[id];
       if (!tab || !eng || !session || tab.lockedEnvelope) return;
 
+      // Let a save that is already writing finish first, so it can't update the tab after the lock
+      const pending = inFlightAutoSavesRef.current.get(id);
+      if (pending) await pending;
+
       // Flush auto-save before locking if enabled on a desktop .zenmind file
       if (DesktopFileService.isTauri() && settingsRef.current.autoSaveEnabled && canAutoSaveTab(tab)) {
         await autoSaveTab(id);
       }
 
-      const latestTab = tabsRef.current.find((t) => t.id === id) ?? tab;
+      const latestTab = tabsRef.current.find((t) => t.id === id);
+      // Closed, already locked, or unlocked-then-relocked while waiting
+      if (!latestTab || latestTab.lockedEnvelope || enginesRef.current[id] !== eng) return;
       const plaintextPayload = JSON.stringify(
         {
           version: '1.0.0',
@@ -651,6 +749,9 @@ export default function App() {
       );
       const freshEnvelope = await encryptWithSession(plaintextPayload, session);
       const wasDirty = isDirty(latestTab);
+      // savedJson is plaintext and must go; keep only its hash so unlocking can tell whether
+      // the content still differs from what was last saved
+      const savedHash = latestTab.savedJson !== null ? fileFingerprint(latestTab.savedJson) : latestTab.savedHash;
 
       delete encryptionSessionsRef.current[id];
       delete callbacksCache.current[id];
@@ -666,6 +767,7 @@ export default function App() {
       updateTab(id, {
         initialData: null,
         savedJson: null,
+        savedHash,
         dirty: false,
         lockedDirty: wasDirty,
         encrypted: true,
@@ -712,6 +814,9 @@ export default function App() {
             title: parsed.title || tab.title,
             savedTitle: preserveDirty ? tab.savedTitle : parsed.title || tab.title,
             savedJson: null,
+            // With edits from before the lock, the first render is not the saved state: compare
+            // against the saved hash instead (see onFirstRender)
+            savedHash: preserveDirty ? tab.savedHash ?? NEVER_SAVED_HASH : undefined,
             dirty: preserveDirty,
             lockedDirty: false,
             encrypted: true,
@@ -729,6 +834,8 @@ export default function App() {
         const session = await createEncryptionSession(password, settingsRef.current.kdfStrength);
         encryptionSessionsRef.current[tabId] = session;
         updateTab(tabId, { encrypted: true });
+        // Snapshots taken while the map was plaintext would leave its content readable in localStorage
+        SnapshotService.clearDocSnapshots(tabId);
         setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
         const saved = await saveTab(tabId, {
           ...pendingSaveOptions,
@@ -1117,7 +1224,10 @@ export default function App() {
   }, [toastMessage]);
 
   // Persist open tabs & session state to localStorage for crash/refresh recovery
+  // Set by Settings → Clear session cache: stop caching for the rest of this run
+  const sessionWritesPausedRef = useRef(false);
   const writeSession = useCallback((sessionTabs: TabInfo[], sessionActiveId: string) => {
+    if (sessionWritesPausedRef.current) return;
     try {
       // Map content is cached only for tabs with unsaved changes; saved files are
       // remembered by path and reopened from disk next launch (see lib/session.ts)
@@ -1151,14 +1261,20 @@ export default function App() {
     let disposed = false;
     getCurrentWindow()
       .onCloseRequested(async (event) => {
-        if (!settingsRef.current.confirmBeforeClose) return;
-        const dirtyTabs = tabsRef.current.filter(isDirty);
+        // With the prompt turned off, unsaved plaintext edits are still cached for the next
+        // launch, but encrypted maps never are, so those always ask rather than vanish
+        const dirtyTabs = tabsRef.current.filter(
+          (t) => isDirty(t) && (settingsRef.current.confirmBeforeClose || t.encrypted)
+        );
         if (dirtyTabs.length === 0) return;
         const names = dirtyTabs.map((t) => `"${t.title}"`).join(', ');
+        const encryptedNote = dirtyTabs.some((t) => t.encrypted)
+          ? '\n\nUnsaved changes to password-protected maps cannot be recovered after closing.'
+          : '';
         const choice = await DesktopFileService.askSaveBeforeExit(
-          dirtyTabs.length === 1
+          (dirtyTabs.length === 1
             ? `${names} has unsaved changes. Save before closing?`
-            : `${dirtyTabs.length} maps have unsaved changes (${names}). Save them before closing?`
+            : `${dirtyTabs.length} maps have unsaved changes (${names}). Save them before closing?`) + encryptedNote
         );
         if (choice === 'cancel') {
           event.preventDefault();
@@ -1282,7 +1398,10 @@ export default function App() {
   // Warn before closing/reloading browser tab if any document has unsaved edits
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (settingsRef.current.confirmBeforeClose && tabsRef.current.some(isDirty)) {
+      const mustWarn = tabsRef.current.some(
+        (t) => isDirty(t) && (settingsRef.current.confirmBeforeClose || t.encrypted)
+      );
+      if (mustWarn) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -1300,12 +1419,6 @@ export default function App() {
         return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
-        e.preventDefault();
-        setShowSettingsDialog((v) => !v);
-        return;
-      }
-
       // Don't intercept when user is actively editing text in an input, textarea, or canvas node
       const target = e.target as HTMLElement;
       if (
@@ -1314,6 +1427,13 @@ export default function App() {
         target.isContentEditable ||
         engine?.isEditingText()
       ) {
+        return;
+      }
+
+      // Settings: not while typing, and never on top of the password prompt
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        if (!passwordDialog.isOpen) setShowSettingsDialog((v) => !v);
         return;
       }
 
@@ -1831,6 +1951,8 @@ export default function App() {
         docId={activeTab.id}
         docTitle={docTitle}
         engine={engine}
+        snapshotsDisabled={!!activeTab.encrypted}
+        maxPerDoc={settings.maxSnapshotsPerDoc}
         onRestoreToActive={handleRestoreSnapshot}
         onOpenInNewTab={(title, data) => openInNewTab(title, data)}
         onClose={() => setShowHistoryDialog(false)}
@@ -1848,6 +1970,14 @@ export default function App() {
         initialSection={settingsInitialSection}
         settings={settings}
         onUpdateSettings={patchSettings}
+        onClearSessionCache={() => {
+          sessionWritesPausedRef.current = true;
+          try {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+          } catch {
+            // ignore storage errors
+          }
+        }}
         onOpenShortcuts={() => setShowShortcutsDialog(true)}
         onOpenAIDialog={() => setAiDialogState({ isOpen: true, mode: 'generate' })}
         activeTabEncrypted={!!activeTab.encrypted}

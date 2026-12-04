@@ -190,4 +190,19 @@ describe('settings store', () => {
     expect(parseSettingsImport('not json').success).toBe(false);
     expect(parseSettingsImport('{"unrelated": 123}').success).toBe(false);
   });
+
+  it('imports only the keys a settings file contains, so the rest are kept', () => {
+    updateSettings({ autoSaveEnabled: false, encryptByDefault: true, tagVisibility: { date: false } as any });
+    const parsed = parseSettingsImport('{"vimMode": true, "tagVisibility": {"quadrant": false}}');
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.settings).toEqual({ vimMode: true, tagVisibility: { quadrant: false } });
+
+    const merged = updateSettings(parsed.settings);
+    expect(merged.vimMode).toBe(true);
+    expect(merged.autoSaveEnabled).toBe(false);
+    expect(merged.encryptByDefault).toBe(true);
+    expect(merged.tagVisibility.date).toBe(false);
+    expect(merged.tagVisibility.quadrant).toBe(false);
+  });
 });

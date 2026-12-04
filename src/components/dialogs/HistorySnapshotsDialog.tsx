@@ -20,6 +20,10 @@ interface HistorySnapshotsDialogProps {
   docId: string;
   docTitle: string;
   engine: MindMapEngine | null;
+  /** Password-protected maps are never snapshotted: snapshots are stored unencrypted */
+  snapshotsDisabled?: boolean;
+  /** Snapshots kept per map (Settings → Saving) */
+  maxPerDoc?: number;
   onRestoreToActive: (data: any, label: string) => void;
   onOpenInNewTab: (title: string, data: any) => void;
   onClose: () => void;
@@ -46,6 +50,8 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
   docId,
   docTitle,
   engine,
+  snapshotsDisabled = false,
+  maxPerDoc,
   onRestoreToActive,
   onOpenInNewTab,
   onClose,
@@ -87,7 +93,7 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
 
   const handleTakeSnapshot = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!engine) return;
+    if (!engine || snapshotsDisabled) return;
     const raw = engine.getData();
     if (!raw) return;
 
@@ -96,6 +102,7 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
       docTitle,
       label: labelInput.trim() || 'Manual checkpoint',
       isAuto: false,
+      maxPerDoc,
       data: raw,
     });
     if (created) {
@@ -169,6 +176,12 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
         </div>
 
         {/* Create Snapshot Bar */}
+        {snapshotsDisabled ? (
+          <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 text-xs text-slate-500">
+            Snapshots are turned off for password-protected maps, because they are stored unencrypted on this
+            device.
+          </div>
+        ) : (
         <form
           onSubmit={handleTakeSnapshot}
           className="px-5 py-3 bg-indigo-50/50 border-b border-indigo-100 flex flex-wrap items-center gap-2.5"
@@ -189,6 +202,7 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
             {justSaved ? 'Snapshot Saved!' : 'Take Snapshot Now'}
           </button>
         </form>
+        )}
 
         {/* Body */}
         <div className="flex flex-1 min-h-0 overflow-hidden">

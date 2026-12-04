@@ -33,7 +33,6 @@ import {
   MOUSEWHEEL_ACTION_OPTIONS,
   parseSettingsImport,
   resetSettings,
-  saveSettings,
   serializeSettingsExport,
   ZOOM_STEP_OPTIONS,
   type AppSettings,
@@ -68,6 +67,8 @@ interface SettingsDialogProps {
   initialSection?: SettingsSection;
   settings: AppSettings;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  /** Clears the session recovery cache and stops the app writing it again until restart */
+  onClearSessionCache: () => void;
   onOpenShortcuts: () => void;
   onOpenAIDialog: () => void;
   activeTabEncrypted?: boolean;
@@ -165,6 +166,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   initialSection = 'saving',
   settings,
   onUpdateSettings,
+  onClearSessionCache,
   onOpenShortcuts,
   onOpenAIDialog,
   activeTabEncrypted = false,
@@ -234,7 +236,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         onNotify?.(`Could not import settings: ${parsed.error}`);
         return;
       }
-      saveSettings(parsed.settings);
+      onUpdateSettings(parsed.settings);
       setStorageVersion((v) => v + 1);
       onNotify?.('Imported ZenMind settings successfully');
     } catch (err: any) {
@@ -247,16 +249,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   const handleClearSessionCache = async () => {
     if (storageStats.sessionBytes === 0) return;
     const confirmed = await DesktopFileService.confirm(
-      'Clear the cached session recovery data? Open tabs right now will not be closed, and your saved files on disk will not be affected.'
+      'Clear the cached session recovery data? Open tabs will not be closed, and your saved files on disk will not be affected.\n\nUntil ZenMind restarts, open tabs and unsaved edits will not be cached again, so they cannot be recovered after a crash.'
     );
     if (!confirmed) return;
-    try {
-      localStorage.removeItem('zenmind_session_v1');
-    } catch {
-      // ignore storage errors
-    }
+    onClearSessionCache();
     setStorageVersion((v) => v + 1);
-    onNotify?.('Cleared local session recovery cache');
+    onNotify?.('Cleared the session recovery cache. Session recovery is paused until ZenMind restarts.');
   };
 
   const handleCheckForUpdates = async () => {

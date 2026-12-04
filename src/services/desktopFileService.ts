@@ -3,7 +3,7 @@ import { readFile, readTextFile, rename, writeFile, writeTextFile } from '@tauri
 import { exportContentToBytes, exportFileType, toSafeFilename } from '../lib/exportFile';
 import { fileFingerprint } from '../lib/fingerprint';
 import { extensionOf, isZenMindPath, siblingPath } from '../lib/filePaths';
-import { encryptWithSession, type TabEncryptionSession } from '../lib/fileCrypto';
+import { encryptWithSession, type EncryptedZenMindEnvelope, type TabEncryptionSession } from '../lib/fileCrypto';
 
 export interface FileSaveResult {
   success: boolean;
@@ -94,7 +94,29 @@ export class DesktopFileService {
     const payload = options.encryptionSession
       ? JSON.stringify(await encryptWithSession(plaintextPayload, options.encryptionSession), null, 2)
       : plaintextPayload;
+    return this.writeZenMindPayload(payload, suggestedName, existingFilePath, options.saveAs);
+  }
 
+  /**
+   * Save a map that is already encrypted (a locked tab's in-memory envelope) without
+   * needing its password. Same destination rules as saveZenMindFile.
+   */
+  static async saveEncryptedEnvelope(
+    envelope: EncryptedZenMindEnvelope,
+    suggestedName: string = 'Untitled',
+    existingFilePath?: string,
+    options: { saveAs?: boolean } = {}
+  ): Promise<FileSaveResult> {
+    return this.writeZenMindPayload(JSON.stringify(envelope, null, 2), suggestedName, existingFilePath, options.saveAs);
+  }
+
+  private static async writeZenMindPayload(
+    payload: string,
+    suggestedName: string,
+    existingFilePath: string | undefined,
+    saveAs: boolean | undefined
+  ): Promise<FileSaveResult> {
+    const options = { saveAs };
     if (this.isTauri()) {
       try {
         // Write in place only to a ZenMind file. Save As, a new map, or a map imported from

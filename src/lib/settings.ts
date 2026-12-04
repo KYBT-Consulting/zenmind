@@ -474,8 +474,14 @@ export function serializeSettingsExport(settings: AppSettings): string {
   );
 }
 
-/** Parse and sanitize an exported settings JSON file (accepts wrapped or raw AppSettings object). */
-export function parseSettingsImport(raw: string): { success: true; settings: AppSettings } | { success: false; error: string } {
+/**
+ * Parse and sanitize an exported settings JSON file (accepts wrapped or raw AppSettings object).
+ * Returns only the settings the file contains, to merge over the current ones: a file holding a
+ * few keys must not reset everything else to defaults.
+ */
+export function parseSettingsImport(
+  raw: string
+): { success: true; settings: Partial<AppSettings> } | { success: false; error: string } {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -490,7 +496,19 @@ export function parseSettingsImport(raw: string): { success: true; settings: App
     if (!hasRecognizedKey) {
       return { success: false, error: 'No recognized ZenMind settings were found in this file.' };
     }
-    return { success: true, settings: sanitizeSettings(candidate) };
+    const clean = sanitizeSettings(candidate);
+    const patch: Partial<AppSettings> = {};
+    for (const key of knownKeys as (keyof AppSettings)[]) {
+      if (key in candidate) (patch as Record<string, unknown>)[key] = clean[key];
+    }
+    // Same for the tag options inside tagVisibility
+    const rawTags = candidate.tagVisibility;
+    if (patch.tagVisibility && rawTags && typeof rawTags === 'object') {
+      patch.tagVisibility = Object.fromEntries(
+        Object.entries(patch.tagVisibility).filter(([k]) => k in rawTags)
+      ) as AppSettings['tagVisibility'];
+    }
+    return { success: true, settings: patch };
   } catch {
     return { success: false, error: 'Invalid JSON file.' };
   }
