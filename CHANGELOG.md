@@ -4,7 +4,7 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
-## [Unreleased]
+## [0.7.1] - 2026-12-20
 
 ### Added
 - **See where a map is saved:** Hover over a tab to see the full path of its file. Maps that haven't been saved yet say so.
