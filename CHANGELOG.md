@@ -4,7 +4,7 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-20
 
 ### Added
 - **Open maps from your file manager (desktop app):** Double-click a `.zenmind` file, or use "Open with", to open it in ZenMind. If ZenMind is already running, the map opens as a new tab in the open window instead of starting a second copy. Launching ZenMind again also brings the open window to the front.
