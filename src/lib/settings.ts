@@ -130,7 +130,9 @@ export interface AppSettings {
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  autoSaveEnabled: false,
+  // Safe as a default: it only saves maps that already have a .zenmind file, pauses if the
+  // file changed elsewhere, and writes atomically. Existing users keep their stored choice.
+  autoSaveEnabled: true,
   autoSaveDelayMs: 5000,
   autoSaveOnBlur: true,
   restoreSession: true,

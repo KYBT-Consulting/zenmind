@@ -1,8 +1,10 @@
 import { DesktopFileService } from '../../services/desktopFileService';
+import { explainSaveError } from '../../lib/saveErrors';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FolderOpen,
   FilePlus,
+  Clock,
   Save,
   SaveAll,
   FilePen,
@@ -69,6 +71,7 @@ import {
   WorkspaceViewMode,
 } from '../../types/mindmap';
 import { cn } from '../../lib/utils';
+import { fileNameOf } from '../../lib/filePaths';
 import logoUrl from '../../assets/zenmind-logo.svg';
 
 export type RibbonTab = 'file' | 'home' | 'insert' | 'pageStyle' | 'view' | 'ai' | 'export';
@@ -122,6 +125,10 @@ interface RibbonProps {
   plannerCounts?: PlannerCounts;
   /** Called with the saved path after a desktop quick-export. */
   onExported?: (filePath: string) => void;
+  /** Desktop: recently opened or saved files, newest first; the Recent menu shows when set */
+  recentFiles?: string[];
+  onOpenRecent?: (path: string) => void;
+  onClearRecent?: () => void;
 }
 
 const TAG_KIND_OPTIONS: { key: keyof TagVisibility; label: string; hint: string }[] = [
@@ -178,6 +185,9 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onViewModeChange,
   plannerCounts,
   onExported,
+  recentFiles,
+  onOpenRecent,
+  onClearRecent,
 }) => {
   const [activeTab, setActiveTab] = useState<RibbonTab>('home');
   // Office-style collapsed ribbon: only the tab names show; clicking one shows its
@@ -192,11 +202,13 @@ export const Ribbon: React.FC<RibbonProps> = ({
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showShapeMenu, setShowShapeMenu] = useState(false);
   const [showTagsMenu, setShowTagsMenu] = useState(false);
+  const [showRecentMenu, setShowRecentMenu] = useState(false);
 
   const layoutMenuRef = useRef<HTMLDivElement>(null);
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const shapeMenuRef = useRef<HTMLDivElement>(null);
   const tagsMenuRef = useRef<HTMLDivElement>(null);
+  const recentMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -212,6 +224,9 @@ export const Ribbon: React.FC<RibbonProps> = ({
       }
       if (tagsMenuRef.current && !tagsMenuRef.current.contains(target)) {
         setShowTagsMenu(false);
+      }
+      if (recentMenuRef.current && !recentMenuRef.current.contains(target)) {
+        setShowRecentMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -229,6 +244,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
     setShowThemeMenu(false);
     setShowShapeMenu(false);
     setShowTagsMenu(false);
+    setShowRecentMenu(false);
   };
 
   // Ctrl+F1 toggles the collapsed ribbon, as in Office
@@ -293,7 +309,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
       if (result?.filePath) onExported?.(result.filePath);
     } catch (err) {
       console.error('Export failed:', err);
-      alert('Export failed. Please try again.');
+      alert(explainSaveError(err, undefined, 'export').text);
     }
   };
 
@@ -610,6 +626,73 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     {item.hint && <span className="text-[9px] text-slate-400 font-mono">{item.hint}</span>}
                   </button>
                 ))}
+                {gi === 0 && recentFiles && (
+                  <div ref={recentMenuRef} className="relative">
+                    <button
+                      data-ribbon-keep-open
+                      aria-label="Open a recent file"
+                      aria-haspopup="menu"
+                      aria-expanded={showRecentMenu}
+                      title="Open a recent file"
+                      onClick={() => setShowRecentMenu((prev) => !prev)}
+                      className="flex flex-col items-center justify-center px-3 py-1 rounded-lg hover:bg-white hover:shadow-xs border border-transparent hover:border-slate-200 text-slate-700 transition-all"
+                    >
+                      <Clock size={18} className="text-amber-500" />
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] font-semibold">Recent</span>
+                        <ChevronDown size={11} className="text-slate-400" />
+                      </div>
+                    </button>
+                    {showRecentMenu && (
+                      <div
+                        role="menu"
+                        className="absolute top-14 left-0 w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+                      >
+                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
+                          Recent Files
+                        </div>
+                        {recentFiles.length === 0 ? (
+                          <div className="px-3 py-2 text-xs text-slate-500">Files you open or save appear here.</div>
+                        ) : (
+                          <>
+                            <div className="max-h-72 overflow-y-auto space-y-0.5">
+                              {recentFiles.map((path) => (
+                                <button
+                                  key={path}
+                                  role="menuitem"
+                                  title={path}
+                                  onClick={() => {
+                                    setShowRecentMenu(false);
+                                    onOpenRecent?.(path);
+                                  }}
+                                  className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-slate-50 flex flex-col transition-colors"
+                                >
+                                  <span className="text-xs font-semibold text-slate-700 truncate">{fileNameOf(path)}</span>
+                                  {/* rtl keeps the end of a long folder path visible; bdi keeps it in order */}
+                                  <span className="text-[10px] text-slate-400 truncate text-left" dir="rtl">
+                                    <bdi>{path.slice(0, path.length - fileNameOf(path).length)}</bdi>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                            <div className="pt-1 mt-1 border-t border-slate-100">
+                              <button
+                                role="menuitem"
+                                onClick={() => {
+                                  setShowRecentMenu(false);
+                                  onClearRecent?.();
+                                }}
+                                className="w-full text-center px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:bg-slate-50 transition-colors"
+                              >
+                                Clear Recent Files
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </>

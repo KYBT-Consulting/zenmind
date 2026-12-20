@@ -1,5 +1,7 @@
 import { confirm as nativeConfirm, message as nativeMessage, open, save } from '@tauri-apps/plugin-dialog';
-import { readFile, readTextFile, rename, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { readFile, readTextFile, rename } from '@tauri-apps/plugin-fs';
 import { exportContentToBytes, exportFileType, toSafeFilename } from '../lib/exportFile';
 import { fileFingerprint } from '../lib/fingerprint';
 import { extensionOf, isZenMindPath, siblingPath } from '../lib/filePaths';
@@ -24,6 +26,17 @@ export interface FileOpenResult {
   fingerprint?: string;
   canceled?: boolean;
   error?: any;
+}
+
+/**
+ * Desktop only: replace a file without risking a half-written one. The Rust side writes a
+ * temporary file next to it, flushes it to disk and renames it over the target, so a crash
+ * mid-save leaves the previous version intact. Only paths the user picked in a file dialog
+ * are writable (the fs scope).
+ */
+async function writeFileAtomic(path: string, data: string | Uint8Array): Promise<void> {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  await invoke('write_file_atomic', bytes, { headers: { path: encodeURIComponent(path) } });
 }
 
 export class DesktopFileService {
@@ -143,8 +156,7 @@ export class DesktopFileService {
           filePath = selected;
         }
 
-        // Write directly to disk
-        await writeTextFile(filePath, payload);
+        await writeFileAtomic(filePath, payload);
         return { success: true, filePath, fingerprint: fileFingerprint(payload) };
       } catch (error) {
         console.error('Tauri native save error:', error);
@@ -189,7 +201,7 @@ export class DesktopFileService {
       });
       if (!selected) return { success: false, canceled: true };
 
-      await writeFile(selected, bytes);
+      await writeFileAtomic(selected, bytes);
       return { success: true, filePath: selected };
     }
 
@@ -222,6 +234,19 @@ export class DesktopFileService {
       await rename(currentPath, selected);
     }
     return { success: true, filePath: selected };
+  }
+
+  /**
+   * Files the OS asked ZenMind to open (double-click, "Open with", a second launch), queued by
+   * the Rust side until the page collects them. Desktop only.
+   */
+  static async takePendingOpenFiles(): Promise<string[]> {
+    return invoke<string[]>('take_pending_open_files');
+  }
+
+  /** Calls `onRequested` whenever the OS queues more files to open. Returns the unsubscribe. */
+  static onOpenFilesRequested(onRequested: () => void): Promise<() => void> {
+    return listen('zenmind://open-files', () => onRequested());
   }
 
   /**

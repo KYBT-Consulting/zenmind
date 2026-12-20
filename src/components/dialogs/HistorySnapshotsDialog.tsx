@@ -163,7 +163,7 @@ export const HistorySnapshotsDialog: React.FC<HistorySnapshotsDialogProps> = ({
                 onChange={(e) => setShowAllDocs(e.target.checked)}
                 className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
-              Show all tabs
+              Show all maps
             </label>
             <button
               onClick={onClose}

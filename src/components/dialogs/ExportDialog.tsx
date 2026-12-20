@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { explainSaveError } from '../../lib/saveErrors';
 import { useDialogA11y } from '../../lib/useDialogA11y';
 import { loadSettings } from '../../lib/settings';
 import {
@@ -137,7 +138,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       onClose();
     } catch (err) {
       console.error('Export failed:', err);
-      alert('Export failed. Please try again.');
+      alert(explainSaveError(err, undefined, 'export').text);
     } finally {
       setIsExporting(false);
     }

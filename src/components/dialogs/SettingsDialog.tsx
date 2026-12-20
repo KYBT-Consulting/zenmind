@@ -204,11 +204,17 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         snapshotCount: 0,
       };
     }
-    return {
-      ...getZenMindStorageBreakdown(),
-      snapshotCount: SnapshotService.getAllSnapshots().length,
-    };
-  }, [isOpen, storageVersion]);
+    const breakdown = getZenMindStorageBreakdown();
+    const snapshots = SnapshotService.getAllSnapshots();
+    if (isDesktop) {
+      // The desktop app keeps snapshots in a file, not in browser storage: count that file's
+      // size (UTF-8, as written) in the snapshot and total figures
+      const fileBytes = snapshots.length > 0 ? new TextEncoder().encode(JSON.stringify(snapshots)).length : 0;
+      breakdown.totalBytes += fileBytes - breakdown.snapshotsBytes;
+      breakdown.snapshotsBytes = fileBytes;
+    }
+    return { ...breakdown, snapshotCount: snapshots.length };
+  }, [isOpen, storageVersion, isDesktop]);
 
   const aiConfig = useMemo(() => (isOpen ? AIService.getConfig() : null), [isOpen]);
 

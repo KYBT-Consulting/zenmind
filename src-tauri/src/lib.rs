@@ -1,3 +1,6 @@
+mod atomic_write;
+mod open_files;
+mod snapshots;
 #[cfg(target_os = "linux")]
 mod rpm_update;
 
@@ -35,6 +38,18 @@ fn is_portable_install() -> bool {
   }
 }
 
+/// Where ZenMind keeps its own files (version history snapshots): next to the exe for the
+/// Windows portable build, so they travel with it like its webview data, otherwise the
+/// platform's app data folder.
+pub(crate) fn data_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<std::path::PathBuf, String> {
+  #[cfg(target_os = "windows")]
+  if let Some(exe_dir) = portable_exe_dir() {
+    return Ok(exe_dir.join("data"));
+  }
+  use tauri::Manager;
+  app.path().app_data_dir().map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   #[cfg(target_os = "windows")]
@@ -51,12 +66,27 @@ pub fn run() {
     }
   }
 
-  let builder = tauri::Builder::default()
-    .runtime(tauri_runtime_wry::Wry::default())
+  let builder = tauri::Builder::default().runtime(tauri_runtime_wry::Wry::default());
+
+  // One running ZenMind: launching it again (or double-clicking a .zenmind file while it is
+  // open) focuses the open window and opens the files there. Two copies would also overwrite
+  // each other's session and snapshots. Registered first, as the plugin requires.
+  #[cfg(desktop)]
+  let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+    open_files::queue(app, open_files::paths_from_args(args, std::path::Path::new(&cwd)));
+    open_files::focus_main_window(app);
+  }));
+
+  let builder = builder
+    .manage(open_files::PendingOpenFiles::default())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_process::init())
     .invoke_handler(tauri::generate_handler![
+      atomic_write::write_file_atomic,
+      open_files::take_pending_open_files,
+      snapshots::read_snapshots,
+      snapshots::write_snapshots,
       is_portable_install,
       update_install_strategy,
       #[cfg(target_os = "linux")]
@@ -75,6 +105,11 @@ pub fn run() {
 
   builder
     .setup(|app| {
+      // Files passed on the command line (Windows and Linux "Open with", double-click)
+      if let Ok(cwd) = std::env::current_dir() {
+        open_files::queue(app.handle(), open_files::paths_from_args(std::env::args(), &cwd));
+      }
+
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
@@ -158,6 +193,14 @@ pub fn run() {
 
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while building tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|_app, _event| {
+      // macOS delivers files opened from Finder as an event, not as arguments
+      #[cfg(any(target_os = "macos", target_os = "ios"))]
+      if let tauri::RunEvent::Opened { urls } = _event {
+        let paths = urls.iter().filter_map(|url| url.to_file_path().ok()).collect();
+        open_files::queue(_app, paths);
+      }
+    });
 }

@@ -33,6 +33,7 @@ tauri-plugin-process = "3.0.0-alpha.3"
 # do not publish) and tar/flate2 for compressed AppImages on Linux. macOS always gets tar/flate2.
 tauri-plugin-updater = { version = "3.0.0-alpha.3", default-features = false, features = ["rustls-tls", "system-proxy"] }
 tauri-plugin-persisted-scope = "3.0.0-alpha.3"
+tauri-plugin-single-instance = "3.0.0-alpha.3"
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies]
 tempfile = "3"

@@ -4,6 +4,23 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [Unreleased]
+
+### Added
+- **Open maps from your file manager (desktop app):** Double-click a `.zenmind` file, or use "Open with", to open it in ZenMind. If ZenMind is already running, the map opens as a new tab in the open window instead of starting a second copy. Launching ZenMind again also brings the open window to the front.
+- **Recent files (desktop app):** **Recent** on the File tab lists the last 10 maps you opened or saved. Pick one to open it again. Files that were moved or deleted are removed from the list, and **Clear Recent Files** empties it.
+- **The window title shows the map:** The title bar, taskbar and window switcher now show the active map's file name, with a ● while it has unsaved changes.
+
+### Changed
+- **Auto-save is on by default** for new installs. It still only saves maps that already have a `.zenmind` file, and pauses if the file was changed elsewhere. If you already have settings saved, your auto-save choice is kept.
+- **Version history is stored on disk (desktop app):** Snapshots are now kept in a file in ZenMind's data folder (next to the program for the Windows portable version) instead of the app's browser storage, which had a small size limit and could be cleared. Your existing snapshots are moved over the first time you start this version.
+- **Clearer save errors:** When a save fails, ZenMind says why in plain words (the disk is full, the folder is gone, you don't have permission, another program has the file open) and offers **Save As** when saving somewhere else would help. Export errors are explained the same way.
+
+### Fixed
+- **Safer saving (desktop app):** Saving a map or an export no longer writes over the old file directly. ZenMind writes the new version to a temporary file in the same folder, makes sure it's on disk, then swaps it in. If the app crashes, the computer loses power or the disk fills up in the middle of a save, your file keeps its previous contents instead of ending up empty or cut short.
+- **Version history showed other maps' snapshots:** Snapshots were filed under the tab's position, which started over every launch, so a map's history could include snapshots of whatever map was in that tab in an earlier session. Snapshots are now filed under the map's file, and follow it when you rename it or save an untitled map. Older snapshots stay available with "Show all maps" in the History dialog.
+- **Linux menus:** ZenMind now appears under Office/Productivity in application menus instead of "Other".
+
 ## [0.6.1] - 2026-12-04
 
 ### Added
