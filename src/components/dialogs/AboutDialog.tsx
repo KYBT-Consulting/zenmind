@@ -18,7 +18,7 @@ import { useDialogA11y } from '../../lib/useDialogA11y';
 import { useSettings } from '../../lib/settings';
 import logoUrl from '../../assets/zenmind-logo.svg';
 
-export const APP_VERSION = pkg.version || '0.6.1';
+export const APP_VERSION = pkg.version || '0.7.0';
 
 interface AboutDialogProps {
   isOpen: boolean;
@@ -26,14 +26,14 @@ interface AboutDialogProps {
 }
 
 const RELEASE_HIGHLIGHTS = [
+  'Double-click a .zenmind file to open it in ZenMind; if ZenMind is already open, the map opens as a new tab',
+  'Recent files on the File tab, and the window title shows the map you are working on, with a dot while it has unsaved changes',
+  'Safer saving: a crash or power cut during a save can no longer leave a map file empty or cut short',
+  'Version history is kept on disk, each map only shows its own snapshots, and failed saves explain why in plain words',
   'New Settings window (Ctrl+,) with all of your preferences in one place, plus settings backup and import',
   'Auto-save for .zenmind files in the desktop app, which pauses instead of overwriting a file changed elsewhere',
   'Protect a map with a password (AES-256-GCM), with optional automatic locking after inactivity',
   'Choose defaults for new maps, the startup view, mouse-wheel zoom, export format, and version history',
-  'New font picker, plus italic, underline, strikethrough, alignment and text color in the Format inspector',
-  'Drag a floating topic onto another topic to attach it as a child',
-  'Relationship lines show a hint on how to reshape them, and math formulas stay inside their topic in the desktop app',
-  'Draw Relationship Arrow works again: an arrow follows your mouse from the selected topic until you click the topic to connect it to',
   "4 Quadrants view: sort topics by Stephen Covey's Urgent/Important matrix, drag them between quadrants, add items straight into a quadrant, and triage everything not yet sorted from a sidebar",
   'Mark any topic Urgent and/or Important, or pick Q1–Q4 directly, from the Format inspector or the right-click menu',
 ];
