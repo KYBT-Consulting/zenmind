@@ -18,7 +18,7 @@ import { useDialogA11y } from '../../lib/useDialogA11y';
 import { useSettings } from '../../lib/settings';
 import logoUrl from '../../assets/zenmind-logo.svg';
 
-export const APP_VERSION = pkg.version || '0.7.0';
+export const APP_VERSION = pkg.version || '0.7.1';
 
 interface AboutDialogProps {
   isOpen: boolean;
@@ -26,6 +26,7 @@ interface AboutDialogProps {
 }
 
 const RELEASE_HIGHLIGHTS = [
+  'Hover over a tab to see the full path of its file, and the map title box is now labelled',
   'Double-click a .zenmind file to open it in ZenMind; if ZenMind is already open, the map opens as a new tab',
   'Recent files on the File tab, and the window title shows the map you are working on, with a dot while it has unsaved changes',
   'Safer saving: a crash or power cut during a save can no longer leave a map file empty or cut short',
@@ -35,7 +36,6 @@ const RELEASE_HIGHLIGHTS = [
   'Protect a map with a password (AES-256-GCM), with optional automatic locking after inactivity',
   'Choose defaults for new maps, the startup view, mouse-wheel zoom, export format, and version history',
   "4 Quadrants view: sort topics by Stephen Covey's Urgent/Important matrix, drag them between quadrants, add items straight into a quadrant, and triage everything not yet sorted from a sidebar",
-  'Mark any topic Urgent and/or Important, or pick Q1–Q4 directly, from the Format inspector or the right-click menu',
 ];
 
 export const AboutDialog: React.FC<AboutDialogProps> = ({ isOpen, onClose }) => {

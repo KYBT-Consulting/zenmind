@@ -4,6 +4,14 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.7.1] - 2026-12-20
+
+### Added
+- **See where a map is saved:** Hover over a tab to see the full path of its file. Maps that haven't been saved yet say so.
+
+### Changed
+- **The map title box is labelled:** The box at the top where you name the map now says **Map title**, and hovering over it explains that it's the title saved inside the file (use **Rename** on the File tab to rename the file itself).
+
 ## [0.7.0] - 2026-12-20
 
 ### Added
