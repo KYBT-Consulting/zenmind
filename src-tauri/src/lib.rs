@@ -1,3 +1,4 @@
+mod atomic_write;
 #[cfg(target_os = "linux")]
 mod rpm_update;
 
@@ -57,6 +58,7 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_process::init())
     .invoke_handler(tauri::generate_handler![
+      atomic_write::write_file_atomic,
       is_portable_install,
       update_install_strategy,
       #[cfg(target_os = "linux")]

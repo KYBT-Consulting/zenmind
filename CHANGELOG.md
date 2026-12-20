@@ -4,6 +4,11 @@ All notable changes to ZenMind are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [Unreleased]
+
+### Fixed
+- **Safer saving (desktop app):** Saving a map or an export no longer writes over the old file directly. ZenMind writes the new version to a temporary file in the same folder, makes sure it's on disk, then swaps it in. If the app crashes, the computer loses power or the disk fills up in the middle of a save, your file keeps its previous contents instead of ending up empty or cut short.
+
 ## [0.6.1] - 2026-12-04
 
 ### Added

@@ -15,7 +15,6 @@
     "process:allow-restart",
     "fs:allow-read-file",
     "fs:allow-read-dir",
-    "fs:allow-write-file",
     "fs:allow-rename"
   ]
 }
