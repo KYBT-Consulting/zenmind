@@ -367,12 +367,21 @@ export const Ribbon: React.FC<RibbonProps> = ({
 
           <div className="h-4 w-px bg-slate-200 mx-1" />
 
-          {/* Document Title (Editable) */}
+          {/* Document Title (Editable). The label stays readable by screen readers when it's
+              hidden on narrow windows to save room. */}
+          <label
+            htmlFor="ribbon-map-title"
+            className="sr-only sm:not-sr-only text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 whitespace-nowrap"
+          >
+            Map title
+          </label>
           <input
+            id="ribbon-map-title"
             type="text"
             value={docTitle}
             onChange={(e) => onDocTitleChange(e.target.value)}
-            className="text-xs font-medium text-slate-700 bg-transparent hover:bg-white focus:bg-white px-2 py-1 rounded border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 outline-none transition-all max-w-xs min-w-28 flex-1"
+            title="The map's title, saved inside the file. To rename the file itself, use Rename on the File tab."
+            className="text-xs font-medium text-slate-700 bg-transparent hover:bg-white focus:bg-white px-2 py-1 rounded border border-slate-200/70 hover:border-slate-300 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-300 outline-none transition-all max-w-xs min-w-28 flex-1"
             placeholder="Untitled Mind Map"
           />
         </div>
