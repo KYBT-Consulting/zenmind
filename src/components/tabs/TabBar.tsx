@@ -9,6 +9,18 @@ export interface TabSummary {
   dirty: boolean;
   encrypted?: boolean;
   locked?: boolean;
+  /** The file on disk (desktop), shown in the tooltip */
+  filePath?: string;
+}
+
+/**
+ * Hover text for a tab: its name, then the full path of its file, or a note that it isn't
+ * saved to a file yet (desktop). The web build has no paths, so it shows just the name.
+ */
+export function tabTooltip(tab: Pick<TabSummary, 'title' | 'filePath'>, isDesktop: boolean): string {
+  const name = tab.title || 'Untitled';
+  if (tab.filePath) return `${name}\n${tab.filePath}`;
+  return isDesktop ? `${name}\nNot saved to a file yet` : name;
 }
 
 interface TabBarProps {
@@ -27,6 +39,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   onNew,
 }) => {
   const newLabel = `New Mind Map (${DesktopFileService.newMapShortcut().label})`;
+  const isDesktop = DesktopFileService.isTauri();
 
   const onTabKeyDown = (e: React.KeyboardEvent, index: number) => {
     const move = (to: number) => {
@@ -66,7 +79,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               onAuxClick={(e) => {
                 if (e.button === 1) onClose(tab.id);
               }}
-              title={tab.title}
+              title={tabTooltip(tab, isDesktop)}
               className={cn(
                 'group flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 max-w-[200px] min-w-[100px] rounded-t-lg text-xs cursor-pointer border border-b-0 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500',
                 selected

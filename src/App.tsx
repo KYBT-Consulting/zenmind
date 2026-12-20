@@ -1763,6 +1763,7 @@ export default function App() {
           dirty: isDirty(t),
           encrypted: !!t.encrypted,
           locked: !!t.lockedEnvelope,
+          filePath: t.filePath,
         }))}
         activeId={activeTab.id}
         onSelect={handleSelectTab}
