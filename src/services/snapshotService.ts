@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { LayoutType } from '../types/mindmap';
 import { sanitizeMapData } from '../lib/sanitize';
 
@@ -68,17 +69,113 @@ function stripTransientFields(node: any): any {
   };
 }
 
-export class SnapshotService {
-  static getAllSnapshots(): MapSnapshot[] {
+/**
+ * Where snapshots live. The web build keeps them in localStorage. The desktop app keeps them in
+ * a file in its data folder (see src-tauri/src/snapshots.rs): localStorage has a small quota and
+ * is lost if the webview's data is cleared. The file is read once at startup into memory; every
+ * change updates memory at once and is written to disk in the background, in order.
+ */
+interface SnapshotStore {
+  read(): MapSnapshot[];
+  write(list: MapSnapshot[]): void;
+}
+
+function parseSnapshots(raw: string | null | undefined): MapSnapshot[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+const localStorageStore: SnapshotStore = {
+  read: () => {
     try {
-      const raw = localStorage.getItem(SNAPSHOTS_STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed;
+      return parseSnapshots(localStorage.getItem(SNAPSHOTS_STORAGE_KEY));
     } catch {
       return [];
     }
+  },
+  write: (list) => {
+    try {
+      localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore quota errors
+    }
+  },
+};
+
+class DiskSnapshotStore implements SnapshotStore {
+  private cache: MapSnapshot[] = [];
+  private writing: Promise<void> = Promise.resolve();
+
+  constructor(initial: MapSnapshot[]) {
+    this.cache = initial;
+  }
+
+  read() {
+    return this.cache;
+  }
+
+  write(list: MapSnapshot[]) {
+    this.cache = list;
+    const json = JSON.stringify(list);
+    this.writing = this.writing
+      .then(() => invoke<void>('write_snapshots', { json }))
+      .catch((err) => console.warn('Could not save version history', err));
+  }
+
+  /** Resolves once every write so far has finished (tests, shutdown). */
+  flush() {
+    return this.writing;
+  }
+}
+
+const isDesktop = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+let store: SnapshotStore = localStorageStore;
+/** Desktop: false until init() has loaded the file; snapshots aren't taken before then. */
+let ready = !isDesktop();
+let initPromise: Promise<void> | null = null;
+
+export class SnapshotService {
+  /**
+   * Desktop: load snapshots from disk. The first time, moves any snapshots from localStorage
+   * to the file, and removes them from localStorage once the file is written.
+   */
+  static init(): Promise<void> {
+    if (!isDesktop()) return Promise.resolve();
+    initPromise ??= (async () => {
+      try {
+        const raw = await invoke<string | null>('read_snapshots');
+        if (raw != null) {
+          store = new DiskSnapshotStore(parseSnapshots(raw));
+        } else {
+          const legacy = localStorageStore.read();
+          const disk = new DiskSnapshotStore(legacy);
+          store = disk;
+          disk.write(legacy);
+          await disk.flush();
+          try {
+            localStorage.removeItem(SNAPSHOTS_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      } catch (err) {
+        // Keep working from localStorage rather than lose history
+        console.warn('Could not load version history from disk; using browser storage', err);
+        store = localStorageStore;
+      }
+      ready = true;
+    })();
+    return initPromise;
+  }
+
+  static getAllSnapshots(): MapSnapshot[] {
+    return store.read();
   }
 
   static getSnapshotsForDoc(docId: string): MapSnapshot[] {
@@ -95,7 +192,7 @@ export class SnapshotService {
     maxPerDoc?: number;
     data: any;
   }): MapSnapshot | null {
-    if (!params.data) return null;
+    if (!params.data || !ready) return null;
     const normalized = normalizeSnapshotData(params.data);
     const all = this.getAllSnapshots();
     const docSnapshots = all
@@ -144,39 +241,58 @@ export class SnapshotService {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, Math.max(MAX_TOTAL_SNAPSHOTS, maxPerDoc));
 
-    try {
-      localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(merged));
-    } catch {
-      // Ignore quota errors
-    }
-
+    store.write(merged);
     return snapshot;
   }
 
   static deleteSnapshot(id: string): void {
-    const filtered = this.getAllSnapshots().filter((s) => s.id !== id);
-    try {
-      localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(filtered));
-    } catch {
-      // Ignore storage errors
-    }
+    store.write(this.getAllSnapshots().filter((s) => s.id !== id));
   }
 
   static clearDocSnapshots(docId: string): void {
-    const filtered = this.getAllSnapshots().filter((s) => s.docId !== docId);
-    try {
-      localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(filtered));
-    } catch {
-      // Ignore storage errors
-    }
+    store.write(this.getAllSnapshots().filter((s) => s.docId !== docId));
+  }
+
+  /** A map's history follows it to a new id: an untitled map saved to a file, a renamed file. */
+  static moveDocSnapshots(fromDocId: string, toDocId: string, docTitle?: string): void {
+    if (fromDocId === toDocId) return;
+    const all = this.getAllSnapshots();
+    if (!all.some((s) => s.docId === fromDocId)) return;
+    store.write(
+      all.map((s) => (s.docId === fromDocId ? { ...s, docId: toDocId, docTitle: docTitle ?? s.docTitle } : s))
+    );
+  }
+
+  /** Save As: the new file starts with a copy of the original's history. */
+  static copyDocSnapshots(fromDocId: string, toDocId: string, docTitle?: string): void {
+    if (fromDocId === toDocId) return;
+    const all = this.getAllSnapshots();
+    const copies = all
+      .filter((s) => s.docId === fromDocId)
+      .map((s, i) => ({
+        ...s,
+        id: `snap-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+        docId: toDocId,
+        docTitle: docTitle ?? s.docTitle,
+      }));
+    if (copies.length === 0) return;
+    store.write([...copies, ...all.filter((s) => s.docId !== toDocId)]);
   }
 
   static clearAllSnapshots(): void {
-    try {
-      localStorage.removeItem(SNAPSHOTS_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
+    store.write([]);
+    if (store === localStorageStore) {
+      try {
+        localStorage.removeItem(SNAPSHOTS_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
     }
+  }
+
+  /** The id a map's snapshots are filed under: its file, or for an untitled map its tab. */
+  static docIdFor(tab: { id: string; filePath?: string }): string {
+    return tab.filePath ?? tab.id;
   }
 
   static instantiateSnapshot(snapshot: MapSnapshot) {

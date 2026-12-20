@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Declares the .zenmind file type, so file managers show it as a ZenMind mind map and
+     offer ZenMind to open it. Installed to /usr/share/mime/packages by the deb and rpm
+     packages; their shared-mime-info triggers refresh the MIME database. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-zenmind">
+    <comment>ZenMind mind map</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.zenmind"/>
+  </mime-type>
+</mime-info>

@@ -30,6 +30,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Productivity",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -37,6 +38,40 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "zenmind"
+        ],
+        "name": "ZenMind Mind Map",
+        "description": "ZenMind Mind Map",
+        "mimeType": "application/x-zenmind",
+        "role": "Editor",
+        "contentTypes": [
+          "com.zenmind.app.mindmap"
+        ],
+        "exportedType": {
+          "identifier": "com.zenmind.app.mindmap",
+          "conformsTo": [
+            "public.json"
+          ]
+        }
+      }
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/mime/packages/zenmind.xml": "linux/zenmind-mime.xml"
+        },
+        "desktopTemplate": "linux/zenmind.desktop"
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/mime/packages/zenmind.xml": "linux/zenmind-mime.xml"
+        },
+        "desktopTemplate": "linux/zenmind.desktop"
+      }
+    },
     "android": {
       "debugApplicationIdSuffix": ".debug"
     }

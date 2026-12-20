@@ -91,43 +91,80 @@ fn sync_dir(dir: &Path) {
   let _ = dir;
 }
 
+/// Why a save failed, for the page to explain in plain words. Serialized as
+/// `{ code, message }`; `message` is the underlying error, for logs.
+#[derive(Debug, serde::Serialize)]
+pub struct SaveError {
+  code: &'static str,
+  message: String,
+}
+
+impl SaveError {
+  fn new(code: &'static str, message: impl Into<String>) -> Self {
+    Self { code, message: message.into() }
+  }
+}
+
+impl From<io::Error> for SaveError {
+  fn from(e: io::Error) -> Self {
+    Self::new(save_error_code(&e), e.to_string())
+  }
+}
+
+/// A stable code for the kinds of failure a person can do something about.
+fn save_error_code(e: &io::Error) -> &'static str {
+  // Windows: another program (antivirus, a sync client, an editor) has the file open
+  #[cfg(windows)]
+  if matches!(e.raw_os_error(), Some(32 | 33)) {
+    return "in_use";
+  }
+  match e.kind() {
+    io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => "disk_full",
+    io::ErrorKind::ReadOnlyFilesystem => "read_only",
+    io::ErrorKind::PermissionDenied => "permission_denied",
+    io::ErrorKind::NotFound => "folder_missing",
+    io::ErrorKind::InvalidInput => "not_a_file",
+    _ => "other",
+  }
+}
+
 /// `invoke('write_file_atomic', bytes, { headers: { path: encodeURIComponent(path) } })`.
 ///
 /// Only writes paths the fs scope allows, the same check the fs plugin's own write makes: in
-/// practice, files the user picked in an open or save dialog (and those the persisted scope
-/// restored from an earlier run).
+/// practice, files the user picked in an open or save dialog, opened from the OS, or restored
+/// by the persisted scope from an earlier run.
 #[tauri::command]
 pub async fn write_file_atomic<R: Runtime>(
   webview: Webview<R>,
   request: Request<'_>,
-) -> Result<(), String> {
+) -> Result<(), SaveError> {
+  let invalid = |message: &str| SaveError::new("invalid_request", message);
   let path = request
     .headers()
     .get("path")
-    .ok_or("missing file path")?
+    .ok_or_else(|| invalid("missing file path"))?
     .to_str()
-    .map_err(|_| "file path is not valid")?;
-  let path = percent_decode(path).ok_or("file path is not valid UTF-8")?;
-  let path = PathBuf::from(path);
+    .map_err(|_| invalid("file path is not valid"))?;
+  let path = PathBuf::from(percent_decode(path).ok_or_else(|| invalid("file path is not valid UTF-8"))?);
   if !path.is_absolute() {
-    return Err("file path must be absolute".into());
+    return Err(invalid("file path must be absolute"));
   }
 
   let scope = webview.fs_scope();
-  let real = real_path(&path).map_err(|e| e.to_string())?;
+  let real = real_path(&path)?;
   if scope.is_forbidden(&path) || scope.is_forbidden(&real) || !scope.is_allowed(&path) {
-    return Err(format!("forbidden path: {}", path.display()));
+    return Err(SaveError::new("forbidden", format!("forbidden path: {}", path.display())));
   }
 
   let contents = match request.body() {
     InvokeBody::Raw(bytes) => bytes.clone(),
-    InvokeBody::Json(_) => return Err("expected raw bytes".into()),
+    InvokeBody::Json(_) => return Err(invalid("expected raw bytes")),
   };
 
   tauri::async_runtime::spawn_blocking(move || write_atomic(&path, &contents))
     .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())
+    .map_err(|e| SaveError::new("other", e.to_string()))?
+    .map_err(SaveError::from)
 }
 
 /// Decode `encodeURIComponent` output.
@@ -237,6 +274,18 @@ mod tests {
     assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
     assert_eq!(fs::read(&real).unwrap(), b"new");
     fs::remove_dir_all(dir).unwrap();
+  }
+
+  #[test]
+  fn names_the_failures_a_person_can_fix() {
+    let code = |kind| save_error_code(&io::Error::from(kind));
+    assert_eq!(code(io::ErrorKind::StorageFull), "disk_full");
+    assert_eq!(code(io::ErrorKind::PermissionDenied), "permission_denied");
+    assert_eq!(code(io::ErrorKind::ReadOnlyFilesystem), "read_only");
+    assert_eq!(code(io::ErrorKind::NotFound), "folder_missing");
+    assert_eq!(code(io::ErrorKind::Other), "other");
+    let missing_folder = std::env::temp_dir().join("zenmind-no-such-folder").join("map.zenmind");
+    assert_eq!(SaveError::from(write_atomic(&missing_folder, b"x").unwrap_err()).code, "folder_missing");
   }
 
   #[test]

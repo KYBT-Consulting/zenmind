@@ -1,5 +1,6 @@
 import { confirm as nativeConfirm, message as nativeMessage, open, save } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { readFile, readTextFile, rename } from '@tauri-apps/plugin-fs';
 import { exportContentToBytes, exportFileType, toSafeFilename } from '../lib/exportFile';
 import { fileFingerprint } from '../lib/fingerprint';
@@ -233,6 +234,19 @@ export class DesktopFileService {
       await rename(currentPath, selected);
     }
     return { success: true, filePath: selected };
+  }
+
+  /**
+   * Files the OS asked ZenMind to open (double-click, "Open with", a second launch), queued by
+   * the Rust side until the page collects them. Desktop only.
+   */
+  static async takePendingOpenFiles(): Promise<string[]> {
+    return invoke<string[]>('take_pending_open_files');
+  }
+
+  /** Calls `onRequested` whenever the OS queues more files to open. Returns the unsubscribe. */
+  static onOpenFilesRequested(onRequested: () => void): Promise<() => void> {
+    return listen('zenmind://open-files', () => onRequested());
   }
 
   /**

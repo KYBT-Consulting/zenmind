@@ -45,6 +45,15 @@ import {
   type AppSettings,
 } from './lib/settings';
 import { canAutoSaveTab, verifySafeToAutoSave, type AutoSaveStatus } from './lib/autoSave';
+import { explainSaveError } from './lib/saveErrors';
+import {
+  loadRecentFiles,
+  saveRecentFiles,
+  withRecentFile,
+  withRenamedRecentFile,
+  withoutRecentFile,
+} from './lib/recentFiles';
+import { type FileOpenResult } from './services/desktopFileService';
 import {
   createEncryptionSession,
   decryptZenMindEnvelope,
@@ -107,9 +116,13 @@ interface TabView {
 const EMPTY_VIEW: TabView = { activeNode: null, canUndo: false, canRedo: false, scale: 100, data: DEFAULT_INITIAL_DATA };
 const SESSION_STORAGE_KEY = 'zenmind_session_v1';
 
+// Tab ids are unique across launches, not just within one: an untitled map's version history
+// is filed under its tab id, and a counter restarting at tab-1 would mix different maps' history.
+const LAUNCH_ID = Date.now().toString(36);
 let tabCounter = 0;
+const nextTabId = () => `tab-${LAUNCH_ID}-${++tabCounter}`;
 const makeTab = (title: string, initialData: any, filePath?: string): TabInfo => ({
-  id: `tab-${++tabCounter}`,
+  id: nextTabId(),
   title,
   filePath,
   initialData,
@@ -133,7 +146,7 @@ function loadInitialSession(settings: AppSettings): { tabs: TabInfo[]; activeId:
           if (entry.kind === 'cache') {
             return [
               {
-                id: `tab-${++tabCounter}`,
+                id: nextTabId(),
                 title: entry.title,
                 filePath: entry.filePath,
                 initialData: sanitizeMapData(entry.data),
@@ -209,7 +222,16 @@ export default function App() {
   const inFlightAutoSavesRef = useRef<Map<string, Promise<void>>>(new Map());
   const savedBadgeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showSearch, setShowSearch] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
+  const toastMessage = toast?.text ?? null;
+  const setToastMessage = useCallback((text: string | null) => setToast(text ? { text } : null), []);
+  const [recentFiles, setRecentFiles] = useState<string[]>(loadRecentFiles);
+  /** Desktop: remember a file the user opened or saved, for File → Recent */
+  const rememberRecentFile = useCallback((path: string | undefined) => {
+    if (path && DesktopFileService.isTauri()) setRecentFiles((prev) => withRecentFile(prev, path));
+  }, []);
+  /** Set once the previous session's files have been reopened, so files from the OS open after them */
+  const [launchSettled, setLaunchSettled] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
   const [aiDialogState, setAiDialogState] = useState<{ isOpen: boolean; mode: 'generate' | 'expand' }>({
@@ -497,6 +519,32 @@ export default function App() {
     [tabs, activeId]
   );
 
+  /**
+   * Version history is filed under the map's file (or, untitled, its tab). When a save gives
+   * the map a new file, its history goes with it: moved for an untitled map's first save,
+   * copied for Save As, so the original file keeps its own.
+   */
+  const followSnapshotsToNewFile = useCallback(
+    (tab: TabInfo, newPath: string | undefined, title: string, saveAs?: boolean) => {
+      if (!newPath || newPath === tab.filePath) return;
+      const from = SnapshotService.docIdFor(tab);
+      if (tab.filePath && saveAs) SnapshotService.copyDocSnapshots(from, newPath, title);
+      else SnapshotService.moveDocSnapshots(from, newPath, title);
+    },
+    []
+  );
+
+  /** A failed save, explained in plain words, with Save As when saving elsewhere would help. */
+  const reportSaveError = useCallback((id: string, error: unknown) => {
+    const tab = tabsRef.current.find((t) => t.id === id);
+    const fileName = tab?.filePath ? fileNameOf(tab.filePath) : tab?.title;
+    const { text, offerSaveAs } = explainSaveError(error, fileName);
+    setToast({
+      text,
+      action: offerSaveAs ? { label: 'Save As…', run: () => void saveTabRef.current(id, { saveAs: true }) } : undefined,
+    });
+  }, []);
+
   // File Save / Save As (.zenmind JSON) - Native Desktop & Web. Works on any tab, not just
   // the active one, so the exit prompt can save every tab with unsaved changes.
   const saveTab = useCallback(
@@ -525,6 +573,7 @@ export default function App() {
         );
         if (result.success) {
           pausedAutoSaveTabsRef.current.delete(id);
+          if (!options.silent) rememberRecentFile(result.filePath);
           updateTab(id, {
             lockedDirty: false,
             savedHash: undefined,
@@ -534,7 +583,7 @@ export default function App() {
             ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
           });
         } else if (!result.canceled && result.error && !options.silent) {
-          setToastMessage('Could not save: ' + ((result.error as any)?.message || result.error));
+          reportSaveError(id, result.error);
         }
         return result;
       }
@@ -582,6 +631,8 @@ export default function App() {
       if (result.success) {
         // Manual or successful save resolves any paused auto-save conflict on this tab
         pausedAutoSaveTabsRef.current.delete(id);
+        if (!options.silent) rememberRecentFile(result.filePath);
+        followSnapshotsToNewFile(tab, result.filePath, titleToSave, options.saveAs);
         const fileFields = {
           ...(result.filePath ? { filePath: result.filePath } : {}),
           ...(result.fingerprint ? { diskFingerprint: result.fingerprint } : {}),
@@ -611,11 +662,11 @@ export default function App() {
           });
         }
       } else if (!result.canceled && result.error && !options.silent) {
-        setToastMessage('Could not save: ' + ((result.error as any)?.message || result.error));
+        reportSaveError(id, result.error);
       }
       return result;
     },
-    [updateTab]
+    [updateTab, reportSaveError, rememberRecentFile, followSnapshotsToNewFile]
   );
 
   const autoSaveTab = useCallback(
@@ -702,6 +753,10 @@ export default function App() {
       if (!renamed.success || !renamed.filePath) return;
       const newPath = renamed.filePath;
       const newTitle = baseNameOf(newPath);
+      if (newPath !== currentFilePath) {
+        setRecentFiles((prev) => withRenamedRecentFile(prev, currentFilePath, newPath));
+        SnapshotService.moveDocSnapshots(currentFilePath, newPath, newTitle);
+      }
       if (isZenMindPath(newPath)) {
         // Rewrite so the title stored inside the file matches its new name
         await saveActiveTab({ title: newTitle, filePath: newPath });
@@ -836,6 +891,8 @@ export default function App() {
         updateTab(tabId, { encrypted: true });
         // Snapshots taken while the map was plaintext would leave its content readable in localStorage
         SnapshotService.clearDocSnapshots(tabId);
+        const encryptingTab = tabsRef.current.find((t) => t.id === tabId);
+        if (encryptingTab?.filePath) SnapshotService.clearDocSnapshots(encryptingTab.filePath);
         setPasswordDialog((prev) => ({ ...prev, isOpen: false }));
         const saved = await saveTab(tabId, {
           ...pendingSaveOptions,
@@ -904,17 +961,11 @@ export default function App() {
     });
   }, [passwordDialog, saveTab]);
 
-  const handleOpenFile = useCallback(async () => {
-    if (DesktopFileService.isTauri()) {
-      const result = await DesktopFileService.openZenMindFile();
-      if (!result.success) {
-        if (!result.canceled && result.error) {
-          setToastMessage('Could not open file: ' + (result.error.message || result.error));
-        }
-        return;
-      }
+  /** Show a file read from disk in a tab (or focus it if open). Returns false if it couldn't be parsed. */
+  const openFileResult = useCallback(
+    async (result: FileOpenResult): Promise<boolean> => {
       try {
-        const fileName = result.filePath?.split(/[\\/]/).pop() || 'Untitled';
+        const fileName = result.filePath ? fileNameOf(result.filePath) : 'Untitled';
         const baseName = fileName.replace(/\.[^.]+$/, '');
         // Binary formats (.xmind) go through the File parser; text formats through parseText
         const parsed = result.bytes
@@ -928,16 +979,54 @@ export default function App() {
           openInNewTab(parsed.title || baseName, parsed.data, result.filePath, result.fingerprint);
         } else {
           setToastMessage(parsed?.error || 'Could not parse mind map file.');
+          return false;
         }
+        rememberRecentFile(result.filePath);
+        return true;
       } catch (err: any) {
         console.error('File parsing error:', err);
         setToastMessage('Could not open mind map file.');
+        return false;
       }
+    },
+    [openInNewTab, openEncryptedInNewTab, rememberRecentFile, setToastMessage]
+  );
+
+  /**
+   * Open a file by path (File → Recent, or a file opened from the OS). A file that can't be
+   * read (moved, deleted, or no longer accessible) is dropped from Recent.
+   */
+  const openPathFromDisk = useCallback(
+    async (path: string) => {
+      let result: FileOpenResult;
+      try {
+        result = await DesktopFileService.readMapFile(path);
+      } catch (err: any) {
+        console.warn('Could not read', path, err?.message ?? err);
+        setRecentFiles((prev) => withoutRecentFile(prev, path));
+        setToastMessage(`Couldn't open "${fileNameOf(path)}". It may have been moved or deleted; use Open to find it.`);
+        return;
+      }
+      await openFileResult(result);
+    },
+    [openFileResult, setToastMessage]
+  );
+
+  const handleOpenFile = useCallback(async () => {
+    if (DesktopFileService.isTauri()) {
+      const result = await DesktopFileService.openZenMindFile();
+      if (!result.success) {
+        if (!result.canceled && result.error) {
+          setToastMessage('Could not open file: ' + (result.error.message || result.error));
+        }
+        return;
+      }
+      await openFileResult(result);
       return;
     }
     // Web fallback
     fileInputRef.current?.click();
-  }, [openInNewTab, openEncryptedInNewTab]);
+  }, [openFileResult, setToastMessage]);
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1075,7 +1164,10 @@ export default function App() {
     const toCheck = DesktopFileService.isTauri()
       ? initialSession.tabs.filter((t) => !t.loading && t.filePath && isDirty(t))
       : [];
-    if (toLoad.length === 0 && toCheck.length === 0) return;
+    if (toLoad.length === 0 && toCheck.length === 0) {
+      setLaunchSettled(true);
+      return;
+    }
     let cancelled = false;
 
     const readFromDisk = async (path: string, fallbackTitle: string) => {
@@ -1204,6 +1296,7 @@ export default function App() {
         );
       }
       if (notices.length > 0) setToastMessage(notices.join(' '));
+      setLaunchSettled(true);
     })();
     return () => {
       cancelled = true;
@@ -1211,17 +1304,68 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Desktop: load version history from disk (moving it out of browser storage the first time)
+  useEffect(() => {
+    void SnapshotService.init();
+  }, []);
+
+  // Desktop: files the OS asks us to open (double-click, "Open with", a second launch). Waits
+  // until the previous session's tabs are restored, so the two don't race over the tab list.
+  useEffect(() => {
+    if (!DesktopFileService.isTauri() || !launchSettled) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    let draining = Promise.resolve();
+    const drain = () => {
+      draining = draining.then(async () => {
+        const paths = await DesktopFileService.takePendingOpenFiles().catch(() => [] as string[]);
+        for (const path of paths) {
+          if (disposed) return;
+          await openPathFromDisk(path);
+        }
+      });
+    };
+    DesktopFileService.onOpenFilesRequested(drain)
+      .then((fn) => {
+        if (disposed) fn();
+        else unlisten = fn;
+      })
+      .catch((err) => console.warn('Could not listen for files to open', err));
+    drain();
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [launchSettled, openPathFromDisk]);
+
   // Keep a valid active tab if the active one was dropped (e.g. its file couldn't be reopened)
   useEffect(() => {
     if (tabs.length > 0 && !tabs.some((t) => t.id === activeId)) setActiveId(tabs[0].id);
   }, [tabs, activeId]);
 
-  // Auto-dismiss toast notifications
+  // Auto-dismiss toast notifications (longer when there's a button to press)
   useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 5000);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), toast.action ? 12000 : 5000);
     return () => clearTimeout(timer);
-  }, [toastMessage]);
+  }, [toast]);
+
+  useEffect(() => {
+    saveRecentFiles(recentFiles);
+  }, [recentFiles]);
+
+  // Window title: the active map's file name, with a dot while it has unsaved changes
+  const activeTabDirty = isDirty(activeTab);
+  useEffect(() => {
+    const name = activeTab.filePath ? fileNameOf(activeTab.filePath) : activeTab.title || 'Untitled Mind Map';
+    const title = `${activeTabDirty ? '● ' : ''}${name} — ZenMind`;
+    document.title = title;
+    if (DesktopFileService.isTauri()) {
+      getCurrentWindow()
+        .setTitle(title)
+        .catch((err) => console.warn('Could not set the window title', err));
+    }
+  }, [activeTab.filePath, activeTab.title, activeTabDirty]);
 
   // Persist open tabs & session state to localStorage for crash/refresh recovery
   // Set by Settings → Clear session cache: stop caching for the rest of this run
@@ -1377,7 +1521,7 @@ export default function App() {
       const data = eng.getData();
       if (!data) return;
       SnapshotService.createSnapshot({
-        docId: activeTab.id,
+        docId: SnapshotService.docIdFor(activeTab),
         docTitle: activeTab.title,
         isAuto: true,
         maxPerDoc: settingsRef.current.maxSnapshotsPerDoc,
@@ -1389,6 +1533,7 @@ export default function App() {
     settings.autoSnapshotEnabled,
     settings.autoSnapshotIntervalMs,
     activeTab.id,
+    activeTab.filePath,
     activeTab.title,
     activeTab.encrypted,
     activeTab.lockedEnvelope,
@@ -1575,6 +1720,9 @@ export default function App() {
         onRenameFile={handleRenameFile}
         canRenameFile={!!currentFilePath && DesktopFileService.isTauri()}
         onOpenFile={handleOpenFile}
+        recentFiles={DesktopFileService.isTauri() ? recentFiles : undefined}
+        onOpenRecent={(path) => void openPathFromDisk(path)}
+        onClearRecent={() => setRecentFiles([])}
         isFormatPainterActive={isFormatPainterActive}
         showMiniMap={showMiniMap}
         onToggleMiniMap={() => setShowMiniMap(!showMiniMap)}
@@ -1848,6 +1996,18 @@ export default function App() {
         >
           <AlertCircle size={15} className="text-amber-400 shrink-0" />
           <span className="flex-1">{toastMessage}</span>
+          {toast?.action && (
+            <button
+              onClick={() => {
+                const run = toast.action!.run;
+                setToast(null);
+                run();
+              }}
+              className="shrink-0 px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors cursor-pointer"
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button
             aria-label="Dismiss notification"
             onClick={() => setToastMessage(null)}
@@ -1948,7 +2108,7 @@ export default function App() {
 
       <HistorySnapshotsDialog
         isOpen={showHistoryDialog}
-        docId={activeTab.id}
+        docId={SnapshotService.docIdFor(activeTab)}
         docTitle={docTitle}
         engine={engine}
         snapshotsDisabled={!!activeTab.encrypted}
